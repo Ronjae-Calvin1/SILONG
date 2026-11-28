@@ -121,3 +121,43 @@ export interface MyReportItem {
   created_at: string;
   updated_at: string;
 }
+
+// ---------- Weather (GET /api/weather) ----------
+// Weather right now. A field that is null means Open-Meteo did not send it.
+export interface WeatherCurrent {
+  temperature_c: number;
+  feels_like_c: number | null;
+  humidity_percent: number | null;
+  wind_kph: number;
+  wind_gust_kph: number | null;
+  rain_mm: number; // rain in the last hour
+  weather_code: number;
+  condition: string; // plain words, e.g. "Light rain"
+  is_day: boolean | null;
+}
+
+// One day of the forecast.
+export interface WeatherDay {
+  date: string; // YYYY-MM-DD, Philippine time
+  temp_max_c: number;
+  temp_min_c: number;
+  rain_mm: number;
+  rain_chance_percent: number | null;
+  wind_max_kph: number | null;
+  weather_code: number;
+  condition: string;
+}
+
+// The whole answer of GET /api/weather.
+export interface Weather {
+  location: string;
+  latitude: number;
+  longitude: number;
+  current: WeatherCurrent;
+  daily: WeatherDay[];
+  cyclone: string | null; // always null for now: the screen says "check PAGASA"
+  fetched_at: string; // ISO time, UTC: when the server got this forecast
+  is_stale: boolean; // true = the server could not get a new forecast, this is the last good one
+  notice: string | null; // the sentence to show when is_stale is true
+  strip: { headline: string; detail: string }; // the two lines of the weather strip on the map
+}

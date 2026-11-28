@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Icon, type IconName } from "./icons";
-import { WeatherTab, type WeatherStatus } from "./WeatherTab";
+import { WeatherTab } from "./WeatherTab";
+import { WeatherCards } from "./WeatherCards";
+import type { WeatherState } from "./useWeather";
+import { parseApiTime } from "../api/convert";
 import { WarningsTab, type WarningsStatus } from "./WarningsTab";
 import { UpdatesTab, type UpdatesStatus } from "./UpdatesTab";
 import "./PanelUpdates.css";
@@ -10,6 +13,8 @@ type Props = {
   // Goes up by one each time the Alerts button (or the bell) is tapped (0 = never tapped).
   openRequest: number;
   closeRequest: number; // optional: goes up by one each time the Close button is tapped
+  weather: WeatherState; // asked by the map page (useWeather), shared with the weather strip
+  onRefreshWeather: () => void;
 };
 
 type Tab = "weather" | "warnings" | "updates";
@@ -24,8 +29,6 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 const COLLAPSED_H = 0; // 0 = fully hidden below the screen
 const HALF_RATIO = 0.78;
 const FULL_RATIO = 0.78;
-// change this to "loading", "error" or "ready", save, and look at the Weather tab.
-const WEATHER_STATUS: WeatherStatus = "unavailable";
 const WARNINGS_STATUS: WarningsStatus = "unavailable";
 const UPDATES_STATUS: UpdatesStatus = "ready";
 
@@ -49,15 +52,30 @@ const UPDATE_SAMPLE = [
   },
 ];
 
-function TabContent({ tab }: { tab: Tab }) {
+function TabContent({
+  tab,
+  weather,
+  onRefreshWeather,
+}: {
+  tab: Tab;
+  weather: WeatherState;
+  onRefreshWeather: () => void;
+}) {
   if (tab === "weather") {
+    // The forecast itself, or null while loading or after an error.
+    const data = weather.kind === "ready" ? weather.weather : null;
     return (
       <WeatherTab
-        status={WEATHER_STATUS}
-        errorMessage={null} 
-        lastUpdated={null}
-        onRefresh={() => undefined}
-      />
+        status={weather.kind}
+        errorMessage={weather.kind === "error" ? weather.message : null}
+        location={data?.location}
+        lastUpdated={data ? parseApiTime(data.fetched_at) : null}
+        cyclone={data?.cyclone ?? null}
+        notice={data?.is_stale ? data.notice : null}
+        onRefresh={onRefreshWeather}
+      >
+        {data && <WeatherCards weather={data} />}
+      </WeatherTab>
     );
   }
    if (tab === "warnings") {
@@ -80,7 +98,7 @@ function TabContent({ tab }: { tab: Tab }) {
 
 }
 
-export function AlertsSheet({ onHeightChange, openRequest, closeRequest }: Props) {
+export function AlertsSheet({ onHeightChange, openRequest, closeRequest, weather, onRefreshWeather }: Props) {
   const [tab, setTab] = useState<Tab>("weather");
   const [snap, setSnap] = useState<Snap>("collapsed");
   const [dragHeight, setDragHeight] = useState<number | null>(null);
@@ -237,7 +255,7 @@ export function AlertsSheet({ onHeightChange, openRequest, closeRequest }: Props
       </div>
 
       <div className="sheet-body" role="tabpanel">
-        <TabContent tab={tab} />
+        <TabContent tab={tab} weather={weather} onRefreshWeather={onRefreshWeather} />
       </div>
     </section>
   );

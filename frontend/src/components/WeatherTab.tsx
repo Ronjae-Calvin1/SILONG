@@ -10,7 +10,8 @@ type Props = {
   errorMessage: string | null; // plain-language message shown in the "error" state
   location?: string;
   lastUpdated: Date | null; // null = never loaded
-  cyclone?:string | null; // name of the cyclone, if any
+  cyclone?: string | null; // name of the cyclone, if any
+  notice?: string | null; // shown when the server could only give an old forecast
   onRefresh: () => void;
   children?: ReactNode; // the weather cards go here (added in a later step)
 };
@@ -21,6 +22,7 @@ export function WeatherTab({
   location = "Batangas City",
   lastUpdated,
   cyclone = null,
+  notice = null,
   onRefresh,
   children,
 }: Props) {
@@ -79,6 +81,13 @@ export function WeatherTab({
           >
             Open PAGASA ↗
           </a>
+        </div>
+      )}
+
+       {status === "ready" && notice && (
+        <div className="state-box state-box-warning" role="status">
+          <strong>Old forecast</strong>
+          <p>{notice}</p>
         </div>
       )}
 
