@@ -445,7 +445,64 @@
   margin-top: var(--space-4);
 }
 
-/* Keyboard focus: a white ring that shows on the blue */
+/* ---------- Status badges in My Reports and My Suggested Places ---------- */
+.hm-item-status {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.hm-status-new {
+  background: #d3e6f2;
+  color: #0f2f48;
+}
+.hm-status-being_handled {
+  background: #f2c46d;
+  color: #4a2e00;
+}
+.hm-status-resolved {
+  background: #8fd6a8;
+  color: #0d3b1e;
+}
+
+.hm-status-pending {
+  background: #f2c46d;
+  color: #4a2e00;
+}
+.hm-status-approved {
+  background: #8fd6a8;
+  color: #0d3b1e;
+}
+.hm-status-gone {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+.hm-item-pending {
+  border: 2px dashed #f2c46d;
+}
+
+.hm-error-text {
+  margin: 0 0 var(--space-3);
+}
+.hm-retry {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 2px solid #fff;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hm-retry:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
 .hm-root button:focus-visible,
 .hm-root a:focus-visible {
   outline: var(--focus-ring);

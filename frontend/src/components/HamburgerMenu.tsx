@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import logoWhite from "../assets/silong-logo-white.png";
 import { Icon, type IconName } from "./icons";
 import type { HiddenCenter } from "./hiddenCenters";
-import { loadMyPlaces, loadMyReports } from "./myActivity";
+import { fetchMyPlaces, fetchMyReports, type MyPlacesState, type MyReportsState } from "./myActivity";
 import { AboutPage, FaqPage, MyActivityPage, MyPlacesPage, MyReportsPage, type MenuPage } from "./MenuPages";
 import "./HamburgerMenu.css";
 
@@ -49,17 +49,41 @@ function Row({
   );
 }
 
-// The public menu (slides in from the left). It is mounted only while it is open, so the counts
-// for "My Suggested Places" and "My Reports" are read fresh from this phone every time it opens.
 export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props) {
   const [hiddenOpen, setHiddenOpen] = useState(true);
-  const [reports] = useState(loadMyReports);
-  const [places] = useState(loadMyPlaces);
+  
+  const [reports, setReports] = useState<MyReportsState>({ kind: "loading" });
+  useEffect(() => {
+    let stillOpen = true; 
+    fetchMyReports().then((result) => {
+      if (stillOpen) setReports(result);
+    });
+    return () => {
+      stillOpen = false;
+    };
+  }, []);
+  
+  function retryReports() {
+    setReports({ kind: "loading" });
+    fetchMyReports().then(setReports);
+  }
+  // Suggested places: same idea as the reports, but the status comes from the facilities list.
+  const [places, setPlaces] = useState<MyPlacesState>({ kind: "loading" });
+  useEffect(() => {
+    let stillOpen = true;
+    fetchMyPlaces().then((result) => {
+      if (stillOpen) setPlaces(result);
+    });
+    return () => {
+      stillOpen = false;
+    };
+  }, []);
+  function retryPlaces() {
+    setPlaces({ kind: "loading" });
+    fetchMyPlaces().then(setPlaces);
+  }
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // On phones a page covers the whole screen, so the menu list underneath must not be reachable
-  // (keyboard or screen reader) while it is covered. We keep it mounted instead of hiding it, so
-  // its slide-in animation does not play again when you come back.
   const [phone, setPhone] = useState(() => !isDesktop());
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -123,11 +147,17 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props
 
   let pageBody: ReactNode = null;
   if (page === "activity") {
-    pageBody = <MyActivityPage reports={reports} places={places} onBack={goBack} />;
+    pageBody = <MyActivityPage
+        reports={reports}
+        onRetry={retryReports}
+        places={places}
+        onRetryPlaces={retryPlaces}
+        onBack={goBack}
+      />;
   } else if (page === "reports") {
-    pageBody = <MyReportsPage reports={reports} onBack={goBack} />;
+    pageBody = <MyReportsPage reports={reports} onRetry={retryReports} onBack={goBack} />;
   } else if (page === "places") {
-    pageBody = <MyPlacesPage places={places} onBack={goBack} />;
+    pageBody = <MyPlacesPage places={places} onRetryPlaces={retryPlaces} onBack={goBack} />;
   } else if (page === "about") {
     pageBody = <AboutPage onBack={goBack} />;
   } else if (page === "faq") {
@@ -153,14 +183,14 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props
           <Row
             icon="warning"
             label="My Suggested Places"
-            count={places.length}
+            count={places.kind === "ready" ? places.places.length : undefined}
             active={page === "places"}
             onClick={() => onPage("places")}
           />
           <Row
             icon="megaphone"
             label="My Reports"
-            count={reports.length}
+            count={reports.kind === "ready" ? reports.reports.length : undefined}
             active={page === "reports"}
             onClick={() => onPage("reports")}
           />
