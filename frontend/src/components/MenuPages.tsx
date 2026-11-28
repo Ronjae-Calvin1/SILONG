@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Icon } from "./icons";
-import type { MyPlace, MyReport } from "./myActivity";
+import type { MyPlacesState, MyReportsState, PlaceStatus } from "./myActivity";
 import { timeAgo } from "./statusInfo";
 import "./HamburgerMenu.css";
 
@@ -141,81 +141,156 @@ export function FaqPage({ onBack }: { onBack: () => void }) {
 }
 
 // ---------- My reports / My suggested places ----------
+// Suggested places are still remembered by this phone, so their list keeps this note.
 const KEPT_NOTE = "This list is kept on this phone. Clearing your browser data removes it.";
+// Reports now come from the server, which deletes them after 30 days.
+const REPORTS_NOTE = "Reports are removed after 30 days.";
 
 // The list of reports sent from this phone (used by the phone tab and the desktop page).
-function ReportsList({ reports }: { reports: MyReport[] }) {
+// It shows one of: "Loading…", an error with a Try again button, "no reports yet", or the list.
+function ReportsList({ reports, onRetry }: { reports: MyReportsState; onRetry: () => void }) {
   const [now] = useState(() => Date.now());
-  if (reports.length === 0) return <p className="hm-empty-page">You have not sent any reports from this phone.</p>;
+
+  if (reports.kind === "loading") {
+    return <p className="hm-empty-page">Loading your reports…</p>;
+  }
+
+  if (reports.kind === "error") {
+    return (
+      <div className="hm-empty-page" role="alert">
+        <p className="hm-error-text">{reports.message}</p>
+        <button type="button" className="hm-retry" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (reports.reports.length === 0) {
+    return <p className="hm-empty-page">You have not sent any reports from this phone.</p>;
+  }
+
   return (
     <ul className="hm-items">
-      {reports.map((r, i) => (
-        <li className="hm-item" key={`${r.savedAt}-${i}`}>
+      {reports.reports.map((r) => (
+        <li className="hm-item" key={r.id}>
           <div className="hm-item-top">
-            <span className="hm-item-tag">{r.mode === "help" ? "Needs help" : "Hazard"}</span>
-            <span className="hm-item-status">Saved on this phone</span>
+            <span className="hm-item-tag">{r.kind === "help" ? "Needs help" : "Hazard"}</span>
+            <span className={`hm-item-status hm-status-${r.status}`}>{r.label}</span>
           </div>
-          <p className="hm-item-title">{r.kind || "Report"}</p>
-          {r.savedAt && <p className="hm-item-meta">Sent {timeAgo(r.savedAt, now)}</p>}
+          <p className="hm-item-title">{r.category || "Report"}</p>
+          <p className="hm-item-meta">
+            Sent {timeAgo(r.created_at, now)} · Reference #{r.id}
+          </p>
         </li>
       ))}
     </ul>
   );
 }
 
-// The list of evacuation centers added from this phone.
-function PlacesList({ places }: { places: MyPlace[] }) {
+// The words shown on the badge of a suggested place, for each status.
+const PLACE_LABEL: Record<PlaceStatus, string> = {
+  pending: "Waiting for approval",
+  approved: "On the map",
+  gone: "Not on the map",
+};
+
+// The list of evacuation centers added from this phone, with their status from the server.
+function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () => void }) {
   const [now] = useState(() => Date.now());
-  if (places.length === 0) return <p className="hm-empty-page">You have not added any evacuation centers from this phone.</p>;
+
+  if (places.kind === "loading") {
+    return <p className="hm-empty-page">Loading your places…</p>;
+  }
+
+  if (places.kind === "error") {
+    return (
+      <div className="hm-empty-page" role="alert">
+        <p className="hm-error-text">{places.message}</p>
+        <button type="button" className="hm-retry" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (places.places.length === 0) {
+    return <p className="hm-empty-page">You have not added any evacuation centers from this phone.</p>;
+  }
+
   return (
     <ul className="hm-items">
-      {places.map((p) => (
-        <li className="hm-item" key={p.id}>
+      {places.places.map((p) => (
+        // A place waiting for approval gets a dashed border, like pending places on the map.
+        <li className={p.status === "pending" ? "hm-item hm-item-pending" : "hm-item"} key={p.id}>
           <div className="hm-item-top">
             <span className="hm-item-tag">{p.kind}</span>
-            <span className="hm-item-status">On the map</span>
+            <span className={`hm-item-status hm-status-${p.status}`}>{PLACE_LABEL[p.status]}</span>
           </div>
           <p className="hm-item-title">{p.name}</p>
           {p.savedAt && <p className="hm-item-meta">Added {timeAgo(p.savedAt, now)}</p>}
+          {p.status === "gone" && (
+            <p className="hm-item-meta">An Admin did not approve it or removed it from the map.</p>
+          )}
         </li>
       ))}
     </ul>
   );
 }
 
-// Desktop: My Reports (its own page, no tabs)
-export function MyReportsPage({ reports, onBack }: { reports: MyReport[]; onBack: () => void }) {
+export function MyReportsPage({
+  reports,
+  onRetry,
+  onBack,
+}: {
+  reports: MyReportsState;
+  onRetry: () => void;
+  onBack: () => void;
+}) {
   return (
     <PageShell title="My Reports" onBack={onBack}>
       <h3 className="hm-section-title">Reports you sent</h3>
-      <ReportsList reports={reports} />
-      <p className="hm-note hm-note-page">{KEPT_NOTE}</p>
+      <ReportsList reports={reports} onRetry={onRetry} />
+      <p className="hm-note hm-note-page">{REPORTS_NOTE}</p>
     </PageShell>
   );
 }
 
-// Desktop: My Suggested Places (its own page, no tabs)
-export function MyPlacesPage({ places, onBack }: { places: MyPlace[]; onBack: () => void }) {
+export function MyPlacesPage({
+  places,
+  onRetryPlaces,
+  onBack,
+}: {
+  places: MyPlacesState;
+  onRetryPlaces: () => void;
+  onBack: () => void;
+}) {
   return (
     <PageShell title="My Suggested Places" onBack={onBack}>
       <h3 className="hm-section-title">Places you suggested</h3>
-      <PlacesList places={places} />
+      <PlacesList places={places} onRetry={onRetryPlaces} />
       <p className="hm-note hm-note-page">{KEPT_NOTE}</p>
     </PageShell>
   );
 }
 
-// Phone: My Suggested Places and Reports (one page, two tabs)
 export function MyActivityPage({
   reports,
+  onRetry,
   places,
+  onRetryPlaces,
   onBack,
 }: {
-  reports: MyReport[];
-  places: MyPlace[];
+  reports: MyReportsState;
+  onRetry: () => void;
+  places: MyPlacesState;
+  onRetryPlaces: () => void;
   onBack: () => void;
 }) {
   const [tab, setTab] = useState<"reports" | "places">("reports");
+  // The number on the Reports tab. While loading (or after an error) we don't know it yet.
+  const reportCount = reports.kind === "ready" ? reports.reports.length : "…";
+  const placeCount = places.kind === "ready" ? places.places.length : "…";
 
   return (
     <PageShell title="My reports and places" onBack={onBack}>
@@ -229,7 +304,7 @@ export function MyActivityPage({
           className="hm-tab"
           onClick={() => setTab("reports")}
         >
-          Reports <span className="hm-tab-count">{reports.length}</span>
+          Reports <span className="hm-tab-count">{reportCount}</span>
         </button>
         <button
           type="button"
@@ -240,13 +315,22 @@ export function MyActivityPage({
           className="hm-tab"
           onClick={() => setTab("places")}
         >
-          Places <span className="hm-tab-count">{places.length}</span>
+          Places <span className="hm-tab-count">{placeCount}</span>
         </button>
       </div>
 
       <div id="hm-panel" role="tabpanel" aria-labelledby={tab === "reports" ? "hm-tab-reports" : "hm-tab-places"}>
-        {tab === "reports" ? <ReportsList reports={reports} /> : <PlacesList places={places} />}
-        <p className="hm-note hm-note-page">{KEPT_NOTE}</p>
+        {tab === "reports" ? (
+          <>
+            <ReportsList reports={reports} onRetry={onRetry} />
+            <p className="hm-note hm-note-page">{REPORTS_NOTE}</p>
+          </>
+        ) : (
+          <>
+            <PlacesList places={places} onRetry={onRetryPlaces} />
+            <p className="hm-note hm-note-page">{KEPT_NOTE}</p>
+          </>
+        )}
       </div>
     </PageShell>
   );

@@ -1,15 +1,12 @@
-// What this phone remembers about the person's own activity (no accounts, so it is all local):
-// reports sent from the incident form, and evacuation centers added from this phone.
+import { api } from "../api/client";
+import type { MyReportItem } from "../types";
 
-export const REPORTS_KEY = "typhoon-prep:incident-reports"; // written by IncidentPanel
+// The person's own activity (there are no accounts):
+// - reports: the server keeps them; we ask GET /api/reports/mine with this phone's ID.
+// - suggested places: this phone remembers which ones it added (their ids, in localStorage),
+//   and the server says whether each one is waiting for approval or on the map.
+
 const PLACES_KEY = "silong:my-places"; // written when an evacuation center is added here
-
-export interface MyReport {
-  mode: "help" | "hazard";
-  kind: string;
-  details: string;
-  savedAt: string; // ISO time
-}
 
 export interface MyPlace {
   id: number;
@@ -29,18 +26,6 @@ function readList(key: string): unknown[] {
 }
 
 // Newest first.
-export function loadMyReports(): MyReport[] {
-  return readList(REPORTS_KEY)
-    .filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
-    .map((x) => ({
-      mode: x.mode === "help" ? ("help" as const) : ("hazard" as const),
-      kind: typeof x.kind === "string" ? x.kind : "",
-      details: typeof x.details === "string" ? x.details : "",
-      savedAt: typeof x.savedAt === "string" ? x.savedAt : "",
-    }))
-    .reverse();
-}
-
 export function loadMyPlaces(): MyPlace[] {
   return readList(PLACES_KEY)
     .filter(
@@ -56,6 +41,50 @@ export function rememberMyPlace(place: MyPlace): void {
     list.push(place);
     localStorage.setItem(PLACES_KEY, JSON.stringify(list));
   } catch {
-    // Storage may be blocked. The center is still added; it just is not listed under "My suggested places".
+  }
+}
+
+export type MyReportsState =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; reports: MyReportItem[] };
+
+export async function fetchMyReports(): Promise<MyReportsState> {
+  try {
+    const reports = await api.getMyReports();
+    return { kind: "ready", reports };
+  } catch {
+    return { kind: "error", message: "Could not load your reports. Check your connection and try again." };
+  }
+}
+
+export type PlaceStatus = "pending" | "approved" | "gone";
+
+export interface MyPlaceWithStatus extends MyPlace {
+  status: PlaceStatus;
+}
+
+export type MyPlacesState =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; places: MyPlaceWithStatus[] };
+
+export async function fetchMyPlaces(): Promise<MyPlacesState> {
+  const saved = loadMyPlaces();
+  if (saved.length === 0) return { kind: "ready", places: [] }; // nothing to ask about
+
+  try {
+    const facilities = await api.getFacilities();
+    const places = saved.map((place) => {
+      const found = facilities.find((f) => f.id === place.id);
+      let status: PlaceStatus;
+      if (!found) status = "gone";
+      else if (found.approval_status === "pending") status = "pending";
+      else status = "approved";
+      return { ...place, status };
+    });
+    return { kind: "ready", places };
+  } catch {
+    return { kind: "error", message: "Could not load your places. Check your connection and try again." };
   }
 }
