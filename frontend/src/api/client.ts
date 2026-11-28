@@ -10,6 +10,7 @@ import type {
   ReportSent,
   SiloAnswer,
   StatusPayload,
+  Weather,
 } from "../types";
 import { getPhoneId } from "./phoneId";
 
@@ -99,6 +100,8 @@ export const api = {
   sendReport: (payload: NewReport) => request<ReportSent>("/reports", { method: "POST", body: payload, phone: true }),
   // This phone's own reports, newest first.
   getMyReports: () => request<MyReportItem[]>("/reports/mine", { phone: true }),
+  // Weather for Batangas City: now and the next days. The server keeps it for 10 minutes.
+  getWeather: () => request<Weather>("/weather"),
   // Silo, the chatbot: one question in, one short answer out. Nothing is kept between questions.
   askSilo: (question: string) => request<SiloAnswer>("/chat", { method: "POST", body: { question } }),
 };

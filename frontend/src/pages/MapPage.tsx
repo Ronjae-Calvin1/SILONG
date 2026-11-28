@@ -8,6 +8,7 @@ import { ActionRail } from "../components/ActionRail";
 import { WeatherStrip } from "../components/WeatherStrip";
 import { StatusLegend } from "../components/StatusLegend";
 import { AlertsSheet } from "../components/AlertsSheet";
+import { useWeather } from "../components/useWeather";
 import { IncidentPanel } from "../components/IncidentPanel";
 import { EmergencyHotlines } from "../components/EmergencyHotlines";
 import { AskSiloPanel } from "../components/AskSiloPanel";
@@ -92,6 +93,8 @@ export function MapPage() {
   const [addRequest, setAddRequest] = useState(0);
   const [alertsRequest, setAlertsRequest] = useState(0);
   const [alertsCloseRequest, setAlertsCloseRequest] = useState(0);
+  // Weather from the server, shared by the weather strip and the Weather tab.
+  const { weather, refreshWeather } = useWeather();
   const mapDiv = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const pinsRef = useRef<Map<number, Pin>>(new Map());
@@ -486,7 +489,11 @@ export function MapPage() {
       {!adding && (
         <div className="dock">
           <StatusLegend variant="map" />
-          <WeatherStrip onOpen={openAlerts} />
+          <WeatherStrip
+            onOpen={openAlerts}
+            headline={weather.kind === "ready" ? weather.weather.strip.headline : undefined}
+            detail={weather.kind === "ready" ? weather.weather.strip.detail : undefined}
+          />
           <ActionRail
             onOpenEmergency={toggleEmergency}
             onOpenIncident={() => {
@@ -504,7 +511,13 @@ export function MapPage() {
 
       <AddEvacCenter mapRef={mapRef} onActiveChange={handleAddActive} onAdded={handleAdded} startRequest={addRequest} />
 
-      <AlertsSheet onHeightChange={setSheetH} openRequest={alertsRequest} closeRequest={alertsCloseRequest} />
+      <AlertsSheet
+        onHeightChange={setSheetH}
+        openRequest={alertsRequest}
+        closeRequest={alertsCloseRequest}
+        weather={weather}
+        onRefreshWeather={refreshWeather}
+      />
 
       <IncidentPanel open={incidentOpen} onClose={() => setIncidentOpen(false)} />
       
