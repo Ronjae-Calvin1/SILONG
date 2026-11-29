@@ -1,4 +1,4 @@
-// Shapes of the admin answers this part uses (see docs/API.md).
+// Shapes of the admin answers the console uses (see docs/API.md).
 
 export interface AdminUser {
   id: number;
@@ -77,6 +77,121 @@ export interface Place {
   type: string;
   latitude: number;
   longitude: number;
+}
+
+// ---- Places screen (handoff 2.3) ----
+
+export type FacilityType = "evacuation_center" | "hospital" | "clinic";
+
+// The latest status of a place on the map (StatusOut).
+export interface FacilityStatus {
+  id: number;
+  status: string; // evacuation center: open, almost_full, full, closed; hospital or clinic: open, busy, full, closed
+  people_inside: number | null;
+  max_capacity: number | null;
+  resources: string[];
+  note: string | null;
+  updated_at: string;
+  is_outdated: boolean;
+  source: "user" | "official";
+  source_label: string;
+  message?: string | null;
+}
+
+// A place on the map, as GET /api/facilities returns it (FacilityOut).
+export interface Facility extends Place {
+  type: FacilityType;
+  key: string | null;
+  address: string | null;
+  contact: string | null;
+  notes: string | null;
+  source: string; // "osm" | "manual" | "user" (added through the app)
+  center_type: string | null;
+  approval_status: string;
+  status: FacilityStatus | null;
+  people_inside: number | null;
+  max_capacity: number | null;
+  spaces_left: number | null;
+  percent_full: number | null;
+  is_outdated: boolean | null;
+}
+
+// The existing center an added place looks like (same name within 30 m).
+export interface Duplicate {
+  id: number;
+  key: string;
+  name: string;
+  distance_m: number;
+  approval_status: string; // "approved" | "pending"
+  removed: boolean;
+}
+
+// An added place as an Admin sees it (GET /api/admin/places, and the answer of approve, reject and edit).
+export interface PlaceAdmin {
+  id: number;
+  key: string;
+  name: string;
+  center_type: string; // "permanent" | "temporary"
+  barangay: string | null;
+  address: string | null;
+  contact: string | null;
+  max_capacity: number;
+  latitude: number;
+  longitude: number;
+  note: string | null;
+  approval_status: string; // "pending" | "rejected" | "approved"
+  submitted_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  reject_reason: string | null;
+  possible_duplicate: Duplicate | null;
+  is_removed: boolean;
+  message: string | null;
+}
+
+// Only the fields to change. An empty text clears it (not the name).
+export interface PlaceEdit {
+  name?: string;
+  address?: string;
+  barangay?: string;
+  contact?: string;
+  note?: string;
+}
+
+// A removed evacuation center (GET /api/evacuation-centers/removed, and the answer of remove).
+export interface Removal {
+  id: number;
+  key: string;
+  name: string;
+  removed_at: string;
+  removed_by: string | null;
+  delete_after: string | null;
+  days_left: number | null;
+  message: string | null;
+}
+
+// One row of GET /api/admin/facilities/{id}/status-history, newest first.
+export interface StatusHistoryRow {
+  id: number;
+  kind: string; // "report" | "override" | "capacity"
+  status: string;
+  people_inside: number | null;
+  max_capacity: number | null;
+  resources: string[];
+  note: string | null;
+  updated_at: string;
+  source: string;
+  source_label: string;
+  changed_by: string | null;
+}
+
+export interface StatusOverride {
+  status: string;
+  people_inside?: number;
+  max_capacity?: number;
+  resources?: string[];
+  note?: string;
+  reason?: string;
 }
 
 export interface ReportQuery {

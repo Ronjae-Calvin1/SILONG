@@ -24,8 +24,9 @@ Where the docs and the code disagree, the code is what this file follows, and it
   - start the backend with `DATABASE_URL=sqlite:///./demo.db` (or put it in `backend/.env`)
   - it makes the Admin accounts "Demo Admin" and "Demo Admin 2" and prints their passwords once
   - it refuses `typhoon.db` unless you add `--force`; do not
+- [ ] Copy `.env.example` to `.env` in `frontend/` and in `admin/` (each app reads only its own `.env`; `.env` is never committed). The map key in each is optional: empty means the plain OpenStreetMap map.
 - [ ] Set `VITE_API_URL` in `frontend/.env` if the backend is not at `http://127.0.0.1:8000/api` (the default in `src/api/client.ts`). It is not listed in `frontend/.env.example`. The admin console uses the same variable the same way (default `http://127.0.0.1:8000/api`).
-- [ ] Two frontends, one backend: user site `http://localhost:5173` (this `frontend` folder), admin console `http://localhost:5174` (its own frontend, started with its own port, for example `--port 5174`; its code is not in this repository), backend `http://127.0.0.1:8000`. Any two free ports work, but every origin must be listed in `CORS_ORIGINS` (see below and README, "Admin console and the two origins").
+- [ ] Two frontends, one backend: user site `http://localhost:5173` (this `frontend` folder), admin console `http://localhost:5174` (the `admin` folder of this repository; `npm run dev` there always uses port 5174), backend `http://127.0.0.1:8000`. Any two free ports work, but every origin must be listed in `CORS_ORIGINS` (see below and README, "Admin console and the two origins").
 - [ ] Set `VITE_MAPTILER_KEY` (README, "Map setup"). The key's allowed origin is the host name only, for example `localhost`, without `http://`.
 - [ ] GPS needs a secure page. `http://localhost` works. `http://192.168.x.x` does not. For a real phone use USB and port forwarding so the phone opens `localhost` (`docs/REDESIGN.md`, "Testing on a phone").
 - [ ] Optional: `VITE_SUPPORT_EMAIL`, `VITE_SUPPORT_PHONE` (read in `MenuPages.tsx`, not in `.env.example`). The backend now has the support contact: `GET /api/support-contact` (public) and `GET`/`PATCH /api/admin/contact-settings` (Admin). Use the server values on the Contact support page instead of these two variables (see 4.15).
@@ -329,24 +330,24 @@ Reports (Live map on a computer; Reports and Map on a phone):
 
 Places:
 
-- [ ] `GET /api/admin/places` (default: pending, longest waiting first; `status=rejected` lists rejected). Item fields: `id`, `key`, `name`, `center_type`, `barangay`, `address`, `contact`, `max_capacity`, `latitude`, `longitude`, `note`, `approval_status`, `submitted_at`, `reviewed_by`, `reviewed_at`, `reject_reason`, `possible_duplicate`, `is_removed`, `message`. There is no device or phone field.
-- [ ] Show `possible_duplicate` (`name`, `distance_m`, `approval_status`, `removed`) so the reviewer sees the other place.
-- [ ] Approve: `POST /api/admin/places/{facility_id}/approve`. Also undoes a rejection. Safe to call twice.
-- [ ] Reject: `POST /api/admin/places/{facility_id}/reject` with an optional `reason` (max 140). A place already on the map gets 409 (remove it instead).
-- [ ] Edit details: `PATCH /api/admin/places/{facility_id}` with only the changed fields of `name`, `address`, `barangay`, `contact`, `note`. Type, capacity and location cannot be edited here. 409 when a new name matches another center within 30 m, or the center is from the data files; 422 for a hospital or a clinic.
+- [x] `GET /api/admin/places` (default: pending, longest waiting first; `status=rejected` lists rejected). Item fields: `id`, `key`, `name`, `center_type`, `barangay`, `address`, `contact`, `max_capacity`, `latitude`, `longitude`, `note`, `approval_status`, `submitted_at`, `reviewed_by`, `reviewed_at`, `reject_reason`, `possible_duplicate`, `is_removed`, `message`. There is no device or phone field.
+- [x] Show `possible_duplicate` (`name`, `distance_m`, `approval_status`, `removed`) so the reviewer sees the other place.
+- [x] Approve: `POST /api/admin/places/{facility_id}/approve`. Also undoes a rejection. Safe to call twice.
+- [x] Reject: `POST /api/admin/places/{facility_id}/reject` with an optional `reason` (max 140). A place already on the map gets 409 (remove it instead).
+- [x] Edit details: `PATCH /api/admin/places/{facility_id}` with only the changed fields of `name`, `address`, `barangay`, `contact`, `note`. Type, capacity and location cannot be edited here. 409 when a new name matches another center within 30 m, or the center is from the data files; 422 for a hospital or a clinic.
 
 Status override and capacity:
 
-- [ ] Override latest status: `POST /api/admin/facilities/{facility_id}/status-override` (`status`, `people_inside`, `max_capacity`, `resources`, `note`, optional `reason`). Saved as "Confirmed by official" with the name; the old status stays in the history. Works on places that are on the map.
-- [ ] Correct capacity: `POST /api/admin/facilities/{facility_id}/capacity-correction` (`max_capacity` 1 to 50000, optional `reason`). Needs a status to sit on (422 when the center has none: override the status and send the capacity with it). Users cannot change it afterwards.
-- [ ] History: `GET /api/admin/facilities/{facility_id}/status-history` (optional `limit`). Fields include `kind` (`report`, `override`, `capacity`), `source`, `source_label`, `changed_by`.
+- [x] Override latest status: `POST /api/admin/facilities/{facility_id}/status-override` (`status`, `people_inside`, `max_capacity`, `resources`, `note`, optional `reason`). Saved as "Confirmed by official" with the name; the old status stays in the history. Works on places that are on the map.
+- [x] Correct capacity: `POST /api/admin/facilities/{facility_id}/capacity-correction` (`max_capacity` 1 to 50000, optional `reason`). Needs a status to sit on (422 when the center has none: override the status and send the capacity with it). Users cannot change it afterwards.
+- [x] History: `GET /api/admin/facilities/{facility_id}/status-history` (optional `limit`). Fields include `kind` (`report`, `override`, `capacity`), `source`, `source_label`, `changed_by`.
 - [ ] A normal status update with a token (`POST /api/facilities/{facility_id}/status`) is also "Confirmed by official" and is not held back by the per-place cooldown (REDESIGN).
 
 Removed places:
 
-- [ ] List: `GET /api/evacuation-centers/removed` (`days_left`, `delete_after`, `removed_by`). Remove: `DELETE /api/evacuation-centers/{facility_id}`. Restore: `POST /api/evacuation-centers/{facility_id}/restore`.
-- [ ] Removing hides the center for everyone and keeps it 30 days. A pending place cannot be removed (409): reject it.
-- [ ] Delete for good: `DELETE /api/admin/places/{facility_id}`. Only a removed center or a rejected place (409 otherwise). Deletes its status history too. The dialog asks the person to type the name; the server does not check it.
+- [x] List: `GET /api/evacuation-centers/removed` (`days_left`, `delete_after`, `removed_by`). Remove: `DELETE /api/evacuation-centers/{facility_id}`. Restore: `POST /api/evacuation-centers/{facility_id}/restore`.
+- [x] Removing hides the center for everyone and keeps it 30 days. A pending place cannot be removed (409): reject it.
+- [x] Delete for good: `DELETE /api/admin/places/{facility_id}`. Only a removed center or a rejected place (409 otherwise). Deletes its status history too. The dialog asks the person to type the name; the server does not check it.
 
 Content (computer):
 
@@ -430,9 +431,9 @@ Done when:
 - [ ] Sign in, change password, sign out, 401 handling (5.1): M
 - [x] Reports list with polling and alert (5.2): L
 - [x] Take (with the take-over question), resolve, mark false, verify (5.2): M
-- [ ] Places to approve, reject, edit (5.2): M
-- [ ] Status override, capacity, history (5.2): S
-- [ ] Removed places (5.2, 4.12): S
+- [x] Places to approve, reject, edit (5.2): M
+- [x] Status override, capacity, history (5.2): S
+- [x] Removed places (5.2, 4.12): S
 
 Done when (sign in as "Demo Admin"):
 - [ ] The seeded new help request shows the red alert. After "Take" the alert goes away within `refresh_seconds`.

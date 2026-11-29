@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
-import type { AdminReport, ReportQuery, Summary } from "../api/types";
+import type { AdminReport, ReportQuery } from "../api/types";
+import { useSummary } from "../summary";
 import { isOpen } from "./format";
 
 // Desktop: all, new, handling, resolved. Phone: new, mine, handling, resolved.
@@ -48,9 +49,11 @@ export function mergeReports(prev: AdminReport[], changed: AdminReport[], f: Fil
   return sortLikeServer([...byId.values()]);
 }
 
-// Tested against the backend: with `status=new` (or handling, or mine) the `since` answer leaves out an item that moved
-// out of that status (taken by another Admin, resolved...), so it would stay on screen. Only the unfiltered list
-// (open reports) and Resolved are merged with `since`; the other filters read the whole (small) list every poll.
+// Why New, Being handled and Mine re-read the full list every poll (this is intended, not a bug):
+// `since` does not return items that LEFT a status filter. Tested against the backend: with `status=new` (or
+// handling, or mine), a report that moved out of that status (taken by another Admin, resolved...) is not in the
+// `since` answer, so a merged list would keep showing it. Only the unfiltered list (open reports) and Resolved
+// are merged with `since`; the other filters read the whole (small) list every poll. See admin/README.md.
 const SINCE_FILTERS: Filter[] = ["all", "resolved"];
 const FULL_REFRESH_EVERY = 6; // polls: even with `since`, read the whole list now and then
 
@@ -62,7 +65,8 @@ interface Data {
 
 export function useReports(filter: Filter, position: { latitude: number; longitude: number } | null) {
   const [data, setData] = useState<Data | null>(null);
-  const [summary, setSummary] = useState<Summary | null>(null);
+  // The badge counts are polled once for the whole console (SummaryProvider), on the same 10-second rhythm.
+  const { summary, refreshSummary } = useSummary();
   const [hasNewHelp, setHasNewHelp] = useState(false);
   const [newHelp, setNewHelp] = useState<AdminReport | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -85,7 +89,7 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
           query.longitude = lng;
         }
         if (!full && since) query.since = since;
-        const [answer, sum] = await Promise.all([api.getReports(query), api.getSummary()]);
+        const answer = await api.getReports(query);
         if (cancelled) return;
         polls += 1;
         since = answer.server_time;
@@ -94,7 +98,6 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
           serverTime: answer.server_time,
           items: full || !prev || prev.filter !== filter ? answer.items : mergeReports(prev.items, answer.items, filter),
         }));
-        setSummary(sum);
         setHasNewHelp(answer.has_new_help);
         setError(null);
 
@@ -125,13 +128,14 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
     };
   }, [filter, lat, lng, reload]);
 
-  // After an action: show the answer at once, then poll again.
+  // After an action: show the answer at once, then poll again (the list and the badge counts).
   const apply = useCallback(
     (item: AdminReport) => {
       setData((prev) => (prev ? { ...prev, items: mergeReports(prev.items, [item], filter) } : prev));
       setReload((n) => n + 1);
+      refreshSummary();
     },
-    [filter],
+    [filter, refreshSummary],
   );
   const refresh = useCallback(() => setReload((n) => n + 1), []);
 

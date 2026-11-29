@@ -5,10 +5,17 @@ import type {
   AdminReport,
   AdminUser,
   ContactSettings,
+  Facility,
+  FacilityStatus,
   Place,
+  PlaceAdmin,
+  PlaceEdit,
+  Removal,
   ReportQuery,
   ReportsAnswer,
   SignInAnswer,
+  StatusHistoryRow,
+  StatusOverride,
   Summary,
 } from "./types";
 
@@ -138,6 +145,27 @@ export const api = {
   markFalse: (id: number, reason: string) =>
     request<AdminReport>(`/admin/reports/${id}/mark-false`, { method: "POST", body: { reason } }),
   verify: (id: number) => request<AdminReport>(`/admin/reports/${id}/verify`, { method: "POST" }),
+
+  // Places (handoff 2.3). Places on the map come from the public list; pending and rejected ones only from the admin list.
+  getFacilities: () => request<Facility[]>("/facilities", { auth: false }),
+  getAdminPlaces: (status: "pending" | "rejected") =>
+    request<PlaceAdmin[]>(status === "pending" ? "/admin/places" : "/admin/places?status=rejected"),
+  getRemoved: () => request<Removal[]>("/evacuation-centers/removed"),
+  approvePlace: (id: number) => request<PlaceAdmin>(`/admin/places/${id}/approve`, { method: "POST" }),
+  rejectPlace: (id: number, reason: string) =>
+    request<PlaceAdmin>(`/admin/places/${id}/reject`, { method: "POST", body: reason ? { reason } : {} }),
+  editPlace: (id: number, changes: PlaceEdit) => request<PlaceAdmin>(`/admin/places/${id}`, { method: "PATCH", body: changes }),
+  removePlace: (id: number) => request<Removal>(`/evacuation-centers/${id}`, { method: "DELETE" }),
+  restorePlace: (id: number) => request<Facility>(`/evacuation-centers/${id}/restore`, { method: "POST" }),
+  deletePlace: (id: number) => request<{ message: string }>(`/admin/places/${id}`, { method: "DELETE" }),
+  statusHistory: (id: number) => request<StatusHistoryRow[]>(`/admin/facilities/${id}/status-history?limit=50`),
+  overrideStatus: (id: number, body: StatusOverride) =>
+    request<FacilityStatus>(`/admin/facilities/${id}/status-override`, { method: "POST", body }),
+  correctCapacity: (id: number, maxCapacity: number, reason: string) =>
+    request<Facility>(`/admin/facilities/${id}/capacity-correction`, {
+      method: "POST",
+      body: reason ? { max_capacity: maxCapacity, reason } : { max_capacity: maxCapacity },
+    }),
 };
 
 // A 429's wait time cannot be read from the Retry-After header in a browser, so read it from the text.

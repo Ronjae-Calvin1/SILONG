@@ -9,9 +9,10 @@ import ReportActions from "./ReportActions";
 import ReportCard from "./ReportCard";
 import ReportDetails from "./ReportDetails";
 import { distanceText, placeText, reportTitle } from "./format";
+import PhonePlaces from "./PhonePlaces";
 import { useReports, type Filter } from "./useReports";
 
-type Tab = "reports" | "map" | "me";
+type Tab = "reports" | "map" | "places" | "me";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "new", label: "New" },
   { id: "mine", label: "Mine" },
@@ -173,6 +174,8 @@ export default function PhoneConsole() {
           </section>
         )}
 
+        {tab === "places" && <PhonePlaces />}
+
         {tab === "me" && (
           <section className="phone-me">
             <div className="me-card">
@@ -208,6 +211,9 @@ export default function PhoneConsole() {
         </button>
         <button className={tab === "map" ? "on" : ""} onClick={() => setTab("map")}>
           Map
+        </button>
+        <button className={tab === "places" ? "on" : ""} onClick={() => setTab("places")}>
+          Places{summary && summary.pending_places > 0 ? <em>{summary.pending_places}</em> : null}
         </button>
         <button className={tab === "me" ? "on" : ""} onClick={() => setTab("me")}>
           Me
