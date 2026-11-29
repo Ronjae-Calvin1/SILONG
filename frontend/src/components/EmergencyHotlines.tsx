@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
-import type { Facility } from "../types";
-import { CATEGORIES, NATIONAL_HOTLINES, buildLocalHotlines, type HotlineCategory } from "./hotlineData";
+import { api } from "../api/client";
+import type { EmergencyNumber, Facility } from "../types";
+import {
+  CATEGORIES,
+  FALLBACK_HOTLINES,
+  buildCategoryHotlines,
+  buildGeneralHotlines,
+  buildLocalHotlines,
+  type HotlineCategory,
+} from "./hotlineData";
 import "./EmergencyHotlines.css";
 import "./PanelUpdates.css";
 
@@ -10,6 +18,21 @@ type Props = {
   facilities: Facility[];
   onClose: () => void;
 };
+
+// The emergency numbers from the server: still loading, could not be loaded, or here.
+type NumbersState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "ready"; numbers: EmergencyNumber[] };
+
+async function fetchNumbers(): Promise<NumbersState> {
+  try {
+    const numbers = await api.getEmergencyNumbers();
+    return { kind: "ready", numbers };
+  } catch {
+    return { kind: "error" };
+  }
+}
 
 
 // Copies text to the clipboard. Returns true if it worked.
@@ -66,6 +89,22 @@ export function EmergencyHotlines({ open, facilities, onClose }: Props) {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
+  // Emergency numbers from the server, asked once when the map opens.
+  const [numbers, setNumbers] = useState<NumbersState>({ kind: "loading" });
+  useEffect(() => {
+    let stillHere = true;
+    fetchNumbers().then((result) => {
+      if (stillHere) setNumbers(result);
+    });
+    return () => {
+      stillHere = false;
+    };
+  }, []);
+  function retryNumbers() {
+    setNumbers({ kind: "loading" });
+    fetchNumbers().then(setNumbers);
+  }
+
   async function copyNumber(key: string, text: string) {
     const ok = await copyToClipboard(text);
     setCopiedKey(ok ? key : null);
@@ -96,7 +135,13 @@ export function EmergencyHotlines({ open, facilities, onClose }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const local = buildLocalHotlines(facilities);
+  const fromServer = numbers.kind === "ready" ? numbers.numbers : [];
+  // Top of the panel: the server's general numbers. If there are none yet (loading, error,
+  // or an Admin removed them all), 911 is shown anyway.
+  const serverGeneral = buildGeneralHotlines(fromServer);
+  const general = serverGeneral.length > 0 ? serverGeneral : FALLBACK_HOTLINES;
+  // Under the chips: numbers for one kind of emergency first, then hospitals and clinics.
+  const local = [...buildCategoryHotlines(fromServer), ...buildLocalHotlines(facilities)];
   const shown = local.filter((h) => category === "all" || h.categories.includes(category));
   const categoryLabel = CATEGORIES.find((c) => c.id === category)?.label ?? "";
 
@@ -134,30 +179,41 @@ export function EmergencyHotlines({ open, facilities, onClose }: Props) {
 
         {/* National numbers: always visible, one tap to call. */}
         <ul className="eh-national">
-          {NATIONAL_HOTLINES.map((h) => (
-            <li className="eh-national-card" key={h.number}>
+          {general.map((h) => (
+            <li className="eh-national-card" key={h.key}>
               <div>
                 <p className="eh-number">{h.number}</p>
                 <p className="eh-org">{h.name}</p>
+                {h.description && <p className="eh-card-desc">{h.description}</p>}
               </div>
               <div className="eh-actions">
-                <a className="eh-call-now" href={`tel:${h.number}`} aria-label={`Call ${h.name} at ${h.number}`}>
+                <a className="eh-call-now" href={`tel:${h.number.replace(/[^\d+]/g, "")}`} aria-label={`Call ${h.name} at ${h.number}`}>
                   <Icon name="phone" size={20} />
                   <span>Call Now</span>
                 </a>
                 <button
                   type="button"
                   className="eh-copy"
-                  data-copied={copiedKey === `national-${h.number}`}
+                  data-copied={copiedKey === h.key}
                   aria-label={`Copy ${h.name} number ${h.number}`}
-                  onClick={() => copyNumber(`national-${h.number}`, h.number)}
+                  onClick={() => copyNumber(h.key, h.number)}
                 >
-                  <CopyIcon copied={copiedKey === `national-${h.number}`} />
+                  <CopyIcon copied={copiedKey === h.key} />
                 </button>
               </div>
             </li>
           ))}
         </ul>
+
+        {/* The server's list could not be loaded: 911 above still works. */}
+        {numbers.kind === "error" && (
+          <div className="eh-empty" role="alert">
+            <p className="eh-error-text">Couldn't load the other emergency numbers. 911 above still works.</p>
+            <button type="button" className="eh-retry" onClick={retryNumbers}>
+              Try again
+            </button>
+          </div>
+        )}
 
         <h3 className="eh-subtitle" id="eh-cat-title">
           What's your emergency?

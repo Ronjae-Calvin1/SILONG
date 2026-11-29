@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
 import { Icon } from "./icons";
-import siloBot from "../assets/silo-bot-icon.png"; // the Silo umbrella + bot art (white on transparent)
+import siloBot from "../assets/silo-bot-icon.png"; 
 import "./AskSiloPanel.css";
 
 type Props = {

@@ -324,9 +324,28 @@
     transform: translateX(0);
   }
   .map-screen .eh-handle-btn {
-    display: none; /* the drag handle is a phone thing; desktop has the X button */
+    display: none; 
   }
   .map-screen .eh-top {
     padding-top: var(--space-3);
   }
+}
+
+.eh-error-text {
+  margin: 0 0 var(--space-3);
+}
+.eh-retry {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 2px solid #fff;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.eh-retry:hover {
+  background: rgb(255 255 255 / 0.12);
 }
