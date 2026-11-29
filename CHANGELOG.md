@@ -1,7 +1,13 @@
 # Change log
 
 Short log of what changed in each update, newest first.
-
+## Update 23 — Backend: time and count on nearby hazards, "verified" on My Reports
+Only fields were added; nothing was renamed or removed, and the database did not change.
+- `GET /api/hazards/nearby`: each hazard also has `report_count` and `last_reported_at` (the newest report's time), so people can tell a fresh hazard from an old one. Still no names and no exact spot.
+- `GET /api/reports/mine`: `verified` (true when an Admin verified the hazard, so people nearby can see it; always false for a help request).
+- Tests: the field lists in `test_public_leaks.py` and `test_reports.py` allow the new fields on purpose. `docs/API.md` regenerated.
+- **Please review (privacy test):** in `test_public_leaks.py`, the blocked-phone check looked for the word "false" anywhere in My Reports. `"verified": false` set it off, so the check now skips the `verified` field and is as strict as before everywhere else.
+  
 ## Update 22 — User site: hospital and clinic icons, amber hazards, My Reports
 Only `/frontend` and docs changed.
 - **Pins:** hospitals show a house with a cross, clinics a first-aid kit (they looked the same before). Permanent and temporary centers did not change.
