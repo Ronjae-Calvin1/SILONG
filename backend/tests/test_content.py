@@ -338,7 +338,8 @@ def test_advisory_fields_are_checked_with_plain_messages():
 def test_emergency_numbers_start_with_911_only_and_an_admin_edits_them():
     start = client.get("/api/emergency-numbers").json()
     assert [(n["number"], n["name"]) for n in start][:1] == [("911", "National Emergency")]
-    assert not any(n["number"] in ("143", "(043) 723-0165") for n in start)  # nothing unconfirmed was copied in
+    assert [(n["number"], n["name"]) for n in start][:2] == [("911", "National Emergency"), ("143", "Philippine Red Cross")]
+    assert not any(n["number"] == "(043) 723-0165" for n in start)  
     a = client.post("/api/admin/emergency-numbers", json={"number": "(043) 111-2222", "name": "Order test A", "description": "Test only"}, headers=H_ADMIN)
     b = client.post("/api/admin/emergency-numbers", json={"number": "1234", "name": "Order test B"}, headers=H_ADMIN)
     assert a.status_code == 201 and b.status_code == 201, (a.text, b.text)
@@ -640,7 +641,7 @@ def test_an_older_database_still_starts_gets_the_new_tables_and_keeps_its_data()
     out = json.loads(_run(OLD_DB_START, old_db, DROP_911="1").strip().splitlines()[-1])
     assert out["health"] == 200 and out["facilities"] is True
     assert out["weather"] == [200, 29.0] and out["weather_copy"] == 1
-    assert out["numbers"] == ["911"] and out["advisories"] == []
+    assert out["numbers"] == ["911", "143"] and out["advisories"] == []
     assert out["sources"] == ["Batangas City CDRRMO", "NDRRMC", "PAGASA"]
     assert out["old_cache"] == 1 and out["users"] == 1 and out["old_audit"] == 1  # nothing old was lost
 

@@ -501,7 +501,7 @@ def test_emergency_numbers_carry_a_category_the_sheet_can_filter_on():
     assert plain.status_code == 201 and plain.json()["category"] is None  # the old body still works
     only = client.get("/api/emergency-numbers", params={"category": "flood"}).json()
     assert [n["id"] for n in only] == [made["flood"]]
-    assert len(client.get("/api/emergency-numbers").json()) == 7  # no filter: everything
+    assert len(client.get("/api/emergency-numbers").json()) == 8  # no filter: everything (911, 143 and the 6 added here)
     assert client.get("/api/emergency-numbers", params={"category": "fire"}).status_code == 422
     assert client.post("/api/admin/emergency-numbers", headers=HA, json={"number": "143", "name": "X", "category": "fire"}).status_code == 422
     # Edit: set, change and clear it; audited.

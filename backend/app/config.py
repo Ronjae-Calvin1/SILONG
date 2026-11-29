@@ -212,8 +212,8 @@ ADVISORY_URL_MAX = 500
 EMERGENCY_NAME_MAX = 80
 EMERGENCY_NUMBER_MAX = 30
 EMERGENCY_DESCRIPTION_MAX = 140
-# Only 911 is filled in until the Batangas City CDRRMO confirms the others.
-DEFAULT_EMERGENCY_NUMBERS = (("911", "National Emergency"),)
+# 911 and the Philippine Red Cross (143) are filled in; others wait until the Batangas City CDRRMO confirms them.
+DEFAULT_EMERGENCY_NUMBERS = (("911", "National Emergency"), ("143", "Philippine Red Cross"))
 # What an emergency number is for. The hotline sheet filters on these. A number with no tag is general.
 EMERGENCY_CATEGORIES = ("medical", "accident", "flood", "violence", "missing_person")
 SETTING_EMAIL_MAX = 120  # support email
