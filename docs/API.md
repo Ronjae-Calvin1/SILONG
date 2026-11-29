@@ -486,6 +486,7 @@ A list of `MyReportOut`.
 | `note` | string or null | optional |  |
 | `created_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) | required |  |
+| `verified` | boolean | optional | default `False` |
 
 ### `GET /api/hazards/nearby`
 
@@ -513,6 +514,8 @@ A list of `NearbyHazardOut`.
 | `status` | one of `unconfirmed`, `verified` | required |  |
 | `label` | string | required |  |
 | `category` | string or null | optional |  |
+| `report_count` | integer | required |  |
+| `last_reported_at` | string (date and time, UTC) | required |  |
 
 ### `GET /api/admin/reports`
 
@@ -2177,6 +2180,7 @@ No body.
 | `note` | string or null | optional |  |
 | `created_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) | required |  |
+| `verified` | boolean | optional | default `False` |
 
 ### NearbyHazardOut
 
@@ -2188,6 +2192,8 @@ No body.
 | `status` | one of `unconfirmed`, `verified` | required |  |
 | `label` | string | required |  |
 | `category` | string or null | optional |  |
+| `report_count` | integer | required |  |
+| `last_reported_at` | string (date and time, UTC) | required |  |
 
 ### PlaceAdminOut
 

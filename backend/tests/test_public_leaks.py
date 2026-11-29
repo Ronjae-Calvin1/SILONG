@@ -406,14 +406,14 @@ def test_what_the_public_is_meant_to_see_is_still_there():
     assert hazards and hazards[0]["status"] == "verified"
     for h in hazards:  # an approximate spot, near the real one but never the real one
         assert abs(h["latitude"] - HAZARD_SPOT[0]) < 0.01 and h["latitude"] != HAZARD_SPOT[0] and h["longitude"] != HAZARD_SPOT[1]
-        assert set(h) == {"id", "latitude", "longitude", "status", "label", "category"}
+        assert set(h) == {"id", "latitude", "longitude", "status", "label", "category", "report_count", "last_reported_at"}
 
 
 def test_a_sender_sees_only_a_status_never_the_contact_or_the_handler():
     """/api/reports/mine for the phone that sent them. Its own spot comes back to it (it typed it); nothing else private does."""
     rows = client.get("/api/reports/mine", headers={"X-Phone-Id": PHONES["sender"]}).json()
     assert len(rows) == 1 and rows[0]["status"] == "being_handled" and rows[0]["label"] == "Being handled"
-    assert set(rows[0]) == {"id", "kind", "status", "label", "category", "latitude", "longitude", "note", "created_at", "updated_at"}
+    assert set(rows[0]) == {"id", "kind", "status", "label", "category", "latitude", "longitude", "note", "created_at", "updated_at", "verified"}
     r = client.get("/api/reports/mine", headers={"X-Phone-Id": PHONES["sender"]})
     assert [p for p in problems("mine as the sender", r) if "exact coordinate" not in p] == []  # only its own spot may come back
     assert ANA not in r.text and CONTACT_HELP not in r.text and PHONES["sender"] not in r.text
@@ -423,7 +423,8 @@ def test_a_sender_sees_only_a_status_never_the_contact_or_the_handler():
     assert FALSE_TEXT not in json.dumps(rows) and "false" not in json.dumps([x["label"] for x in rows]).lower()
     # a blocked phone reads its own reports like anyone, and learns nothing about the block
     r = client.get("/api/reports/mine", headers={"X-Phone-Id": PHONES["bad"]})
-    assert r.status_code == 200 and "block" not in r.text.lower() and "false" not in r.text.lower()
+    assert r.status_code == 200 and "block" not in r.text.lower()
+    assert "false" not in json.dumps([{k: v for k, v in x.items() if k != "verified"} for x in r.json()]).lower()
     # another phone sees none of this
     assert client.get("/api/reports/mine", headers={"X-Phone-Id": PHONES["bystander"]}).json() == []
 

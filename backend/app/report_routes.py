@@ -28,7 +28,7 @@ from .models import User
 from .rate_limit import read_limiter, report_limiter
 from .report_schemas import (
     MarkFalseIn, MyReportOut, NearbyHazardOut, ReportIn, ReportSentOut, ResolveIn,
-    AdminListOut, AdminReportOut, admin_item_out, admin_list_out, my_report_out,
+    AdminListOut, AdminReportOut, admin_item_out, admin_list_out, my_report_out, nearby_hazard_out, nearby_hazard_out, nearby_hazard_out,
 )
 
 router = APIRouter(tags=["reports"])
@@ -129,7 +129,7 @@ def nearby_hazards(
     you send is used for this answer only and is not stored.
     """
     _read_limit(request, phone)
-    return [NearbyHazardOut(**h) for h in report_service.nearby_hazards(db, latitude, longitude)]
+    return [nearby_hazard_out(h) for h in report_service.nearby_hazards(db, latitude, longitude)]
 
 
 # ---- Admins ----

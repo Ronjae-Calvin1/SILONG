@@ -94,7 +94,7 @@ class MyReportOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-
+    verified: bool = False  # a hazard an Admin verified (people nearby can see it); always false for a help request
 class NearbyHazardOut(BaseModel):
     """What the public sees of a hazard: an approximate spot and a status. Nothing else."""
     id: int
@@ -103,6 +103,8 @@ class NearbyHazardOut(BaseModel):
     status: Literal["unconfirmed", "verified"]
     label: str  # Unconfirmed | Verified
     category: Optional[str] = None  # what it is (from the first report); the only detail the public gets
+    report_count: int
+    last_reported_at: datetime
 
 
 class ResolveIn(BaseModel):
@@ -190,3 +192,7 @@ def admin_list_out(data: dict) -> AdminListOut:
 
 def my_report_out(d: dict) -> MyReportOut:
     return MyReportOut(**_out_dt(dict(d), "created_at", "updated_at"))
+
+
+def nearby_hazard_out(d: dict) -> NearbyHazardOut:
+    return NearbyHazardOut(**_out_dt(dict(d), "last_reported_at"))
