@@ -2,6 +2,7 @@
 // Public calls only: the map, status updates, adding a place, sending a report, and the chat. No Admin route is called from the user site.
 
 import type {
+  Advisory,
   Facility,
   FacilityStatus,
   MyReportItem,
@@ -102,6 +103,9 @@ export const api = {
   getMyReports: () => request<MyReportItem[]>("/reports/mine", { phone: true }),
   // Weather for Batangas City: now and the next days. The server keeps it for 10 minutes.
   getWeather: () => request<Weather>("/weather"),
+  // Advisories posted by Admins: pinned first, then newest first.
+  getAdvisories: () => request<Advisory[]>("/advisories"),
   // Silo, the chatbot: one question in, one short answer out. Nothing is kept between questions.
   askSilo: (question: string) => request<SiloAnswer>("/chat", { method: "POST", body: { question } }),
 };
+
