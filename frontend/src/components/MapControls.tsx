@@ -29,3 +29,11 @@ export function MapControls({ onZoomIn, onZoomOut, onLocate, locating }: Props) 
     </div>
   );
 }
+
+export function PhoneLocateButton({ onLocate, locating }: { onLocate: () => void; locating: boolean }) {
+  return (
+    <button type="button" className="locate-fab" onClick={onLocate} aria-label="Show my location" aria-busy={locating}>
+      <Icon name="locate" size={24} />
+    </button>
+  );
+}

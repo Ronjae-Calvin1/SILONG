@@ -227,3 +227,9 @@
     padding-top: var(--space-4);
   }
 }
+
+@media (min-width: 1024px) {
+  .locate-fab {
+    display: none;
+  }
+}

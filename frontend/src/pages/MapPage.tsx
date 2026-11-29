@@ -25,7 +25,8 @@ import { rememberMyPlace } from "../components/myActivity";
 import { facilityKindLabel, statusKey, withNewStatus } from "../components/statusInfo";
 import { pinIconSvg } from "../components/pinIcons";
 import { FacilityList } from "../components/FacilityList";
-import { MapControls } from "../components/MapControls";
+import { MapControls, PhoneLocateButton } from "../components/MapControls";
+import { NearbyHazards } from "../components/NearbyHazards";
 import "../components/MapPins.css";
 import "./MapPage.css";
 import "./MapDesktop.css";
@@ -101,6 +102,8 @@ export function MapPage() {
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  // True once the map has finished loading (NearbyHazards waits for it before drawing).
+  const [mapReady, setMapReady] = useState(false);
   const lastSaveAt = useRef(0);
   const hadSelection = useRef(false);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -195,6 +198,7 @@ export function MapPage() {
       maxZoom: MAX_ZOOM,
     });
     mapRef.current = map;
+    map.on("load", () => setMapReady(true));
     return () => {
       map.remove();
       mapRef.current = null;
@@ -457,6 +461,7 @@ export function MapPage() {
           </div>
           <SearchBar facilities={visible} onSelect={handleSearchSelect} />
           <FilterChips value={filter} onChange={setFilter} />
+          <PhoneLocateButton onLocate={() => locateMe(true)} locating={locating} />
           <div className="map-side-extra">
             <StatusLegend variant="side" />
             <FacilityList
@@ -510,6 +515,8 @@ export function MapPage() {
       )}
 
       <AddEvacCenter mapRef={mapRef} onActiveChange={handleAddActive} onAdded={handleAdded} startRequest={addRequest} />
+
+      <NearbyHazards mapRef={mapRef} mapReady={mapReady} userPos={userPos} />
 
       <AlertsSheet
         onHeightChange={setSheetH}
