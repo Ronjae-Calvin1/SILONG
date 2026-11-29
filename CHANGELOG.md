@@ -2,6 +2,14 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 20 — Admin console, Part A1: Places, and fixes from Part F3
+Only `/admin` and docs changed. No backend, `/frontend` or `docs/API.md` change.
+- **Places tab** (computer and phone). Waiting for approval (longest waiting first) with Approve, Reject (optional reason, 140) and Edit details (name, address, barangay, contact, note; type, capacity and location read-only); the possible duplicate is shown with its distance, its state and a second pin on a small map. Rejected (Approve again, Delete for good), On the map (Fix status, Correct capacity, Remove, status history) and Removed (Restore, Delete for good with "type the name"). Server texts are shown as written. The phone has Approval, Fix a status and Removed (Restore); Delete for good and the history stay on the computer.
+- **Badges everywhere.** `GET /api/admin/summary` is polled once for the whole console (every 10 s, stops on sign-out), so the Places badge shows on the top bar and the phone bottom bar on every screen.
+- **Fixes.** Trailing spaces removed in `tokens.css`. Dialogs no longer stick out of the screen on phones (`box-sizing`). A comment and a README line explain why New, Being handled and Mine re-read the full list each poll.
+- **Dev check.** `admin/scripts/dev-check.mjs` (Playwright, fake clock, fake backend answers) tests idle sign-out after 30 minutes and the sign-in 429 countdown. Nothing in the app was changed for it.
+- `admin/README.md`: "First run" (`.env`, first Admin, demo database, the three ports), Places and the dev check. `docs/FRONTEND_TODO.md`: setup line about the admin folder fixed, Places items ticked.
+
 ## Update 19 — Admin console, Part F3: sign in, session and Live map (new `/admin` app)
 A new frontend in `/admin` (`http://localhost:5174`). No backend, `/frontend` or `docs/API.md` change.
 - **Own app.** Own `package.json`, Vite config, tsconfig, `.gitignore` and `.env.example`; React 19, TypeScript, Vite, maplibre-gl and react-router-dom at the versions of `/frontend`. It shares no files with the user site and has no link to it.

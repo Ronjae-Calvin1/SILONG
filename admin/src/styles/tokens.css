@@ -12,9 +12,9 @@
   --color-sky: #9bbaf0; /* : chatbot background */
 
   /* ---------- Action colors (rail buttons, submit) ---------- */
-  --color-emergency: #e8302f; 
-  --color-report: #3e7a1f; 
-  --color-alert: #c9a61a; 
+  --color-emergency: #e8302f;
+  --color-report: #3e7a1f;
+  --color-alert: #c9a61a;
 
   /* ---------- Home (map screen) buttons: added for the A1 redesign ----------
      Emergency uses the darker red so white text passes the 4.5:1 contrast rule

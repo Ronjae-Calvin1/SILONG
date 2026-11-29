@@ -92,7 +92,7 @@ button, select, textarea, input { font-family: inherit; }
 
 /* Dialogs: centred on a computer, bottom sheet on a phone */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 20; background: rgb(15 47 72 / 0.55); display: grid; place-items: center; padding: var(--space-4); }
-.dialog { background: #fff; border-radius: var(--radius-lg); padding: var(--space-5); width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-3); max-height: 90vh; overflow-y: auto; }
+.dialog { box-sizing: border-box; background: #fff; border-radius: var(--radius-lg); padding: var(--space-5); width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-3); max-height: 90vh; overflow-y: auto; }
 .dialog h2 { margin: 0; font-family: var(--font-heading); font-size: 1.2rem; }
 .dialog p { margin: 0; color: #4a6479; }
 .dialog textarea, .dialog select { width: 100%; box-sizing: border-box; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: var(--space-3); font-size: 1rem; background: #fff; color: inherit; }
@@ -130,3 +130,58 @@ button, select, textarea, input { font-family: inherit; }
   .dialog-backdrop { place-items: end center; padding: 0; }
   .dialog { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; width: 100%; }
 }
+
+/* Places (desktop: list on the left, details on the right) */
+.tab-badge { margin-left: 6px; background: var(--admin-red); color: #fff; font-style: normal; font-size: 0.72rem; font-weight: 800; border-radius: var(--radius-pill); padding: 1px 7px; }
+.places { display: flex; height: 100%; }
+.places-list { width: var(--sidebar-w); flex: none; background: #fff; border-right: 1px solid var(--admin-line); display: flex; flex-direction: column; min-height: 0; }
+.places-detail { flex: 1; min-width: 0; overflow-y: auto; padding: var(--space-5); }
+.places-pick { padding: 0; }
+.list-tools { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-4) var(--space-2); }
+.list-tools input[type="search"] { height: 40px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-3); font: inherit; }
+.row { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--admin-line); border-left: 5px solid transparent; background: #fff; padding: var(--space-3) var(--space-4); cursor: pointer; color: inherit; font-size: 0.9rem; }
+.row strong { font-family: var(--font-heading); font-size: 1rem; }
+.row span { color: #4a6479; }
+.row-selected { background: #eaf2fa; border-left-color: var(--color-primary); }
+.row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.8rem; }
+.place-card { background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-lg); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); max-width: 860px; }
+.place-card h2 { margin: 0; font-family: var(--font-heading); font-size: 1.35rem; }
+.notice-ok { background: #dcf1e0; color: #1a5a2b; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); margin: 0 0 var(--space-3); max-width: 860px; box-sizing: border-box; }
+.places-detail > .action-error { max-width: 860px; margin: 0 0 var(--space-3); }
+.dup-box { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; background: #fdefc6; color: #5a3d00; border-radius: var(--radius-md); padding: var(--space-3); font-size: 0.9rem; }
+
+/* The small location map: an explicit height, and the map element fills it (see PlaceMap.tsx). */
+.place-map { position: relative; height: 220px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--admin-line); background: #dfe7ee; }
+.place-map > .map { position: absolute; inset: 0; }
+.pin-new-place { width: 20px; height: 20px; background: #1b6fd1; }
+.pin-other { width: 20px; height: 20px; background: #c8962b; }
+.map-key { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; color: #4a6479; }
+.map-key .pin { width: 12px; height: 12px; box-shadow: none; }
+.map-key .pin-other { margin-left: var(--space-3); }
+
+.history h3 { font-family: var(--font-heading); margin: var(--space-3) 0 var(--space-2); font-size: 1.05rem; }
+.history-scroll { overflow-x: auto; }
+.history-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.history-table th, .history-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--admin-line); vertical-align: top; }
+.history-table th { color: #4a6479; font-weight: 700; }
+.btn-red { background: var(--admin-red); color: #fff; border-color: var(--admin-red); }
+
+/* Dialog fields */
+.dialog input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; height: 44px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-3); font-size: 1rem; background: #fff; color: inherit; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.field-hint { font-size: 0.85rem; color: #7a1010; margin: 0; }
+.chars { font-size: 0.75rem; color: #4a6479; align-self: flex-end; }
+.chars-over { color: #7a1010; }
+.check-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.readonly { display: grid; gap: 4px; margin: 0; font-size: 0.85rem; color: #4a6479; }
+.readonly div { display: flex; gap: 6px; }
+.readonly dt { font-weight: 700; }
+.readonly dt::after { content: ":"; }
+.readonly dd { margin: 0; }
+
+/* Places (phone) */
+.phone-places .notice-ok, .phone-places .phone-error { margin: 0 var(--ui-gutter) var(--space-2); }
+.pcard { background: #fff; border: 1px solid var(--admin-line); border-left: 5px solid var(--color-primary); border-radius: var(--radius-md); margin-bottom: var(--space-2); padding: var(--space-3); display: flex; flex-direction: column; gap: 6px; }
+.pcard a { color: var(--color-primary); font-weight: 700; }

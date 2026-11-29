@@ -1,10 +1,11 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "../auth";
+import { useSummary } from "../summary";
 import logo from "../assets/silong-logo-white.png";
 import LiveMapPage from "./LiveMapPage";
+import PlacesPage from "./PlacesPage";
 
 const COMING: { path: string; label: string; text: string }[] = [
-  { path: "places", label: "Places", text: "Coming next" },
   { path: "content", label: "Content", text: "Coming next" },
   { path: "chatbot", label: "Chatbot", text: "Planned" },
   { path: "accounts", label: "Accounts", text: "Coming next" },
@@ -12,6 +13,8 @@ const COMING: { path: string; label: string; text: string }[] = [
 
 export default function DesktopConsole() {
   const { user, signOut } = useAuth();
+  const { summary } = useSummary(); // polled for the whole console, so the badge shows on every tab
+  const pending = summary?.pending_places ?? 0;
   return (
     <div className="shell">
       <header className="topbar">
@@ -19,6 +22,10 @@ export default function DesktopConsole() {
         <span className="badge-admin">ADMIN</span>
         <nav className="tabs" aria-label="Admin sections">
           <NavLink to="/live-map">Live map</NavLink>
+          <NavLink to="/places" aria-label={pending > 0 ? `Places, ${pending} waiting for approval` : undefined}>
+            Places
+            {pending > 0 && <em className="tab-badge">{pending}</em>}
+          </NavLink>
           {COMING.map((c) => (
             <NavLink key={c.path} to={`/${c.path}`}>
               {c.label}
@@ -34,6 +41,7 @@ export default function DesktopConsole() {
         <Routes>
           <Route path="/" element={<Navigate to="/live-map" replace />} />
           <Route path="/live-map" element={<LiveMapPage />} />
+          <Route path="/places" element={<PlacesPage />} />
           {COMING.map((c) => (
             <Route
               key={c.path}

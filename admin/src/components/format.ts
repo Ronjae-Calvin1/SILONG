@@ -50,3 +50,36 @@ export const reportTitle = (r: AdminReport) =>
 // Google Maps directions, as decided.
 export const navigateUrl = (r: AdminReport) =>
   `https://www.google.com/maps/dir/?api=1&destination=${r.latitude},${r.longitude}`;
+
+// ---- Places ----
+
+// Date and time in the Admin's own clock, for example "29 Nov 2026, 2:05 PM".
+export function dateTime(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+export const TYPE_LABEL: Record<string, string> = {
+  evacuation_center: "Evacuation center",
+  hospital: "Hospital",
+  clinic: "Clinic",
+};
+export const CENTER_TYPE_LABEL: Record<string, string> = { permanent: "Permanent", temporary: "Temporary" };
+
+export const STATUS_LABEL: Record<string, string> = {
+  open: "Open",
+  almost_full: "Almost full",
+  busy: "Busy",
+  full: "Full",
+  closed: "Closed",
+};
+export const statusLabel = (s: string) => STATUS_LABEL[s] ?? s;
+
+// Which statuses the server accepts for each type of place (schemas.py).
+export const STATUSES_FOR = (type: string) =>
+  type === "evacuation_center" ? ["open", "almost_full", "full", "closed"] : ["open", "busy", "full", "closed"];
+
+export const RESOURCES = ["space", "food", "water", "power", "toilets", "medical"];
+
+export const KIND_LABEL: Record<string, string> = { report: "Report", override: "Override", capacity: "Capacity correction" };
+export const centerTypeText = (t: string | null) => (t ? (CENTER_TYPE_LABEL[t] ?? t) : "Not given");
