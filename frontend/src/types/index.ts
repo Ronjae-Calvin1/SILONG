@@ -37,8 +37,7 @@ export interface Facility {
   notes?: string;
   source: string; // "osm" | "manual" | "user"
   center_type?: CenterType | null; // only for centers added through the app
-  // "pending" = added from this phone and waiting for an Admin. Only this phone gets it back from the server.
-  // Anything else (or missing) = on the map for everyone.
+ 
   approval_status?: "pending" | "approved" | string;
   status: FacilityStatus | null; // null = "No status yet"
   // Capacity fields: evacuation centers only. null = not known (or not an evacuation center).
@@ -49,7 +48,6 @@ export interface Facility {
   is_outdated: boolean | null; // same as status.is_outdated; null when there is no status
 }
 
-// What the "Update status" form sends.
 export interface StatusPayload {
   status: StatusValue;
   people_inside?: number;
@@ -58,7 +56,6 @@ export interface StatusPayload {
   note?: string;
 }
 
-// What the "Add evacuation center" form sends. The backend accepts nothing else.
 export interface NewEvacuationCenter {
   name: string;
   center_type: CenterType;
@@ -71,8 +68,6 @@ export interface NewEvacuationCenter {
   note?: string;
 }
 
-// One answer from the SILONG chatbot (Silo). `topic` is the checked-guide entry the answer came from,
-// or null when nothing in the guide matched (then `answer` is the fixed "I don't have that info" line).
 export interface SiloAnswer {
   answer: string;
   topic: string | null;
@@ -187,4 +182,14 @@ export interface EmergencyNumber {
 export interface SupportContact {
   support_email: string | null;
   support_number: string | null;
+}
+
+// ---------- Nearby hazards ----------
+export interface NearbyHazard {
+  id: number;
+  latitude: number;
+  longitude: number;
+  status: "unconfirmed" | "verified"; 
+  label: string; 
+  category: string | null; 
 }

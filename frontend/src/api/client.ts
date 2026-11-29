@@ -5,6 +5,7 @@ import type {
   EmergencyNumber,
   Facility,
   FacilityStatus,
+  NearbyHazard,
   MyReportItem,
   NewEvacuationCenter,
   NewReport,
@@ -110,6 +111,9 @@ export const api = {
   getEmergencyNumbers: () => request<EmergencyNumber[]>("/emergency-numbers"),
   // Support email and number for the Contact support section (null = not set).
   getSupportContact: () => request<SupportContact>("/support-contact"),
+  // Hazards within 1 km of a point. The point is used for this answer only; the server does not keep it.
+  getNearbyHazards: (latitude: number, longitude: number) =>
+    request<NearbyHazard[]>(`/hazards/nearby?latitude=${latitude}&longitude=${longitude}`, { phone: true }),
   // Silo, the chatbot: one question in, one short answer out. Nothing is kept between questions.
   askSilo: (question: string) => request<SiloAnswer>("/chat", { method: "POST", body: { question } }),
 };

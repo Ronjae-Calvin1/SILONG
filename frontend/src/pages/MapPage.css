@@ -1230,8 +1230,6 @@
   cursor: pointer;
 }
 
-/* The map screen forces system-ui on form controls. This puts the panel fonts back.
-   ".incident-panel button" is as specific as that rule and comes later, so it wins. */
 .incident-panel input,
 .incident-panel select,
 .incident-panel textarea,
@@ -1241,4 +1239,35 @@
 
 .incident-panel .incident-submit {
   font-family: var(--font-heading);
+}
+
+/* ---------- Phones: round "show my location" button (PhoneLocateButton) ----------
+   It sits right under the search bar and filter chips, on the right side, away from the
+   busy bottom of the screen. */
+.locate-fab {
+  align-self: flex-end;
+  margin-top: var(--space-4);
+  margin-right: var(--ui-gutter);
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-primary);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+.locate-fab:active {
+  background: #e6f0f7;
+}
+.locate-fab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.locate-fab[aria-busy="true"] {
+  opacity: 0.7;
+  cursor: progress;
 }

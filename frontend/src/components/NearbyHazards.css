@@ -1,0 +1,107 @@
+
+.hazard-area {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.hazard-area[data-status="unconfirmed"] {
+  background: rgb(242 196 109 / 0.4);
+}
+.hazard-area[data-status="verified"] {
+  background: rgb(229 62 62 / 0.32);
+}
+.hazard-area:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The "!" in the middle */
+.hazard-area-mark {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  font: 800 15px/1 var(--font-body);
+  pointer-events: none;
+}
+.hazard-area[data-status="unconfirmed"] .hazard-area-mark {
+  background: #b7791f;
+}
+.hazard-area[data-status="verified"] .hazard-area-mark {
+  background: #c53030;
+}
+
+/* The box that opens on tap (MapLibre draws it white, so the text is dark) */
+.hazard-popup {
+  color: #1a202c;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.hazard-popup strong {
+  display: block;
+  font-size: 1rem;
+}
+.hazard-popup-status {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.hazard-popup-status[data-status="unconfirmed"] {
+  background: #fbe3b0;
+  color: #5c3b00;
+}
+.hazard-popup-status[data-status="verified"] {
+  background: #fed7d7;
+  color: #742a2a;
+}
+.hazard-popup p {
+  margin: 6px 0 0;
+}
+
+/* ---------- Pulsing ring ----------
+   A copy of the circle (::before) grows and fades out, again and again, like a radar ping.
+   It sits behind the "!" and does not catch taps. */
+.hazard-area::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: hazard-pulse 2.4s ease-out infinite;
+}
+.hazard-area[data-status="unconfirmed"]::before {
+  background: rgb(242 196 109 / 0.55);
+}
+.hazard-area[data-status="verified"]::before {
+  background: rgb(229 62 62 / 0.5);
+  animation-duration: 1.6s; /* verified pulses faster */
+}
+
+@keyframes hazard-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hazard-area::before {
+    animation: none;
+    opacity: 0;
+  }
+}
