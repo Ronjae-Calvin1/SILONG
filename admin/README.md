@@ -51,12 +51,16 @@ Other commands: `npm run build` (type check and build) and `npm run lint`.
 
 ## Places
 
-- **Waiting for approval** (`GET /api/admin/places`, longest waiting first): Approve, Reject (optional reason),
-  Edit details. A possible duplicate shows the other place, its distance and whether it is on the map, waiting or removed.
-- **Rejected**: Approve (brings it back), Edit details, Delete for good.
-- **On the map** (`GET /api/facilities`, the public list): Fix status (override), Correct capacity, Edit details
-  (only centers added through the app), Remove (kept 30 days), and the status history.
-- **Removed**: Restore, Delete for good (type the name to confirm).
+The computer screen follows the admin console mockup: three panels.
+
+- **Waiting for approval** (`GET /api/admin/places`, longest waiting first): a table with Approve, Edit and
+  Reject on every row. A row with a possible duplicate shows the distance and **Compare** instead of Approve.
+  Clicking a name (or Compare) opens the row: a small map (this place and the other one), the duplicate, every
+  detail, and Approve or Edit details.
+- **Removed centers** (`GET /api/evacuation-centers/removed`): days left, Restore, Delete now (type the name).
+- **Rejected** (folded, `status=rejected`): Approve (brings it back), Delete now.
+- **Status history** (right): pick any place on the map (`GET /api/facilities`, the public list); its history,
+  Override latest, Correct capacity, Edit details (only centers added through the app) and Remove (kept 30 days).
 - The phone has Approval (Approve, Reject, Edit), Fix a status and Removed (Restore). Delete for good and the
   status history are on the computer only.
 

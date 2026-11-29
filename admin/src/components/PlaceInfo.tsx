@@ -1,5 +1,5 @@
-import type { Facility, PlaceAdmin } from "../api/types";
-import { centerTypeText, dateTime, distanceText, statusLabel, timeAgo, TYPE_LABEL } from "./format";
+import type { PlaceAdmin } from "../api/types";
+import { centerTypeText, dateTime, distanceText, statusLabel, timeAgo } from "./format";
 import { duplicateOther, type PlaceLists } from "./usePlaces";
 
 export function DuplicateBox({ place, lists, onShow }: { place: PlaceAdmin; lists: PlaceLists; onShow?: (view: "pending" | "map" | "removed", id: number) => void }) {
@@ -101,65 +101,6 @@ export function PlaceAdminDetails({ p }: { p: PlaceAdmin }) {
           </div>
         </>
       )}
-    </dl>
-  );
-}
-
-// A place on the map (GET /api/facilities) and its latest status.
-export function FacilityDetails({ f }: { f: Facility }) {
-  const s = f.status;
-  return (
-    <dl className="details">
-      <div>
-        <dt>Type</dt>
-        <dd>
-          {TYPE_LABEL[f.type] ?? f.type}
-          {f.center_type ? ` · ${centerTypeText(f.center_type)}` : ""}
-          {f.source === "user" ? " · added through the app" : ""}
-        </dd>
-      </div>
-      <div>
-        <dt>Address</dt>
-        <dd>{text(f.address)}</dd>
-      </div>
-      <div>
-        <dt>Contact</dt>
-        <dd>{text(f.contact)}</dd>
-      </div>
-      {f.notes && (
-        <div>
-          <dt>Note</dt>
-          <dd>{f.notes}</dd>
-        </div>
-      )}
-      <div>
-        <dt>Location</dt>
-        <dd>
-          {f.latitude.toFixed(5)}, {f.longitude.toFixed(5)}
-        </dd>
-      </div>
-      {f.type === "evacuation_center" && (
-        <div>
-          <dt>Capacity</dt>
-          <dd>{f.max_capacity != null ? `${f.max_capacity} people` : "Not known"}</dd>
-        </div>
-      )}
-      <div>
-        <dt>Latest status</dt>
-        <dd>
-          {s ? (
-            <>
-              {statusLabel(s.status)}
-              {s.people_inside != null ? ` · ${s.people_inside} inside` : ""}
-              {s.resources.length > 0 ? ` · has ${s.resources.join(", ")}` : ""} · {timeAgo(s.updated_at)} · {s.source_label}
-              {s.is_outdated ? " · outdated" : ""}
-              {s.note ? ` · “${s.note}”` : ""}
-            </>
-          ) : (
-            "No status yet"
-          )}
-        </dd>
-      </div>
     </dl>
   );
 }

@@ -80,6 +80,4 @@ export const STATUSES_FOR = (type: string) =>
   type === "evacuation_center" ? ["open", "almost_full", "full", "closed"] : ["open", "busy", "full", "closed"];
 
 export const RESOURCES = ["space", "food", "water", "power", "toilets", "medical"];
-
-export const KIND_LABEL: Record<string, string> = { report: "Report", override: "Override", capacity: "Capacity correction" };
 export const centerTypeText = (t: string | null) => (t ? (CENTER_TYPE_LABEL[t] ?? t) : "Not given");
