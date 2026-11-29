@@ -155,9 +155,23 @@ export interface Weather {
   longitude: number;
   current: WeatherCurrent;
   daily: WeatherDay[];
-  cyclone: string | null; // always null for now: the screen says "check PAGASA"
-  fetched_at: string; // ISO time, UTC: when the server got this forecast
-  is_stale: boolean; // true = the server could not get a new forecast, this is the last good one
-  notice: string | null; // the sentence to show when is_stale is true
-  strip: { headline: string; detail: string }; // the two lines of the weather strip on the map
+  cyclone: string | null; 
+  fetched_at: string; 
+  is_stale: boolean; 
+  notice: string | null; 
+  strip: { headline: string; detail: string };
+}
+
+// ---------- Advisories ----------
+export interface Advisory {
+  id: number;
+  title: string;
+  details: string;
+  summary: string; // same text as details
+  organization: string; // who issued it, e.g. "PAGASA"
+  source_url: string; // link to the original
+  is_official: boolean; // the organization is on the Admin's official list
+  pinned: boolean;
+  published_at: string; // ISO time, UTC
+  updated_at: string | null;
 }

@@ -4,8 +4,9 @@ import { WeatherTab } from "./WeatherTab";
 import { WeatherCards } from "./WeatherCards";
 import type { WeatherState } from "./useWeather";
 import { parseApiTime } from "../api/convert";
-import { WarningsTab, type WarningsStatus } from "./WarningsTab";
-import { UpdatesTab, type UpdatesStatus } from "./UpdatesTab";
+import { WarningsTab } from "./WarningsTab";
+import { UpdatesTab } from "./UpdatesTab";
+import { toUpdateItem, toWarningItem, useAdvisories, type AdvisoriesState } from "./useAdvisories";
 import "./PanelUpdates.css";
 
 type Props = {
@@ -29,37 +30,19 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 const COLLAPSED_H = 0; // 0 = fully hidden below the screen
 const HALF_RATIO = 0.78;
 const FULL_RATIO = 0.78;
-const WARNINGS_STATUS: WarningsStatus = "unavailable";
-const UPDATES_STATUS: UpdatesStatus = "ready";
-
-// TEMPORARY, FOR A SCREENSHOT ONLY. DELETE BEFORE SUBMITTING.
-const UPDATE_SAMPLE = [
-  {
-    id: "s1",
-    organization: "Sample News",
-    publishedAt: new Date(Date.now() - 3600000),
-    summary: "SAMPLE ONLY: this text shows the card layout.",
-    sourceUrl: "https://example.com",
-    isOfficial: false,
-  },
-  {
-    id: "s2",
-    organization: "Sample Agency",
-    publishedAt: new Date(Date.now() - 7200000),
-    summary: "SAMPLE ONLY: official sources are sorted first.",
-    sourceUrl: "https://example.com",
-    isOfficial: true,
-  },
-];
 
 function TabContent({
   tab,
   weather,
   onRefreshWeather,
+  advisories,
+  onRetryAdvisories,
 }: {
   tab: Tab;
   weather: WeatherState;
   onRefreshWeather: () => void;
+  advisories: AdvisoriesState;
+  onRetryAdvisories: () => void;
 }) {
   if (tab === "weather") {
     // The forecast itself, or null while loading or after an error.
@@ -78,21 +61,30 @@ function TabContent({
       </WeatherTab>
     );
   }
-   if (tab === "warnings") {
+  // Both tabs read the same list. Before it arrives (or after an error) both show that situation.
+  const all = advisories.kind === "ready" ? advisories.advisories : [];
+  const errorMessage = advisories.kind === "error" ? advisories.message : null;
+
+  if (tab === "warnings") {
+    const warnings = all.filter((a) => a.is_official).map(toWarningItem);
     return (
       <WarningsTab
-        status={WARNINGS_STATUS}
-        errorMessage={null} 
-        lastChecked={null}
-        onRetry={() => undefined}
+        status={advisories.kind === "ready" ? (warnings.length > 0 ? "ready" : "empty") : advisories.kind}
+        errorMessage={errorMessage}
+        warnings={warnings}
+        lastChecked={advisories.kind === "ready" ? advisories.checkedAt : null}
+        onRetry={onRetryAdvisories}
       />
     );
   }
-   return (
+
+  const updates = all.map(toUpdateItem);
+  return (
     <UpdatesTab
-      status={UPDATES_STATUS}
-      errorMessage={null} updates={UPDATE_SAMPLE}
-      onRetry={() => undefined}
+      status={advisories.kind === "ready" ? (updates.length > 0 ? "ready" : "empty") : advisories.kind}
+      errorMessage={errorMessage}
+      updates={updates}
+      onRetry={onRetryAdvisories}
     />
   );
 
@@ -100,6 +92,8 @@ function TabContent({
 
 export function AlertsSheet({ onHeightChange, openRequest, closeRequest, weather, onRefreshWeather }: Props) {
   const [tab, setTab] = useState<Tab>("weather");
+  // Advisories for the Warnings and Updates tabs (asked once when the map opens, then every 5 minutes).
+  const { advisories, retryAdvisories } = useAdvisories();
   const [snap, setSnap] = useState<Snap>("collapsed");
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [viewportH, setViewportH] = useState(window.innerHeight);
@@ -255,7 +249,13 @@ export function AlertsSheet({ onHeightChange, openRequest, closeRequest, weather
       </div>
 
       <div className="sheet-body" role="tabpanel">
-        <TabContent tab={tab} weather={weather} onRefreshWeather={onRefreshWeather} />
+        <TabContent
+          tab={tab}
+          weather={weather}
+          onRefreshWeather={onRefreshWeather}
+          advisories={advisories}
+          onRetryAdvisories={retryAdvisories}
+        />
       </div>
     </section>
   );

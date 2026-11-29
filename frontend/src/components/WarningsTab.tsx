@@ -75,9 +75,12 @@ export function WarningsTab({ status, errorMessage, warnings = [], lastChecked, 
             <Icon name="warning" size={32} />
           </span>
           <div>
-            <strong>No Active Warnings</strong>
-            <p>There are currently no official weather warnings issued for Batangas City.</p>
-            <p className="warning-meta">Source: PAGASA • Last checked: {checkedText}</p>
+            <strong>No warnings posted</strong>
+            <p>
+              No official warnings have been posted in SILONG right now. This does not mean there are none:
+              always check PAGASA for the latest.
+            </p>
+            <p className="warning-meta">Last checked: {checkedText}</p>
             <BulletinLink url={OFFICIAL_BULLETIN_URL} />
           </div>
         </div>
