@@ -70,7 +70,7 @@ export default function PhonePlaces() {
 
   return (
     <section className="phone-places">
-      <div className="chip-row" role="group" aria-label="Which places">
+      <div className="chip-row" role="group" aria-label="Which facilities">
         {chips.map((c) => (
           <button
             key={c.id}
@@ -85,7 +85,7 @@ export default function PhonePlaces() {
       </div>
       <p className="live-sub">
         {chip === "approval" && "Longest waiting first."}
-        {chip === "fix" && "Places whose latest status was sent by a user."}
+        {chip === "fix" && "Facilities whose latest status was sent by a user."}
         {chip === "removed" && "Kept 30 days. Delete for good is on the computer."}{" "}
         <button className="link-btn" onClick={refresh}>
           Refresh
@@ -113,7 +113,7 @@ export default function PhonePlaces() {
       <div className="cards">
         {!lists && !error && <p className="empty">Loading…</p>}
 
-        {lists && chip === "approval" && lists.pending.length === 0 && <p className="empty">No places are waiting for approval.</p>}
+        {lists && chip === "approval" && lists.pending.length === 0 && <p className="empty">No facilities are waiting for approval.</p>}
         {lists &&
           chip === "approval" &&
           lists.pending.map((p) => (

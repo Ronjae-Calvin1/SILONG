@@ -77,6 +77,7 @@ export interface Place {
   type: string;
   latitude: number;
   longitude: number;
+  address?: string | null; // shown when a facility pin is clicked
 }
 
 // ---- Places screen (handoff 2.3) ----
@@ -196,6 +197,7 @@ export interface StatusOverride {
 
 export interface ReportQuery {
   status?: "new" | "handling" | "resolved";
+  kind?: "help" | "hazard"; // only help requests, or only hazards
   mine?: boolean;
   since?: string;
   latitude?: number;

@@ -2,6 +2,13 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 21 — Admin console: Live map filters, hazard Resolve, "Facilities"
+Only `/admin` changed. No backend or `/frontend` change.
+- **Live map left panel** (wider, 420 px): a "Reports" heading and two rows of chips. **Status** (All, New, Being handled, Resolved) and **Type** (All, Help requests, Hazards; sent to the server as `kind`). The list and the map pins show the same reports. The Reports, Hazards and Resolved buttons on the map are gone; a small **Map** box keeps "Show facilities" and explains the pin colours.
+- - **Later in the same update:** the Filters chips and the Map box can be folded; facilities are small pins with E, H or C (same colours as the user site) and open a box with their name and address; a New help request that nobody has taken pulses on the map (a steady red ring for people who turned off animations).
+- **Resolve for hazards** (as planned in the frontend handoff): options "Hazard cleared", "No longer dangerous", "Other". The hazard leaves the public map, its reporters see "Resolved", and nobody gets a strike. Before, the only way to clear a hazard was Mark false, which gave every reporter a strike.
+- **"Places" is now "Facilities"** in the admin console (desktop tab, phone tab, phone map button, texts). The address is `/facilities`; `/places` still works. File names and the handoff are unchanged.
+
 ## Update 20 — Admin console, Part A1: Places, and fixes from Part F3
 Only `/admin` and docs changed. No backend, `/frontend` or `docs/API.md` change.
 - **Places tab** (computer and phone). The computer screen follows the mockup's three panels: Waiting for approval (table, longest waiting first, Approve, Edit and Reject on each row; a possible duplicate shows its distance and Compare), Removed centers (days left, Restore, Delete now with "type the name") and Status history on the right (pick a place on the map; Override latest, Correct capacity, Edit details, Remove). Opening a row shows a small map with the place and its possible duplicate, and every detail. Rejected places are in a folded panel (Approve again, Delete now). Reject takes an optional reason (140); Edit changes only name, address, barangay, contact and note. Server texts are shown as written. The phone has Approval, Fix a status and Removed (Restore); Delete for good and the history stay on the computer.

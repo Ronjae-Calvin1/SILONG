@@ -22,8 +22,8 @@ export default function DesktopConsole() {
         <span className="badge-admin">ADMIN</span>
         <nav className="tabs" aria-label="Admin sections">
           <NavLink to="/live-map">Live map</NavLink>
-          <NavLink to="/places" aria-label={pending > 0 ? `Places, ${pending} waiting for approval` : undefined}>
-            Places
+          <NavLink to="/facilities" aria-label={pending > 0 ? `Facilities, ${pending} waiting for approval` : undefined}>
+            Facilities
             {pending > 0 && <em className="tab-badge">{pending}</em>}
           </NavLink>
           {COMING.map((c) => (
@@ -41,7 +41,9 @@ export default function DesktopConsole() {
         <Routes>
           <Route path="/" element={<Navigate to="/live-map" replace />} />
           <Route path="/live-map" element={<LiveMapPage />} />
-          <Route path="/places" element={<PlacesPage />} />
+          <Route path="/facilities" element={<PlacesPage />} />
+          {/* The tab was called Places before: an old link or bookmark still works. */}
+          <Route path="/places" element={<Navigate to="/facilities" replace />} />
           {COMING.map((c) => (
             <Route
               key={c.path}

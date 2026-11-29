@@ -6,6 +6,8 @@ import { isOpen } from "./format";
 
 // Desktop: all, new, handling, resolved. Phone: new, mine, handling, resolved.
 export type Filter = "all" | "new" | "handling" | "resolved" | "mine";
+// Desktop "Type" chips: every report, only help requests, or only hazards (the server's `kind`).
+export type KindFilter = "all" | "help" | "hazard";
 
 // "All" sends no status at all: open reports only, as decided.
 function queryFor(f: Filter): ReportQuery {
@@ -17,7 +19,8 @@ function queryFor(f: Filter): ReportQuery {
 }
 
 // Does an item belong in this filter's list? Used to drop items that changed out of it.
-export function matches(f: Filter, r: AdminReport): boolean {
+export function matches(f: Filter, r: AdminReport, kind: KindFilter = "all"): boolean {
+  if (kind !== "all" && r.kind !== kind) return false;
   if (f === "new") return r.status === "new";
   if (f === "handling") return r.status === "being_handled";
   if (f === "mine") return r.status === "being_handled" && r.is_mine;
@@ -40,10 +43,10 @@ function sortLikeServer(list: AdminReport[]): AdminReport[] {
   });
 }
 
-export function mergeReports(prev: AdminReport[], changed: AdminReport[], f: Filter): AdminReport[] {
+export function mergeReports(prev: AdminReport[], changed: AdminReport[], f: Filter, kind: KindFilter = "all"): AdminReport[] {
   const byId = new Map(prev.map((r) => [r.id, r]));
   for (const r of changed) {
-    if (matches(f, r)) byId.set(r.id, r);
+    if (matches(f, r, kind)) byId.set(r.id, r);
     else byId.delete(r.id);
   }
   return sortLikeServer([...byId.values()]);
@@ -59,11 +62,12 @@ const FULL_REFRESH_EVERY = 6; // polls: even with `since`, read the whole list n
 
 interface Data {
   filter: Filter;
+  kind: KindFilter;
   items: AdminReport[];
   serverTime: string | null;
 }
 
-export function useReports(filter: Filter, position: { latitude: number; longitude: number } | null) {
+export function useReports(filter: Filter, position: { latitude: number; longitude: number } | null, kind: KindFilter = "all") {
   const [data, setData] = useState<Data | null>(null);
   // The badge counts are polled once for the whole console (SummaryProvider), on the same 10-second rhythm.
   const { summary, refreshSummary } = useSummary();
@@ -84,6 +88,7 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
       try {
         const full = since === null || !SINCE_FILTERS.includes(filter) || polls % FULL_REFRESH_EVERY === 0;
         const query: ReportQuery = { ...queryFor(filter) };
+        if (kind !== "all") query.kind = kind;
         if (lat !== undefined && lng !== undefined) {
           query.latitude = lat;
           query.longitude = lng;
@@ -95,17 +100,20 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
         since = answer.server_time;
         setData((prev) => ({
           filter,
+          kind,
           serverTime: answer.server_time,
-          items: full || !prev || prev.filter !== filter ? answer.items : mergeReports(prev.items, answer.items, filter),
+          items:
+            full || !prev || prev.filter !== filter || prev.kind !== kind ? answer.items : mergeReports(prev.items, answer.items, filter, kind),
         }));
         setHasNewHelp(answer.has_new_help);
         setError(null);
 
-        // The alert needs the newest New help request even when this filter does not list it.
+        // The alert needs the newest New help request even when this filter does not list it
+        // (for example Resolved, or the Hazards type chip).
         if (answer.has_new_help) {
           let list = answer.items.filter((r) => r.is_new_help);
-          if (list.length === 0 && filter !== "all" && filter !== "new") {
-            list = (await api.getReports({ status: "new" })).items.filter((r) => r.is_new_help);
+          if (list.length === 0 && (kind === "hazard" || (filter !== "all" && filter !== "new"))) {
+            list = (await api.getReports({ status: "new", kind: "help" })).items.filter((r) => r.is_new_help);
           }
           if (!cancelled) setNewHelp(list.sort((a, b) => b.id - a.id)[0] ?? null);
         } else {
@@ -126,20 +134,20 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [filter, lat, lng, reload]);
+  }, [filter, kind, lat, lng, reload]);
 
   // After an action: show the answer at once, then poll again (the list and the badge counts).
   const apply = useCallback(
     (item: AdminReport) => {
-      setData((prev) => (prev ? { ...prev, items: mergeReports(prev.items, [item], filter) } : prev));
+      setData((prev) => (prev ? { ...prev, items: mergeReports(prev.items, [item], filter, kind) } : prev));
       setReload((n) => n + 1);
       refreshSummary();
     },
-    [filter, refreshSummary],
+    [filter, kind, refreshSummary],
   );
   const refresh = useCallback(() => setReload((n) => n + 1), []);
 
-  const current = data && data.filter === filter ? data : null;
+  const current = data && data.filter === filter && data.kind === kind ? data : null;
   return {
     items: current?.items ?? [],
     loaded: current !== null,

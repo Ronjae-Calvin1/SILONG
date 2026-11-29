@@ -115,6 +115,7 @@ async function request<T>(path: string, { method = "GET", body, auth = true, kee
 function queryString(q: ReportQuery): string {
   const p = new URLSearchParams();
   if (q.status) p.set("status", q.status);
+  if (q.kind) p.set("kind", q.kind);
   if (q.mine) p.set("mine", "true");
   if (q.since) p.set("since", q.since);
   if (q.latitude !== undefined && q.longitude !== undefined) {
