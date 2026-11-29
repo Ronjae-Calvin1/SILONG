@@ -82,11 +82,7 @@ export interface SiloAnswer {
 
 export type ReportKind = "help" | "hazard";
 
-// new = waiting, being_handled = an Admin took it, resolved = closed.
 export type ReportStatus = "new" | "being_handled" | "resolved";
-
-// What the incident form sends. The server refuses any other field, and refuses
-// `people` and `can_move` on a hazard.
 export interface NewReport {
   kind: ReportKind;
   category: string; // 1 to 40 characters
@@ -123,7 +119,6 @@ export interface MyReportItem {
 }
 
 // ---------- Weather (GET /api/weather) ----------
-// Weather right now. A field that is null means Open-Meteo did not send it.
 export interface WeatherCurrent {
   temperature_c: number;
   feels_like_c: number | null;
@@ -172,6 +167,24 @@ export interface Advisory {
   source_url: string; // link to the original
   is_official: boolean; // the organization is on the Admin's official list
   pinned: boolean;
-  published_at: string; // ISO time, UTC
+  published_at: string; 
   updated_at: string | null;
+}
+
+// ---------- Emergency numbers----------
+export type EmergencyCategory = "medical" | "accident" | "flood" | "violence" | "missing_person";
+
+export interface EmergencyNumber {
+  id: number;
+  number: string;
+  name: string;
+  description: string | null;
+  position: number;  
+  category: EmergencyCategory | null;
+}
+
+// ---------- Contact support 
+export interface SupportContact {
+  support_email: string | null;
+  support_number: string | null;
 }

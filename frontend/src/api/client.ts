@@ -1,8 +1,8 @@
 // Single place that knows how to reach the backend. Every call goes through request().
 // Public calls only: the map, status updates, adding a place, sending a report, and the chat. No Admin route is called from the user site.
-
 import type {
   Advisory,
+  EmergencyNumber,
   Facility,
   FacilityStatus,
   MyReportItem,
@@ -11,6 +11,7 @@ import type {
   ReportSent,
   SiloAnswer,
   StatusPayload,
+  SupportContact,
   Weather,
 } from "../types";
 import { getPhoneId } from "./phoneId";
@@ -105,6 +106,10 @@ export const api = {
   getWeather: () => request<Weather>("/weather"),
   // Advisories posted by Admins: pinned first, then newest first.
   getAdvisories: () => request<Advisory[]>("/advisories"),
+  // Emergency numbers an Admin entered, in the order to show them.
+  getEmergencyNumbers: () => request<EmergencyNumber[]>("/emergency-numbers"),
+  // Support email and number for the Contact support section (null = not set).
+  getSupportContact: () => request<SupportContact>("/support-contact"),
   // Silo, the chatbot: one question in, one short answer out. Nothing is kept between questions.
   askSilo: (question: string) => request<SiloAnswer>("/chat", { method: "POST", body: { question } }),
 };

@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { api } from "../api/client";
+import type { SupportContact } from "../types";
 import { Icon } from "./icons";
 import type { MyPlacesState, MyReportsState, PlaceStatus } from "./myActivity";
 import { timeAgo } from "./statusInfo";
@@ -7,10 +9,21 @@ import "./HamburgerMenu.css";
 // "activity" = phone (one page with two tabs). "reports" and "places" = desktop (one page each).
 export type MenuPage = "activity" | "reports" | "places" | "about" | "faq";
 
-// Support contact details are set by an Admin. Until the screen reads them from the server they come
-// from frontend/.env (VITE_SUPPORT_EMAIL, VITE_SUPPORT_PHONE). If they are empty nothing is invented.
-const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() ?? "";
-const SUPPORT_PHONE = (import.meta.env.VITE_SUPPORT_PHONE as string | undefined)?.trim() ?? "";
+// Support contact details are set by an Admin and read from the server (GET /api/support-contact).
+// A value that is not set comes back as null, and the page says "not set yet" instead of inventing one.
+type SupportState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "ready"; contact: SupportContact };
+
+async function fetchSupport(): Promise<SupportState> {
+  try {
+    const contact = await api.getSupportContact();
+    return { kind: "ready", contact };
+  } catch {
+    return { kind: "error" };
+  }
+}
 
 // Frame shared by every page opened from the menu: blue bar with a back arrow, scrolling body.
 function PageShell({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
@@ -78,6 +91,24 @@ const FAQS: { q: string; a: string }[] = [
 export function FaqPage({ onBack }: { onBack: () => void }) {
   const [open, setOpen] = useState<number | null>(0);
 
+  // Ask the server for the support contact when this page opens.
+  const [support, setSupport] = useState<SupportState>({ kind: "loading" });
+  useEffect(() => {
+    let stillHere = true;
+    fetchSupport().then((result) => {
+      if (stillHere) setSupport(result);
+    });
+    return () => {
+      stillHere = false;
+    };
+  }, []);
+  function retrySupport() {
+    setSupport({ kind: "loading" });
+    fetchSupport().then(setSupport);
+  }
+  const email = support.kind === "ready" ? support.contact.support_email : null;
+  const phone = support.kind === "ready" ? support.contact.support_number : null;
+
   return (
     <PageShell title="FAQs and help" onBack={onBack}>
       <ul className="hm-faq">
@@ -113,26 +144,41 @@ export function FaqPage({ onBack }: { onBack: () => void }) {
         </h3>
         <p className="hm-support-text">For problems with the app. For emergencies, call 911.</p>
 
-        <div className="hm-support-row">
-          <Icon name="mail" size={22} />
-          {SUPPORT_EMAIL ? (
-            <a className="hm-support-link" href={`mailto:${SUPPORT_EMAIL}`}>
-              {SUPPORT_EMAIL}
-            </a>
-          ) : (
-            <span className="hm-support-unset">Email not set yet</span>
-          )}
-        </div>
-        <div className="hm-support-row">
-          <Icon name="phone" size={22} />
-          {SUPPORT_PHONE ? (
-            <a className="hm-support-link" href={`tel:${SUPPORT_PHONE.replace(/[^\d+]/g, "")}`}>
-              {SUPPORT_PHONE}
-            </a>
-          ) : (
-            <span className="hm-support-unset">Phone number not set yet</span>
-          )}
-        </div>
+        {support.kind === "loading" && <p className="hm-support-unset">Loading contact details…</p>}
+
+        {support.kind === "error" && (
+          <div role="alert">
+            <p className="hm-error-text">Couldn't load the contact details.</p>
+            <button type="button" className="hm-retry" onClick={retrySupport}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {support.kind === "ready" && (
+          <>
+            <div className="hm-support-row">
+              <Icon name="mail" size={22} />
+              {email ? (
+                <a className="hm-support-link" href={`mailto:${email}`}>
+                  {email}
+                </a>
+              ) : (
+                <span className="hm-support-unset">Email not set yet</span>
+              )}
+            </div>
+            <div className="hm-support-row">
+              <Icon name="phone" size={22} />
+              {phone ? (
+                <a className="hm-support-link" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+                  {phone}
+                </a>
+              ) : (
+                <span className="hm-support-unset">Phone number not set yet</span>
+              )}
+            </div>
+          </>
+        )}
 
         <p className="hm-support-foot">Contact details are set by an Admin.</p>
       </section>
@@ -238,6 +284,7 @@ function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () =>
   );
 }
 
+// Desktop: My Reports (its own page, no tabs)
 export function MyReportsPage({
   reports,
   onRetry,
@@ -256,6 +303,7 @@ export function MyReportsPage({
   );
 }
 
+// Desktop: My Suggested Places (its own page, no tabs)
 export function MyPlacesPage({
   places,
   onRetryPlaces,
@@ -274,6 +322,7 @@ export function MyPlacesPage({
   );
 }
 
+// Phone: My Suggested Places and Reports (one page, two tabs)
 export function MyActivityPage({
   reports,
   onRetry,
