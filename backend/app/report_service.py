@@ -274,6 +274,7 @@ def reports_of_phone(db: Session, phone_hash: str, limit: int = 100) -> List[dic
             id=r.id, kind=r.kind, status=status, label=PUBLIC_LABEL[status], category=r.category,
             latitude=r.latitude, longitude=r.longitude, note=r.note,
             created_at=r.created_at, updated_at=r.updated_at,
+            verified=r.kind == HAZARD and r.verified_at is not None,
         ))
     return out
 
@@ -297,6 +298,7 @@ def nearby_hazards(db: Session, lat: float, lng: float) -> List[dict]:
         out.append(dict(
             id=rows[0].id, latitude=a_lat, longitude=a_lng, category=rows[0].category,
             status=state, label="Verified" if state == "verified" else "Unconfirmed",
+            report_count=len(rows), last_reported_at=max(r.created_at for r in rows),
         ))
     out.sort(key=lambda h: h["id"])
     return out

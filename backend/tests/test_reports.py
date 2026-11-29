@@ -222,7 +222,7 @@ def test_hazard_is_hidden_beyond_one_km_and_shows_only_an_approximate_spot():
     close = nearby(NEAR)  # about 500 m away
     assert len(close) == 1
     spot = close[0]
-    assert set(spot) == {"id", "latitude", "longitude", "status", "label", "category"}  # category is the only detail
+    assert set(spot) == {"id", "latitude", "longitude", "status", "label", "category", "report_count", "last_reported_at"}  # category is the only detail
     assert spot["category"] == "Flooded road"
     assert spot["status"] == "unconfirmed"
     # Approximate: not the exact point, but still close to it.
@@ -760,7 +760,7 @@ def test_hazards_group_whatever_the_category():
     assert items[0]["categories"] == cats
     spots = nearby(HOME)
     assert len(spots) == 1 and spots[0]["status"] == "unconfirmed" and spots[0]["category"] == "Flooded road"
-    assert set(spots[0]) == {"id", "latitude", "longitude", "status", "label", "category"}
+    assert set(spots[0]) == {"id", "latitude", "longitude", "status", "label", "category", "report_count", "last_reported_at"}
     # The same phone sending a different category for the same place still counts once.
     again = send(phones[0], "hazard", category="Landslide")
     assert again.status_code == 200
