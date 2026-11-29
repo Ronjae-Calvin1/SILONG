@@ -1,4 +1,9 @@
-/* Admin console styles. Same tokens and look as the user site (tokens.css), light work surface. */
+/* Admin console styles. Same tokens and look as the user site (tokens.css), light work surface.
+   Sections: 1 Base · 2 Buttons · 3 Badges, pills and chips · 4 Messages · 5 Top bar · 6 Live map (computer)
+   · 7 Report cards · 8 Map pins · 9 Dialogs · 10 Phone layout · 11 Facilities (computer) · 12 Small location map
+   · 13 Facilities (phone) */
+
+/* ---------- 1. Base ---------- */
 :root {
   --admin-bg: #eef3f8;
   --admin-ink: #0f2f48;
@@ -11,37 +16,54 @@ body { background: var(--admin-bg); color: var(--admin-ink); }
 button, select, textarea, input { font-family: inherit; }
 *:focus-visible { outline: 3px solid #1b6fd1; outline-offset: 2px; }
 
-/* Buttons and chips */
+/* ---------- 2. Buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1.5px solid var(--color-primary); background: #fff; color: var(--color-primary); font-weight: 700; font-size: 0.9rem; cursor: pointer; text-decoration: none; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary { background: var(--color-primary); color: #fff; }
 .btn-outline { background: #fff; color: var(--color-primary); }
 .btn-green { background: #fff; color: var(--admin-green); border-color: var(--admin-green); }
 .btn-danger { background: #fff; color: var(--admin-red); border-color: var(--admin-red); }
+.btn-red { background: var(--admin-red); color: #fff; border-color: var(--admin-red); }
 .btn-white { background: #fff; color: var(--admin-red); border-color: #fff; }
 .btn-signout { background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.7); }
+.btn-sm { min-height: 32px; padding: 0 12px; font-size: 0.8rem; border-radius: var(--radius-sm); }
 .link-btn { background: none; border: 0; color: var(--color-primary); text-decoration: underline; cursor: pointer; font-weight: 600; padding: 0; }
+
+/* ---------- 3. Badges, pills and chips ---------- */
 .badge-admin { background: #0f2f48; color: #fff; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.06em; padding: 4px 10px; border-radius: var(--radius-sm); }
 .pill { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1.5px solid var(--admin-line); background: #fff; color: var(--admin-ink); font-weight: 600; cursor: pointer; }
 .pill-on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .pill-dark { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
 .chips { display: inline-flex; gap: 6px; }
 .chip { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: var(--radius-pill); }
 .chip-red { background: #f8d4d4; color: #7a1010; }
 .chip-yellow { background: #fdefc6; color: #5a3d00; }
 .chip-green { background: #dcf1e0; color: #1a5a2b; }
 .chip-grey { background: #e3e8ee; color: #3d4a57; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
 
-/* Desktop shell */
+/* ---------- 4. Messages ---------- */
+.empty { color: #4a6479; padding: var(--space-4); }
+.notice-ok { background: #dcf1e0; color: #1a5a2b; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); margin: 0 0 var(--space-3); }
+.notice-error { background: #fbd5d5; color: #7a1010; padding: var(--space-3) var(--space-4); margin: var(--space-2) var(--space-4); border-radius: var(--radius-md); }
+.action-error { color: #7a1010; background: #fbd5d5; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); margin: var(--space-2) 0 0; }
+.alert-red { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); background: var(--admin-red); color: #fff; padding: var(--space-3) var(--space-4); margin: 0 var(--space-3) var(--space-2); border-radius: var(--radius-md); }
+.alert-red div { display: flex; flex-direction: column; font-size: 0.85rem; }
+
+/* ---------- 5. Top bar (computer) ---------- */
 .shell { display: flex; flex-direction: column; height: 100%; }
 .topbar { display: flex; align-items: center; gap: var(--space-4); background: var(--color-primary); color: #fff; padding: 0 var(--space-5); height: 60px; flex: none; }
 .topbar-logo { height: 28px; }
 .tabs { display: flex; gap: var(--space-1); margin-right: auto; margin-left: var(--space-3); }
 .tabs a { color: #fff; text-decoration: none; padding: 8px 14px; border-radius: var(--radius-md); font-weight: 600; }
 .tabs a.active { background: rgb(255 255 255 / 0.2); }
+.tab-badge { margin-left: 6px; background: var(--admin-red); color: #fff; font-style: normal; font-size: 0.72rem; font-weight: 800; border-radius: var(--radius-pill); padding: 1px 7px; }
 .topbar-name { font-weight: 700; }
 .shell-main { flex: 1; min-height: 0; }
 .coming { padding: var(--space-6); }
+.coming h1 { font-family: var(--font-heading); margin: 0 0 var(--space-2); }
+
 /* Narrow computer screens (768 to 1023 px): keep the top bar on one line so Sign out stays visible. */
 @media (max-width: 1023px) {
   .topbar { gap: var(--space-2); padding: 0 var(--space-3); }
@@ -50,22 +72,57 @@ button, select, textarea, input { font-family: inherit; }
   .topbar-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-signout { padding: 0 var(--space-3); white-space: nowrap; }
 }
-.coming h1 { font-family: var(--font-heading); margin: 0 0 var(--space-2); }
 
-/* Live map (desktop) */
+/* ---------- 6. Live map (computer) ---------- */
 .live { display: flex; height: 100%; }
-.live-list { width: var(--sidebar-w); flex: none; background: #fff; border-right: 1px solid var(--admin-line); display: flex; flex-direction: column; min-height: 0; }
-.live-map { flex: 1; position: relative; min-width: 0; }
-.chip-row { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
-.live-sub { color: #4a6479; font-size: var(--ui-text-small); margin: var(--space-2) var(--space-4); }
-.layer-row { position: absolute; z-index: 2; top: var(--space-3); left: var(--space-3); display: flex; gap: var(--space-2); }
-.cards { overflow-y: auto; flex: 1; }
-.empty { color: #4a6479; padding: var(--space-4); }
-.notice-error { background: #fbd5d5; color: #7a1010; padding: var(--space-3) var(--space-4); margin: var(--space-2) var(--space-4); border-radius: var(--radius-md); }
-.alert-red { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); background: var(--admin-red); color: #fff; padding: var(--space-3) var(--space-4); margin: 0 var(--space-3) var(--space-2); border-radius: var(--radius-md); }
-.alert-red div { display: flex; flex-direction: column; font-size: 0.85rem; }
 
-/* Cards */
+/* Left panel: Reports heading, Status and Type chips, the report cards */
+.live-list { width: min(520px, 45vw); flex: none; background: #fff; border-right: 1px solid var(--admin-line); display: flex; flex-direction: column; min-height: 0; }
+.live-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
+.live-head h1 { margin: 0; font-family: var(--font-heading); font-size: 1.35rem; color: var(--admin-ink); }
+.live-head p { margin: 2px 0 0; color: #4a6479; font-size: var(--ui-text-small); }
+.live-sub { color: #4a6479; font-size: var(--ui-text-small); margin: var(--space-2) var(--space-4); }
+.filter-toggle { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1.5px solid var(--admin-line); background: #fff; color: var(--admin-ink); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.filter-toggle:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.filter-toggle.is-open { background: #eaf2fa; border-color: var(--color-primary); color: var(--color-primary); }
+.filter-chevron { font-size: 0.75rem; }
+.filter-summary { margin: var(--space-3) 0 var(--space-2); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--admin-line); color: #4a6479; font-size: 0.85rem; }
+.filter-summary strong { color: var(--admin-ink); }
+.filter-block { display: flex; flex-direction: column; padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--admin-line); margin-bottom: var(--space-2); }
+.filter-block[hidden] { display: none; } /* "display: flex" above would otherwise keep it visible */
+.filter-block .chip-row { padding-top: 4px; }
+.filter-label { padding: var(--space-3) var(--space-4) 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #4a6479; }
+.cards { overflow-y: auto; flex: 1; }
+
+/* The map, with the Map box (Show facilities and the legend) top right and the + and - under it */
+.live-map { flex: 1; position: relative; min-width: 0; }
+.map-legend { position: absolute; z-index: 2; top: var(--space-3); right: var(--space-3); background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); box-shadow: 0 2px 8px rgb(15 47 72 / 0.15); color: var(--admin-ink); font-size: 0.85rem; min-width: 160px; }
+.legend-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; border: 0; background: none; padding: 0; color: var(--admin-ink); font-family: var(--font-heading); font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.legend-toggle:hover { color: var(--color-primary); }
+.legend-body { display: flex; flex-direction: column; gap: var(--space-2); }
+.legend-body[hidden] { display: none; }
+.map-legend .check { font-weight: 600; cursor: pointer; padding-top: var(--space-2); border-top: 1px solid var(--admin-line); }
+.map-legend input { width: 16px; height: 16px; accent-color: var(--color-primary); margin: 0; }
+.map-legend ul { list-style: none; margin: 0; padding: var(--space-2) 0 0; border-top: 1px solid var(--admin-line); display: grid; gap: 4px; color: #4a6479; }
+.map-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.map-legend .facility-key { border-top: 0; padding-top: 0; }
+.map-legend .is-off { opacity: 0.45; }
+.live-map .maplibregl-ctrl-top-right { top: 240px; } /* the + and - buttons: just under the Map box */
+.live-map.legend-closed .maplibregl-ctrl-top-right { top: 63px; } /* ...and higher when the box is folded */
+.live-map.legend-closed .map-legend { min-width: 0; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(15 47 72 / 0.25); flex: none; }
+.dot-help { background: #b94a48; }
+.dot-hazard { background: #c8962b; }
+.dot-closed { background: #5c8a66; }
+/* Facility letters: the same colours as the user site's type badge */
+.dot-letter { position: relative; width: 16px; height: 16px; margin: 0 1px 4px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); flex: none; } /* a small pin, like on the map */
+.dot-letter::after { content: attr(data-letter); position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(45deg); color: #fff; font-size: 0.6rem; font-weight: 800; }
+.dot-evacuation_center { background: #283593; }
+.dot-hospital { background: #b0197d; }
+.dot-clinic { background: #00838f; }
+.layer-row { position: absolute; z-index: 2; top: var(--space-3); left: var(--space-3); display: flex; gap: var(--space-2); } /* phone map buttons */
+
+/* ---------- 7. Report cards ---------- */
 .card { border-top: 1px solid var(--admin-line); border-left: 5px solid #b6841c; }
 .card-help { border-left-color: #b94a48; }
 .card-closed { opacity: 0.85; border-left-color: #8aa; }
@@ -86,30 +143,71 @@ button, select, textarea, input { font-family: inherit; }
 .contact { margin-right: var(--space-3); }
 .contact a { color: var(--color-primary); font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.action-error { color: #7a1010; background: #fbd5d5; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); margin: var(--space-2) 0 0; }
 
-/* Map pins (inner span, because MapLibre moves the outer element) */
+/* ---------- 8. Map pins (inner span, because MapLibre moves the outer element) ---------- */
 .live-map > .map, .phone-map > .map { position: absolute; inset: 0; }
 .map-compact { position: relative; height: 200px; }
 .pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-weight: 800; font-size: 0.85rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); }
 .pin-help { background: #b94a48; }
 .pin-hazard { background: #c8962b; }
 .pin-closed { background: #5c8a66; }
-.pin-place { width: 12px; height: 12px; background: #205c80; }
+
+.pin-place { position: relative; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: translateY(-13px) rotate(-45deg); font-size: 0; box-shadow: -1px 1px 3px rgb(0 0 0 / 0.35); }
+.pin-place::after { content: attr(data-letter); position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(45deg); color: #fff; font-size: 0.58rem; font-weight: 800; }
+.pin-place-evacuation_center { background: #283593; } /* E, H and C: the same colours as the user site */
+.pin-place-hospital { background: #b0197d; }
+.pin-place-clinic { background: #00838f; }
 .pin-selected { outline: 3px solid #0f2f48; transform: scale(1.2); }
 
-/* Dialogs: centred on a computer, bottom sheet on a phone */
+.pin-pulse { animation: pin-pulse 1.6s ease-out infinite; }
+@keyframes pin-pulse {
+  0% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 0 rgb(185 74 72 / 0.7); }
+  70% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 16px rgb(185 74 72 / 0); }
+  100% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 0 rgb(185 74 72 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-pulse { animation: none; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 5px rgb(185 74 72 / 0.45); }
+}
+
+.facility-popup { z-index: 3; }
+.facility-popup .maplibregl-popup-content { border-radius: var(--radius-lg); padding: var(--space-3) var(--space-6) var(--space-3) var(--space-4); box-shadow: 0 4px 16px rgb(15 47 72 / 0.22); display: flex; flex-direction: column; gap: 4px; }
+.facility-popup .maplibregl-popup-close-button { top: 6px; right: 6px; width: 26px; height: 26px; border: 1.5px solid var(--admin-line); border-radius: var(--radius-sm); font-size: 1.1rem; line-height: 1; color: var(--admin-ink); background: #fff; }
+.facility-popup .maplibregl-popup-close-button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.facility-popup-name { display: block; font-family: var(--font-heading); font-size: 1rem; color: var(--admin-ink); }
+.facility-popup-address { display: block; color: #4a6479; font-size: 0.85rem; line-height: 1.4; }
+
+/* ---------- 9. Dialogs: centred on a computer, bottom sheet on a phone ---------- */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 20; background: rgb(15 47 72 / 0.55); display: grid; place-items: center; padding: var(--space-4); }
 .dialog { box-sizing: border-box; background: #fff; border-radius: var(--radius-lg); padding: var(--space-5); width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-3); max-height: 90vh; overflow-y: auto; }
 .dialog h2 { margin: 0; font-family: var(--font-heading); font-size: 1.2rem; }
 .dialog p { margin: 0; color: #4a6479; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.option-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Dialog fields */
+.dialog input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; height: 44px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-3); font-size: 1rem; background: #fff; color: inherit; }
 .dialog textarea, .dialog select { width: 100%; box-sizing: border-box; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: var(--space-3); font-size: 1rem; background: #fff; color: inherit; }
 .dialog textarea { min-height: 80px; resize: vertical; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .field-label { font-weight: 700; font-size: 0.8rem; text-transform: uppercase; color: #4a6479; }
-.option-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.dialog-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.field-hint { font-size: 0.85rem; color: #7a1010; margin: 0; }
+.chars { font-size: 0.75rem; color: #4a6479; align-self: flex-end; }
+.chars-over { color: #7a1010; }
+.check-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.readonly { display: grid; gap: 4px; margin: 0; font-size: 0.85rem; color: #4a6479; }
+.readonly div { display: flex; gap: 6px; }
+.readonly dt { font-weight: 700; }
+.readonly dt::after { content: ":"; }
+.readonly dd { margin: 0; }
 
-/* Phone layout */
+@media (max-width: 767px) {
+  .dialog-backdrop { place-items: end center; padding: 0; }
+  .dialog { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; width: 100%; }
+}
+
+/* ---------- 10. Phone layout ---------- */
 .phone { display: flex; flex-direction: column; height: 100%; }
 .phone-head { display: flex; align-items: center; gap: var(--space-3); background: var(--color-primary); color: #fff; padding: 0 var(--ui-gutter); height: 56px; flex: none; }
 .phone-head img { height: 24px; }
@@ -134,19 +232,16 @@ button, select, textarea, input { font-family: inherit; }
 .phone-me { padding: var(--ui-gutter); display: flex; flex-direction: column; gap: var(--space-3); }
 .me-card { background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .me-signout { width: 100%; }
-@media (max-width: 767px) {
-  .dialog-backdrop { place-items: end center; padding: 0; }
-  .dialog { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; width: 100%; }
-}
 
-/* Places (desktop): three panels like the mockup. Waiting for approval and Removed centers on the left,
-   Status history on the right. Same colours as the rest of the console. */
-.tab-badge { margin-left: 6px; background: var(--admin-red); color: #fff; font-style: normal; font-size: 0.72rem; font-weight: 800; border-radius: var(--radius-pill); padding: 1px 7px; }
+/* ---------- 11. Facilities (computer)----------*/
 .places-page { height: 100%; overflow-y: auto; box-sizing: border-box; padding: var(--space-5); }
 .places-messages { display: flex; flex-direction: column; gap: var(--space-2); max-width: 1440px; margin: 0 auto var(--space-4); }
 .places-messages > p { margin: 0; }
+.places-messages .notice-error { margin: 0; }
 .places-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-5); align-items: start; max-width: 1440px; margin: 0 auto; }
 .places-col { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+
+/* Panels */
 .panel { background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-lg); overflow: hidden; }
 .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-5); }
 .panel-head h2 { margin: 0; font-family: var(--font-heading); font-size: 1.15rem; color: var(--admin-ink); }
@@ -154,6 +249,7 @@ button, select, textarea, input { font-family: inherit; }
 .panel-head .count { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 7px; border-radius: var(--radius-pill); background: #e3e8ee; color: #3d4a57; font-family: var(--font-body); font-size: 0.75rem; text-align: center; vertical-align: 2px; }
 .panel-head .link-btn { font-size: 0.85rem; flex: none; margin-top: 4px; }
 
+/* Tables (click a row to open it) */
 .ptable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
 .ptable th { background: #f3f7fa; color: #4a6479; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-align: left; padding: 10px var(--space-3); border-top: 1px solid var(--admin-line); border-bottom: 1px solid var(--admin-line); }
 .ptable th:first-child, .ptable td:first-child { padding-left: var(--space-5); }
@@ -177,13 +273,13 @@ button, select, textarea, input { font-family: inherit; }
 .cell-warn { display: block; color: var(--admin-red); font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .ptable .row-actions .btn { white-space: nowrap; }
-.btn-sm { min-height: 32px; padding: 0 12px; font-size: 0.8rem; border-radius: var(--radius-sm); }
 
 /* The opened row: small map on the left, duplicate and details on the right */
 .row-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); padding: var(--space-4); }
 .row-details-map { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .row-details-info { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .row-details-info .details { margin: 0; }
+.dup-box { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; background: #fdefc6; color: #5a3d00; border-radius: var(--radius-md); padding: var(--space-3); font-size: 0.9rem; }
 
 /* Status history (right) */
 .history-panel { position: sticky; top: 0; }
@@ -210,11 +306,7 @@ button, select, textarea, input { font-family: inherit; }
   .row-details { grid-template-columns: minmax(0, 1fr); }
 }
 
-.notice-ok { background: #dcf1e0; color: #1a5a2b; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); margin: 0 0 var(--space-3); }
-.places-messages .notice-error { margin: 0; }
-.dup-box { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; background: #fdefc6; color: #5a3d00; border-radius: var(--radius-md); padding: var(--space-3); font-size: 0.9rem; }
-
-/* The small location map: an explicit height, and the map element fills it (see PlaceMap.tsx). */
+/* ---------- 12. Small location map: an explicit height, and the map element fills it (see PlaceMap.tsx) ---------- */
 .place-map { position: relative; height: 220px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--admin-line); background: #dfe7ee; }
 .place-map > .map { position: absolute; inset: 0; }
 .pin-new-place { width: 20px; height: 20px; background: #1b6fd1; }
@@ -223,24 +315,7 @@ button, select, textarea, input { font-family: inherit; }
 .map-key .pin { width: 12px; height: 12px; box-shadow: none; }
 .map-key .pin-other { margin-left: var(--space-3); }
 
-.btn-red { background: var(--admin-red); color: #fff; border-color: var(--admin-red); }
-
-/* Dialog fields */
-.dialog input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; height: 44px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-3); font-size: 1rem; background: #fff; color: inherit; }
-.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.field-hint { font-size: 0.85rem; color: #7a1010; margin: 0; }
-.chars { font-size: 0.75rem; color: #4a6479; align-self: flex-end; }
-.chars-over { color: #7a1010; }
-.check-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
-.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
-.readonly { display: grid; gap: 4px; margin: 0; font-size: 0.85rem; color: #4a6479; }
-.readonly div { display: flex; gap: 6px; }
-.readonly dt { font-weight: 700; }
-.readonly dt::after { content: ":"; }
-.readonly dd { margin: 0; }
-
-/* Places (phone) */
+/* ---------- 13. Facilities (phone) ---------- */
 .phone-places .notice-ok, .phone-places .phone-error { margin: 0 var(--ui-gutter) var(--space-2); }
 .pcard { background: #fff; border: 1px solid var(--admin-line); border-left: 5px solid var(--color-primary); border-radius: var(--radius-md); margin-bottom: var(--space-2); padding: var(--space-3); display: flex; flex-direction: column; gap: 6px; }
 .pcard a { color: var(--color-primary); font-weight: 700; }

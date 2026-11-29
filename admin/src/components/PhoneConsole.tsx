@@ -151,7 +151,7 @@ export default function PhoneConsole() {
             <div className="layer-row" role="group" aria-label="Map layers">
               {(["reports", "hazards", "places"] as const).map((k) => (
                 <button key={k} className={layers[k] ? "pill pill-dark" : "pill"} aria-pressed={layers[k]} onClick={() => setLayers((s) => ({ ...s, [k]: !s[k] }))}>
-                  {k[0].toUpperCase() + k.slice(1)}
+                  {k === "places" ? "Facilities" : k[0].toUpperCase() + k.slice(1)}
                 </button>
               ))}
             </div>
@@ -213,7 +213,7 @@ export default function PhoneConsole() {
           Map
         </button>
         <button className={tab === "places" ? "on" : ""} onClick={() => setTab("places")}>
-          Places{summary && summary.pending_places > 0 ? <em>{summary.pending_places}</em> : null}
+          Facilities{summary && summary.pending_places > 0 ? <em>{summary.pending_places}</em> : null}
         </button>
         <button className={tab === "me" ? "on" : ""} onClick={() => setTab("me")}>
           Me

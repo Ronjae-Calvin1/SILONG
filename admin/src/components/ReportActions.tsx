@@ -5,6 +5,8 @@ import Dialog from "./Dialog";
 import { isOpen, navigateUrl, reference } from "./format";
 
 const RESOLVE_OPTIONS = ["Helped on site", "Moved to a center", "Sent to a hospital", "Could not find them", "Other"];
+// A hazard that is over (water went down, road cleared). Unlike Mark false, nobody gets a strike.
+const HAZARD_RESOLVE_OPTIONS = ["Hazard cleared", "No longer dangerous", "Other"];
 const FALSE_REASONS = ["Prank or test report", "Duplicate report", "Wrong location", "Could not be reached", "Other"];
 const telHref = (n: string) => `tel:${n.replace(/[^\d+*#]/g, "")}`;
 
@@ -46,6 +48,14 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
     }
   }
 
+  const resolveOptions = r.kind === "hazard" ? HAZARD_RESOLVE_OPTIONS : RESOLVE_OPTIONS;
+  // Open the Resolve dialog with the first option of this kind and an empty note.
+  const openResolve = () => {
+    setError("");
+    setOption(resolveOptions[0]);
+    setNote("");
+    setDialog("resolve");
+  };
   const otherHandler = r.status === "being_handled" && !r.is_mine && r.taken_by;
   const take = () => (otherHandler ? (setError(""), setDialog("takeover")) : run(() => api.take(r.id)));
   const resolveText = note.trim() ? `${option}: ${note.trim()}` : option;
@@ -77,7 +87,7 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
             <a className="btn btn-outline" href={navigateUrl(r)} target="_blank" rel="noopener noreferrer">
               Navigate
             </a>
-            <button className="btn btn-green" disabled={busy} onClick={() => (setError(""), setDialog("resolve"))}>
+            <button className="btn btn-green" disabled={busy} onClick={openResolve}>
               Resolve
             </button>
           </>
@@ -91,6 +101,9 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
             <a className="btn btn-outline" href={navigateUrl(r)} target="_blank" rel="noopener noreferrer">
               Navigate
             </a>
+            <button className="btn btn-green" disabled={busy} onClick={openResolve}>
+              Resolve
+            </button>
           </>
         )}
         <button className="btn btn-danger" disabled={busy} onClick={() => (setError(""), setDialog("false"))}>
@@ -119,9 +132,13 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
 
       {dialog === "resolve" && (
         <Dialog title={`Resolve ${ref}`} onClose={close}>
-          <p>What was done? The sender sees “Resolved”.</p>
+          <p>
+            {r.kind === "hazard"
+              ? "Is the hazard over? It leaves the public map, the people who reported it see “Resolved”, and no one gets a strike."
+              : "What was done? The sender sees “Resolved”."}
+          </p>
           <div className="option-row">
-            {RESOLVE_OPTIONS.map((o) => (
+            {resolveOptions.map((o) => (
               <button key={o} type="button" className={o === option ? "pill pill-on" : "pill"} aria-pressed={o === option} onClick={() => setOption(o)}>
                 {o}
               </button>

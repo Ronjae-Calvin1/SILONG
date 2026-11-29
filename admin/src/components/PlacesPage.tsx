@@ -47,7 +47,7 @@ function daysLeftText(r: Removal): string {
 
 const TYPE_ORDER = ["evacuation_center", "hospital", "clinic"];
 
-// Desktop Places (handoff 2.3), laid out like the admin console mockup: three panels.
+// Desktop Facilities tab, called "Places" in handoff 2.3, laid out like the admin console mockup: three panels.
 // Left: Waiting for approval and Removed centers (tables, actions on every row), and Rejected (folded).
 // Right: Status history of one place on the map, with Override latest and Correct capacity.
 // Opening a row (its name, or Compare) shows the small map, the duplicate and every detail under it.
@@ -202,7 +202,7 @@ export default function PlacesPage() {
                 {lists && lists.pending.length === 0 && (
                   <tr>
                     <td colSpan={5} className="ptable-empty">
-                      No places are waiting for approval.
+                      No facilities are waiting for approval.
                     </td>
                   </tr>
                 )}
@@ -369,7 +369,7 @@ export default function PlacesPage() {
                   {lists && lists.rejected.length === 0 && (
                     <tr>
                       <td colSpan={3} className="ptable-empty">
-                        No rejected places.
+                        No rejected facilities.
                       </td>
                     </tr>
                   )}
@@ -421,15 +421,15 @@ export default function PlacesPage() {
           <header className="panel-head">
             <div>
               <h2 id="history-title">Status history</h2>
-              <p>{chosen ? `${chosen.name} · ${TYPE_LABEL[chosen.type] ?? chosen.type}` : "Places on the map"}</p>
+              <p>{chosen ? `${chosen.name} · ${TYPE_LABEL[chosen.type] ?? chosen.type}` : "Facilities on the map"}</p>
             </div>
           </header>
           <div className="history-body">
             <label className="field-label" htmlFor="history-place">
-              Place on the map
+              Facility on the map
             </label>
             <select id="history-place" className="history-select" value={chosen?.id ?? ""} onChange={(e) => setHistoryId(Number(e.target.value))} disabled={!chosen}>
-              {!chosen && <option value="">{lists ? "No places on the map" : "Loading…"}</option>}
+              {!chosen && <option value="">{lists ? "No facilities on the map" : "Loading…"}</option>}
               {TYPE_ORDER.map((t) => {
                 const group = onMap.filter((f) => f.type === t);
                 if (group.length === 0) return null;
