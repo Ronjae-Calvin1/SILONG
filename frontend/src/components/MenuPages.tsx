@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { SupportContact } from "../types";
 import { Icon } from "./icons";
-import type { MyPlacesState, MyReportsState, PlaceStatus } from "./myActivity";
+import { reportRef, type MyPlacesState, type MyReportsState, type PlaceStatus } from "./myActivity";
 import { timeAgo } from "./statusInfo";
 import "./HamburgerMenu.css";
 
@@ -219,14 +219,14 @@ function ReportsList({ reports, onRetry }: { reports: MyReportsState; onRetry: (
   return (
     <ul className="hm-items">
       {reports.reports.map((r) => (
-        <li className="hm-item" key={r.id}>
+        <li className={`hm-item hm-item-report hm-kind-${r.kind}`} key={r.id}>
           <div className="hm-item-top">
             <span className="hm-item-tag">{r.kind === "help" ? "Needs help" : "Hazard"}</span>
             <span className={`hm-item-status hm-status-${r.status}`}>{r.label}</span>
           </div>
           <p className="hm-item-title">{r.category || "Report"}</p>
           <p className="hm-item-meta">
-            Sent {timeAgo(r.created_at, now)} · Reference #{r.id}
+            Sent {timeAgo(r.created_at, now)} · {reportRef(r.id)}
           </p>
         </li>
       ))}

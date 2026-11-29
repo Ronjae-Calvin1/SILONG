@@ -129,7 +129,7 @@ export function NearbyHazards({ mapRef, mapReady, userPos }: Props) {
         marker = created;
       }
       const el = marker.getElement();
-      el.dataset.status = h.status; // unconfirmed = amber, verified = red (see the CSS file)
+      el.dataset.status = h.status; // both amber; verified is stronger and pulses faster (see the CSS file)
       // The symbol also differs, so the two can be told apart without color: "?" = not checked yet, "!" = checked.
       const mark = el.querySelector(".hazard-area-mark");
       if (mark) mark.textContent = h.status === "verified" ? "!" : "?";

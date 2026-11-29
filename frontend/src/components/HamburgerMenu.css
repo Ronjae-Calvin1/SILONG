@@ -411,6 +411,22 @@
   border-radius: var(--radius-md);
   background: var(--hm-card);
 }
+/* My Reports: a coloured line on the left, amber for a hazard and red for a help request */
+.hm-item-report {
+  border-left: 5px solid transparent;
+}
+.hm-item-report.hm-kind-hazard {
+  border-left-color: #d9a43a;
+}
+.hm-item-report.hm-kind-help {
+  border-left-color: #e05a5a;
+}
+.hm-kind-hazard .hm-item-tag {
+  color: #f2c46d;
+}
+.hm-kind-help .hm-item-tag {
+  color: #f6a5a5;
+}
 .hm-item-top {
   display: flex;
   justify-content: space-between;

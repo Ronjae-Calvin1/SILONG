@@ -3,6 +3,7 @@ import { api, ApiError } from "../api/client";
 import type { NewReport } from "../types";
 import { Icon } from "./icons";
 import { LocationPicker, type Point } from "./LocationPicker";
+import { reportRef } from "./myActivity";
 import "./IncidentPanel.css";
 import "./ReportContent.css";
 
@@ -255,7 +256,7 @@ export function IncidentPanel({ open, onClose }: Props) {
       } catch {
         // Keep the label from the send.
       }
-      setStatus({ kind: "ok", text: sent.message, ref: `Reference #${sent.id} · Status: ${label}` });
+      setStatus({ kind: "ok", text: sent.message, ref: `${reportRef(sent.id)} · Status: ${label}` });
     } catch (err) {
       // Keep everything typed. Show the server's text as written (422, 429, a blocked phone, ...).
       setStatus({
