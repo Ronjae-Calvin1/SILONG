@@ -91,14 +91,15 @@ const PATHS = {
   ),
   hospital: (
     <>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-      <path d="M12 8v8M8 12h8" />
+      <path d="M3 10.8L12 3.5l9 7.3V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" />
+      <path d="M12 10.6v7M8.7 14.1h6.6" strokeWidth={2.8} strokeLinecap="square" />
     </>
   ),
   clinic: (
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
+      <rect x="3.5" y="7.5" width="17" height="12.5" rx="2.5" />
+      <path d="M9 7.5V5.5h6v2" />
+      <path d="M12 10.5v6.5M8.75 13.75h6.5" strokeWidth={2.4} />
     </>
   ),
   tent: (

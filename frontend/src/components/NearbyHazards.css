@@ -12,7 +12,7 @@
   background: rgb(242 196 109 / 0.4);
 }
 .hazard-area[data-status="verified"] {
-  background: rgb(229 62 62 / 0.32);
+  background: rgb(232 168 56 / 0.38);
 }
 .hazard-area:focus-visible {
   outline: 3px solid #fff;
@@ -35,7 +35,7 @@
   background: #b7791f;
 }
 .hazard-area[data-status="verified"] .hazard-area-mark {
-  background: #c53030;
+  background: #c8962b; /* amber, as in the admin console */
 }
 
 /* The box that opens on tap (MapLibre draws it white, so the text is dark) */
@@ -62,8 +62,8 @@
   color: #5c3b00;
 }
 .hazard-popup-status[data-status="verified"] {
-  background: #fed7d7;
-  color: #742a2a;
+  background: #fdefc6;
+  color: #5a3d00;
 }
 .hazard-popup p {
   margin: 6px 0 0;
@@ -84,7 +84,7 @@
   background: rgb(242 196 109 / 0.55);
 }
 .hazard-area[data-status="verified"]::before {
-  background: rgb(229 62 62 / 0.5);
+  background: rgb(232 168 56 / 0.5);
   animation-duration: 1.6s; /* verified pulses faster */
 }
 

@@ -1,6 +1,9 @@
 import { api } from "../api/client";
 import type { MyReportItem } from "../types";
 
+// The same reference the admin console shows, for example SIL-0008.
+export const reportRef = (id: number) => `SIL-${String(id).padStart(4, "0")}`;
+
 // The person's own activity (there are no accounts):
 // - reports: the server keeps them; we ask GET /api/reports/mine with this phone's ID.
 // - suggested places: this phone remembers which ones it added (their ids, in localStorage),

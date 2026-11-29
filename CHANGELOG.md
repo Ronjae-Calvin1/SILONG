@@ -2,6 +2,13 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 22 — User site: hospital and clinic icons, amber hazards, My Reports
+Only `/frontend` and docs changed.
+- **Pins:** hospitals show a house with a cross, clinics a first-aid kit (they looked the same before). Permanent and temporary centers did not change.
+- **Hazards:** a Verified hazard is amber instead of red (red means "Full" and "Emergency" on the user site; the admin console uses amber).
+- **My Reports:** a coloured line on the left (amber for a hazard, red for a help request) and the type label in the same colour. The reference reads `SIL-0008`, as in the admin console (also in the message after sending a report).
+- `docs/FRONTEND_TODO.md` section 8: the agreed plan for the next parts, with short reasons.
+
 ## Update 21 — Admin console: Live map filters, hazard Resolve, "Facilities"
 Only `/admin` changed. No backend or `/frontend` change.
 - **Live map left panel** (wider, 420 px): a "Reports" heading and two rows of chips. **Status** (All, New, Being handled, Resolved) and **Type** (All, Help requests, Hazards; sent to the server as `kind`). The list and the map pins show the same reports. The Reports, Hazards and Resolved buttons on the map are gone; a small **Map** box keeps "Show facilities" and explains the pin colours.
