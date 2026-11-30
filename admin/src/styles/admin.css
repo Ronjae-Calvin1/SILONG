@@ -235,6 +235,32 @@ button, select, textarea, input { font-family: inherit; }
 
 /* ---------- 11. Facilities (computer)----------*/
 .places-page { height: 100%; overflow-y: auto; box-sizing: border-box; padding: var(--space-5); }
+.content-page { height: 100%; overflow-y: auto; box-sizing: border-box; padding: var(--space-5); }
+.content-heading { max-width: 1100px; margin: 0 auto var(--space-4); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.content-heading h1 { margin: 0; font-family: var(--font-heading); color: var(--admin-ink); }
+.content-heading p { margin: 4px 0 0; color: #4a6479; }
+.content-sections { max-width: 1100px; margin: 0 auto var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.content-message { max-width: 1100px; margin: 0 auto var(--space-3); }
+.content-panel { max-width: 1100px; margin: 0 auto; }
+.content-panel .panel-head { align-items: center; }
+.content-list, .content-number-list { display: grid; }
+.content-item { padding: var(--space-4) var(--space-5); border-top: 1px solid var(--admin-line); min-width: 0; }
+.content-item h3 { margin: 0; font-family: var(--font-heading); color: var(--admin-ink); font-size: 1rem; }
+.content-item p { margin: var(--space-2) 0; overflow-wrap: anywhere; }
+.content-item > a { overflow-wrap: anywhere; }
+.content-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.content-meta { color: #4a6479; font-size: .85rem; }
+.content-body { white-space: pre-wrap; }
+.content-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.content-number-list { margin: 0; padding: 0; list-style: none; }
+.content-number { color: #4a6479; font-family: var(--font-body); font-size: .9rem; font-weight: 600; }
+.content-source-list { list-style: none; padding: 0; margin: 0; }
+.content-source-list li { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--admin-line); display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.content-source-list .content-actions { margin: 0; }
+.settings-form { max-width: 620px; padding: 0 var(--space-5) var(--space-5); display: grid; gap: var(--space-4); }
+.settings-form input { width: 100%; box-sizing: border-box; height: 44px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-3); font-size: 1rem; background: #fff; color: inherit; }
+.settings-form small { color: #4a6479; }
+.settings-form .notice-error { margin: 0; }
 .places-messages { display: flex; flex-direction: column; gap: var(--space-2); max-width: 1440px; margin: 0 auto var(--space-4); }
 .places-messages > p { margin: 0; }
 .places-messages .notice-error { margin: 0; }

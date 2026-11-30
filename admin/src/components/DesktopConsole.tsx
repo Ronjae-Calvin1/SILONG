@@ -4,9 +4,9 @@ import { useSummary } from "../summary";
 import logo from "../assets/silong-logo-white.png";
 import LiveMapPage from "./LiveMapPage";
 import PlacesPage from "./PlacesPage";
+import ContentPage from "./ContentPage";
 
 const COMING: { path: string; label: string; text: string }[] = [
-  { path: "content", label: "Content", text: "Coming next" },
   { path: "chatbot", label: "Chatbot", text: "Planned" },
   { path: "accounts", label: "Accounts", text: "Coming next" },
 ];
@@ -26,6 +26,7 @@ export default function DesktopConsole() {
             Facilities
             {pending > 0 && <em className="tab-badge">{pending}</em>}
           </NavLink>
+          <NavLink to="/content">Content</NavLink>
           {COMING.map((c) => (
             <NavLink key={c.path} to={`/${c.path}`}>
               {c.label}
@@ -42,6 +43,7 @@ export default function DesktopConsole() {
           <Route path="/" element={<Navigate to="/live-map" replace />} />
           <Route path="/live-map" element={<LiveMapPage />} />
           <Route path="/facilities" element={<PlacesPage />} />
+          <Route path="/content" element={<ContentPage />} />
           {/* The tab was called Places before: an old link or bookmark still works. */}
           <Route path="/places" element={<Navigate to="/facilities" replace />} />
           {COMING.map((c) => (

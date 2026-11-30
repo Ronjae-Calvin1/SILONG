@@ -46,8 +46,14 @@ Other commands: `npm run build` (type check and build) and `npm run lint`.
   badge shows on every screen. Polling stops when the Admin signs out or is signed out.
 - Report lists: `since` does not return items that left a status filter, so New, Being handled and Mine re-read
   the full list on every poll. This is intended. All (open reports) and Resolved are merged with `since`.
-- Built so far: sign in, session handling, the top bar, the Live map and Places (computer and phone layout).
-  Content, Accounts, Audit log, Blocked phones and Change password come later.
+- Built so far: sign in, session handling, the top bar, the Live map and Facilities (computer and phone layout),
+  and desktop Content management for advisories, official sources, emergency numbers and contact settings.
+  Accounts, Audit log, Blocked phones and Change password come later. Content is desktop-only, as specified in the handoff.
+
+## Content
+
+The desktop Content tab manages advisories (including pinning), official sources, emergency-number details and order,
+and contact settings. Advisories marked Official match the official-source list. The phone console does not show Content.
 
 ## Places
 

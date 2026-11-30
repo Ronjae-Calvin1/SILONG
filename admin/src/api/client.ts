@@ -4,9 +4,12 @@
 import type {
   AdminReport,
   AdminUser,
+  Advisory,
+  AdvisorySource,
   ContactSettings,
   Facility,
   FacilityStatus,
+  EmergencyNumber,
   Place,
   PlaceAdmin,
   PlaceEdit,
@@ -137,6 +140,22 @@ export const api = {
   // Approved places only; public, so no token is sent.
   getPlaces: () => request<Place[]>("/facilities", { auth: false }),
   getContactSettings: () => request<ContactSettings>("/admin/contact-settings"),
+  patchContactSettings: (changes: Partial<ContactSettings>) => request<ContactSettings>("/admin/contact-settings", { method: "PATCH", body: changes }),
+
+  getAdvisories: () => request<Advisory[]>("/advisories?limit=50", { auth: false }),
+  createAdvisory: (body: Pick<Advisory, "title" | "details" | "organization" | "source_url">) => request<Advisory>("/admin/advisories", { method: "POST", body }),
+  editAdvisory: (id: number, body: Partial<Pick<Advisory, "title" | "details" | "organization" | "source_url">>) => request<Advisory>(`/admin/advisories/${id}`, { method: "PATCH", body }),
+  pinAdvisory: (id: number, pinned: boolean) => request<Advisory>(`/admin/advisories/${id}/${pinned ? "pin" : "unpin"}`, { method: "POST" }),
+  deleteAdvisory: (id: number) => request<void>(`/admin/advisories/${id}`, { method: "DELETE" }),
+  getAdvisorySources: () => request<AdvisorySource[]>("/admin/advisory-sources"),
+  addAdvisorySource: (name: string) => request<AdvisorySource>("/admin/advisory-sources", { method: "POST", body: { name } }),
+  editAdvisorySource: (id: number, name: string) => request<AdvisorySource>(`/admin/advisory-sources/${id}`, { method: "PATCH", body: { name } }),
+  deleteAdvisorySource: (id: number) => request<void>(`/admin/advisory-sources/${id}`, { method: "DELETE" }),
+  getEmergencyNumbers: () => request<EmergencyNumber[]>("/emergency-numbers", { auth: false }),
+  addEmergencyNumber: (body: Omit<EmergencyNumber, "id" | "position">) => request<EmergencyNumber>("/admin/emergency-numbers", { method: "POST", body }),
+  editEmergencyNumber: (id: number, body: Partial<Omit<EmergencyNumber, "id" | "position">>) => request<EmergencyNumber>(`/admin/emergency-numbers/${id}`, { method: "PATCH", body }),
+  deleteEmergencyNumber: (id: number) => request<void>(`/admin/emergency-numbers/${id}`, { method: "DELETE" }),
+  orderEmergencyNumbers: (ids: number[]) => request<EmergencyNumber[]>("/admin/emergency-numbers/order", { method: "PUT", body: { ids } }),
 
   // Every action answers with the changed report, shaped like a list item.
   take: (id: number) => request<AdminReport>(`/admin/reports/${id}/take`, { method: "POST" }),

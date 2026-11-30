@@ -2,6 +2,9 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 29 — Admin console: Content
+Added the desktop Content tab for advisories, official sources, emergency numbers and contact settings. The phone layout keeps its four handoff tabs. Updated the admin README and checked the completed Content items in `docs/FRONTEND_TODO.md`.
+
 ## Update 28 — README status text corrected (docs only)
 No code, test, route, schema or config change. Only `README.md` and this file.
 - Features table, "What the site does": incident report and help requests and hazard reports (the user site sends reports; My Reports, own pins, nearby Verified hazards and "Hazards near me"), capacity (the label is shown), evacuation center manager (the phone ID is sent; Facilities has approve, reject, remove, restore, delete), the admin rows (the admin console has sign-in, session, Live map and Facilities; Content, Accounts, Audit log, Blocked phones and Change password are not built), FAQs, support and My Reports.
