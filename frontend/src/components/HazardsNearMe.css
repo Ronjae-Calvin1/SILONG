@@ -1,163 +1,141 @@
-/* ---------- Hazards near me: the row under the filter chips ---------- */
+/* ---------- "Hazards near me": a button on the map ---------- */
 .hnm {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: fit-content;
-  max-width: calc(100% - 2 * var(--space-3));
-  margin: -4px var(--space-3) 0;
-}
-.hnm[data-open="true"] {
-  width: auto;
-}
-
-.hnm-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 12px 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: #fff;
-  font: 600 15px/1.2 var(--font-body);
+}
+.hnm-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  background: #fff;
+  color: var(--color-primary);
+  font: 600 14px/1 var(--font-body);
   cursor: pointer;
   box-shadow: var(--shadow-card);
 }
-.hnm-row:focus-visible {
+.hnm-mark {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #c8962b;
+  color: #fff;
+  font: 800 15px/1 var(--font-body);
+}
+.hnm-btn[aria-pressed="true"] {
+  background: #c8962b;
+  color: #fff;
+}
+.hnm-btn[aria-pressed="true"] .hnm-mark {
+  background: #fff;
+  color: #c8962b;
+}
+.hnm-btn:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
-.hnm-row-icon {
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #c8962b;
-  font-weight: 800;
-}
-.hnm-row-label {
-  flex: 1 1 auto;
-  text-align: left;
-}
-.hnm-count {
-  min-width: 24px;
-  padding: 2px 8px;
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  background: #fdefc6;
-  color: #5a3d00;
-  font-size: 13px;
-  font-weight: 800;
-  text-align: center;
-}
-.hnm-chevron {
-  display: flex;
-  transition: transform 0.2s;
-}
-.hnm-row[aria-expanded="true"] .hnm-chevron {
-  transform: rotate(180deg);
-}
 
-/* The list (white card on phones, part of the sidebar on desktop) */
-.hnm-panel {
-  max-height: 38vh;
-  overflow-y: auto;
-  padding: var(--space-3);
+.hnm-pill {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  border-left: 4px solid #c8962b;
   border-radius: var(--radius-md);
   background: #fff;
   color: #1a202c;
+  font: 700 14px/1.2 var(--font-body);
   box-shadow: var(--shadow-card);
 }
-.hnm-title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+.hnm-pill small {
+  font-weight: 500;
+  font-size: 12px;
+  color: #4a5568;
 }
-.hnm-title-mine {
+
+/* Phone: small round button under the locate button, the message on its left, a number on the button */
+.hnm[data-placement="phone"] {
+  align-self: flex-end;
   margin-top: var(--space-3);
+  margin-right: var(--ui-gutter);
 }
-.hnm-sub,
-.hnm-empty {
-  margin: 2px 0 var(--space-2);
-  color: #52636f;
-  font-size: 0.8125rem;
-  line-height: 1.4;
+.hnm[data-placement="phone"] .hnm-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
 }
-.hnm-empty p {
-  margin: 0 0 var(--space-2);
+.hnm[data-placement="phone"] .hnm-label {
+  display: none;
 }
-.hnm-retry {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-pill);
-  background: #fff;
-  color: var(--color-primary);
-  font-weight: 600;
-  cursor: pointer;
+.hnm[data-placement="phone"] .hnm-pill {
+  max-width: calc(100vw - 110px);
 }
-.hnm-items {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hnm-item {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid #e2e8f0;
-  border-left: 4px solid #d9a43a;
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hnm-item:hover {
-  background: #fffaf0;
-}
-.hnm-item[data-kind="help"] {
-  border-left-color: #e05a5a;
-}
-.hnm-item-mark {
-  flex: none;
-  width: 26px;
-  height: 26px;
+.hnm-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: #c8962b;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: var(--color-primary);
   color: #fff;
-  font-size: 14px;
-  font-weight: 800;
+  font: 800 11px/1 var(--font-body);
 }
-.hnm-item[data-kind="help"] .hnm-item-mark {
-  background: #e05a5a;
+
+/* Computer: lower in the zoom column. Off = a round "!" button; on = it opens to "Hazards near me · N". The message sits under it. */
+.hnm[data-placement="desktop"] {
+  position: relative;
+  align-self: flex-start;
+  margin-top: 24px;
+  height: 48px;
 }
-.hnm-item-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+.hnm[data-placement="desktop"] .hnm-btn {
+  height: 48px;
+  min-width: 48px;
+  padding: 0 18px 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 16px;
+  white-space: nowrap;
 }
-.hnm-item-text strong {
-  font-size: 0.9375rem;
+.hnm[data-placement="desktop"] .hnm-btn[aria-pressed="false"] {
+  width: 48px;
+  padding: 0;
 }
-.hnm-item-text small {
-  color: #52636f;
-  font-size: 0.8125rem;
+.hnm[data-placement="desktop"] .hnm-btn[aria-pressed="false"] .hnm-label {
+  display: none;
+}
+.hnm[data-placement="desktop"] .hnm-mark {
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+}
+.hnm[data-placement="desktop"] .hnm-badge {
+  display: none;
+}
+.hnm[data-placement="desktop"] .hnm-pill {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .hnm[data-placement="phone"] {
+    display: none;
+  }
 }
 
 /* ---------- This phone's own open reports on the map ---------- */
@@ -341,32 +319,7 @@
   font-weight: 800;
 }
 
-/* Phones: the list steps aside while a card is open, so the map stays visible. */
-@media (max-width: 1023px) {
-  .map-screen[data-card="true"] .hnm-panel {
-    display: none;
-  }
-}
-
 @media (min-width: 1024px) {
-  .hnm {
-    width: auto;
-    max-width: none;
-    margin: 0;
-  }
-  .hnm-row {
-    min-height: 40px;
-    border-color: rgb(255 255 255 / 0.35);
-    background: rgb(255 255 255 / 0.1);
-    font-size: 0.875rem;
-    box-shadow: none;
-  }
-  .hnm-row:hover {
-    background: rgb(255 255 255 / 0.2);
-  }
-  .hnm-panel {
-    max-height: 300px;
-  }
   .map-card {
     left: auto;
     right: var(--space-4);
@@ -378,19 +331,10 @@
   }
 }
 
-/* ---------- One pin per hazard: calm look for a Resolved report, "Your report" label in the list ---------- */
+/* ---------- One pin per hazard: calm look for a Resolved report ---------- */
 .my-report-pin[data-resolved="true"] {
   opacity: 0.8;
 }
 .my-report-pin[data-resolved="true"] .my-report-dot {
   filter: saturate(0.5);
-}
-.hnm-own {
-  align-self: flex-start;
-  margin-bottom: 2px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: #1a202c;
-  color: #fff;
-  font: 700 11px/16px var(--font-body);
 }

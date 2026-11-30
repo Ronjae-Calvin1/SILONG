@@ -524,6 +524,12 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 - [x] "Hazards near me": your hazard once, marked "Your report".
 - [ ] Open problem: "I see this too" sends the approximate spot, which can be over 100 m (the merge distance) from the first real spot, so it may start a separate hazard.
 
+### Part 2b: "Hazards near me" as a button
+- [x] Remove the row and list under the chips; one button on the map (computer: opens and closes; phone: round with a number).
+- [x] On: only Verified hazards within 1 km of the person, dashed circle fixed at the start spot; off: all Verified hazards.
+- [x] Short white message (2.5 s), "Location off" line when location is not available.
+  Why: the group wants hazards near the person on request, but a safety app should still show every Verified hazard by default.
+  
 ### Part 3: phone layout
 - [ ] Admin console and user site, following the phone mockup.
 
