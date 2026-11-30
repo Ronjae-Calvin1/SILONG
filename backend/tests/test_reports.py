@@ -335,6 +335,24 @@ def test_only_hazards_can_be_verified():
     assert client.post(f"/api/admin/reports/{rid}/verify", headers=H_ADMIN_B).status_code == 422
 
 
+def test_my_reports_tell_which_public_hazard_a_report_belongs_to():
+    _clean_slate_hazards()
+    a, b, c = new_phone(), new_phone(), new_phone()
+    assert send(a, "hazard").status_code == 201
+    assert send(b, "hazard").status_code == 201  # joins the same hazard
+    help_id = send(c, "help").json()["id"]
+    item = staff_list(kind="hazard")["items"][0]
+    assert client.post(f"/api/admin/reports/{item['id']}/verify", headers=H_ADMIN_B).status_code == 200
+    spots = nearby(HOME)
+    assert len(spots) == 1
+    ha, hb = mine(a)[0]["hazard_id"], mine(b)[0]["hazard_id"]
+    assert ha is not None and ha == hb == spots[0]["id"]  # both senders get the id the public sees
+    assert mine(c)[0]["id"] == help_id and mine(c)[0]["hazard_id"] is None  # a help request has none
+    r = client.post(f"/api/admin/reports/{item['id']}/resolve", headers=H_ADMIN_B, json={"what_was_done": "Cleared"})
+    assert r.status_code == 200
+    assert mine(a)[0]["hazard_id"] is None and mine(b)[0]["hazard_id"] is None  # resolved: no public hazard any more
+
+
 def test_a_resolved_hazard_leaves_the_public_view_and_a_new_report_starts_a_new_one():
     _clean_slate_hazards()
     phones = [new_phone() for _ in range(3)]

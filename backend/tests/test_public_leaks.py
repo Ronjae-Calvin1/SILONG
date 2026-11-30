@@ -413,7 +413,7 @@ def test_a_sender_sees_only_a_status_never_the_contact_or_the_handler():
     """/api/reports/mine for the phone that sent them. Its own spot comes back to it (it typed it); nothing else private does."""
     rows = client.get("/api/reports/mine", headers={"X-Phone-Id": PHONES["sender"]}).json()
     assert len(rows) == 1 and rows[0]["status"] == "being_handled" and rows[0]["label"] == "Being handled"
-    assert set(rows[0]) == {"id", "kind", "status", "label", "category", "latitude", "longitude", "note", "created_at", "updated_at", "verified"}
+    assert set(rows[0]) == {"id", "kind", "status", "label", "category", "latitude", "longitude", "note", "created_at", "updated_at", "verified", "hazard_id"}
     r = client.get("/api/reports/mine", headers={"X-Phone-Id": PHONES["sender"]})
     assert [p for p in problems("mine as the sender", r) if "exact coordinate" not in p] == []  # only its own spot may come back
     assert ANA not in r.text and CONTACT_HELP not in r.text and PHONES["sender"] not in r.text
