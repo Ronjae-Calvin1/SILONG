@@ -10,7 +10,7 @@ gives short, clear answers.
   chatbot right away, with no sign-up and no login.
 - Admin accounts: **Admins** sign in (one role; every Admin can do everything). There is no
   public sign-up. The accounts, sign in, roles and audit log work on the server
-  (backend only so far; the sign-in screens are not built yet).
+  (the admin console has the sign-in, Live map and Facilities screens; its screens for accounts and the audit log are not built yet).
 - Mobile first, but online only. There is no offline mode and the site is not
   meant to be installed on the home screen.
 - Official advisories (PAGASA, NDRRMC, the city) always come first.
@@ -33,19 +33,19 @@ Admin frontend developer: [`docs/ADMIN_FRONTEND_HANDOFF.md`](docs/ADMIN_FRONTEND
 | Function | What it does | Status |
 | --- | --- | --- |
 | Map | Shows hospitals, clinics and evacuation centers. All pins show automatically. Tap a pin for the name, address and a tap-to-call number. | Working |
-| Capacity and availability | Tap a pin to see whether a place is open, busy or full and when that was last updated. Evacuation centers also show a capacity bar ("85 / 100 people", "15 spaces left"). Anyone can update it, with no login. Each update says who it came from: "Reported by a user" or "Confirmed by official" (a signed-in Admin). | Working on the server (`source` and `source_label` in `/api/facilities`). Planned: showing the label in the screens |
-| Evacuation center manager | A place a user adds waits for an Admin to approve it, and only its sender sees it until then. "Hide on this phone" only affects that phone. Removing a center for everyone is an admin action; it is kept 30 days (restorable), then deleted with its history. Only an Admin can delete one sooner. | Working on the server (add, approve, reject, remove, restore, 30-day purge, permanent delete). The frontend still has no screen to approve places or to send the phone ID with an added place (see below) |
+| Capacity and availability | Tap a pin to see whether a place is open, busy or full and when that was last updated. Evacuation centers also show a capacity bar ("85 / 100 people", "15 spaces left"). Anyone can update it, with no login. Each update says who it came from: "Reported by a user" or "Confirmed by official" (a signed-in Admin). | Working. The server sends `source` and `source_label` in `/api/facilities` and the details panel shows the label |
+| Evacuation center manager | A place a user adds waits for an Admin to approve it, and only its sender sees it until then. "Hide on this phone" only affects that phone. Removing a center for everyone is an admin action; it is kept 30 days (restorable), then deleted with its history. Only an Admin can delete one sooner. | Working. The server does add, approve, reject, remove, restore, 30-day purge and permanent delete. The user site sends the phone ID with an added place and shows it to its sender as waiting for approval. The admin console (Facilities) has approve, reject, edit, remove, restore and delete |
 | Weather forecast | Current weather and a 5-day forecast for Batangas City from Open-Meteo, cached for 10 minutes. If Open-Meteo cannot be reached, the last good forecast is shown with the time it was received. | Working on the server (`GET /api/weather`). The user site reads it |
 | Emergency contacts | Red phone button that opens numbers to call with one tap. An Admin edits the numbers; 911 and 143 Philippine Red Cross are filled in until the Batangas City CDRRMO confirms the others. | Working on the server (`GET /api/emergency-numbers`, Admin edit endpoints). The user site reads the server list and keeps a fixed 911 and 143 list only as a fallback |
 | Early warning alerts | Bottom panel with weather, official warnings and updates. Advisories are posted by hand by an Admin and can be pinned; only sources on the official list count as official. Nothing is fetched automatically. | Working on the server (`GET /api/advisories`, Admin endpoints). The user site reads it |
-| Incident report | Report an incident with a location from GPS or a point on the map. | Form works, saved on the phone only, not sent to a server |
+| Incident report | Report an incident with a location from GPS or a point on the map. | Working. The form sends the report to the server (`POST /api/reports`, see the next rows). Only an unfinished form is kept on the phone |
 | AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder, AI not connected.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). No AI, no key, no cost. The checked guide and its editor are not built |
-| Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working (backend only, no screens yet). The old incident form above still saves on the phone only |
-| Admin side | Reports list, map, places and a resolve step. Phone and computer layouts. | The endpoints work on the server: reports (list, take, resolve, mark false, verify), places (approve, reject, remove, restore) and status corrections (override, capacity). Planned: the screens |
-| Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | Working (backend only, no screens yet) |
-| Audit log | Every admin action is recorded with the person's name. An Admin reads it. | Working (backend only, no screens yet) |
-| Admin side (content and accounts) | Everything above, plus advisories, emergency numbers, the chatbot guide, accounts, the audit log and permanent delete. Computer only. | Accounts, audit log, permanent delete, advisories and emergency numbers work on the server. Planned: the screens and the chatbot guide |
-| FAQs, support and "My reports and places" | Menu pages. | Planned (designed, not built) |
+| Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working. The user site sends reports, shows My Reports and your own report pins, shows nearby Verified hazards on the map and has a "Hazards near me" button. The admin console Live map lists reports and has the actions |
+| Admin side | Reports list, map, places and a resolve step. Phone and computer layouts. | The endpoints work on the server: reports (list, take, resolve, mark false, verify), places (approve, reject, remove, restore) and status corrections (override, capacity). The admin console has the screens for these: the Live map (reports) and Facilities (places and status corrections), on computer and phone (the phone has fewer place actions) |
+| Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | Working on the server. The admin console has the sign-in screen, "You were signed out" and the idle sign-out. No screens yet for accounts or change password |
+| Audit log | Every admin action is recorded with the person's name. An Admin reads it. | Working on the server. No screen yet |
+| Admin side (content and accounts) | Everything above, plus advisories, emergency numbers, the chatbot guide, accounts, the audit log and permanent delete. Computer only. | Accounts, audit log, permanent delete, advisories and emergency numbers work on the server. The admin console has no screens yet for advisories, emergency numbers, accounts, the audit log, blocked phones or change password (its Content and Accounts tabs are placeholders). Permanent delete of a place is in Facilities. The chatbot guide is not built |
+| FAQs, support and "My reports and places" | Menu pages. | Working. The menu has About SILONG, My Suggested Places, My Reports and FAQs and help, with Contact support (email and number read from the server). The FAQs are a fixed list in the code |
 
 Status is based on the code in this repository. Anything marked "Not built
 yet", "not wired" or "Planned" is designed or described in the documentation
@@ -514,7 +514,7 @@ Admin set by hand stays until unlocked. An Admin cannot reset their own password
 that way (use change-password). Both actions are audited; passwords are never logged or
 sent back.
 
-**Not built yet:** the sign-in screens.
+**Not built yet:** the admin console has the sign-in screen, but not the screens for accounts, the audit log or change password.
 
 ## Help requests and hazard reports
 
@@ -663,14 +663,14 @@ an existing `reports` table automatically when the server starts (and when
 `scripts/purge_reports.py` runs). Reports sent before that keep working and show
 an empty category.
 
-**Not built yet:** the report screens and the Admin screens (the frontend
-still has the old incident form), and a way for an Admin to lift a phone
-block.
+**Not built yet:** the Admin screens for blocked phones (the server can already
+list and unblock them).
 
 ## Weather, advisories, emergency numbers and the chatbot placeholder
 
-Redesign part 4 (the last one). Backend only: the screens still show their own
-sample or "not connected" states and are not changed here.
+Redesign part 4 (the last one). The user site reads the weather, advisories,
+emergency numbers and the chatbot from the server. The Admin screens to post
+advisories and edit numbers are not built.
 
 | Method and path | Who | What |
 | --- | --- | --- |
@@ -914,40 +914,36 @@ SILONG/
 │   ├── REDESIGN.md             # Rules, roles and build status
 │   ├── FRONTEND_TODO.md        # Checklist for the user site and an overview of the admin console
 │   └── ADMIN_FRONTEND_HANDOFF.md  # Per screen: endpoints, fields, errors, refresh. For the admin frontend developer
-└── frontend/                   # The user site (the admin console is a separate frontend, not in this repository)
+├── admin/                      # The admin console: a separate frontend on port 5174 (see admin/README.md)
+└── frontend/                   # The user site
     ├── .env.example            # Copy to .env and add your MapTiler key
     └── src/
-        ├── App.tsx             # Renders MapPage
+        ├── App.tsx             # Routes: landing page at /, map at /map
         ├── api/client.ts       # Talks to the backend (one request helper, adds X-Phone-Id)
         ├── api/phoneId.ts      # The anonymous phone ID, made once and kept in localStorage
         ├── api/convert.ts      # Server time to Date, id to string
         ├── pages/MapPage.tsx   # MapLibre map + facility pins
         └── components/         # Top bar, round buttons, alerts panel, incident form, plus:
-            ├── FacilityPanel.tsx      # Details panel: status, last updated, remove button
+            ├── FacilityPanel.tsx      # Details panel: status, last updated, "Hide on this phone" button
             ├── CapacityIndicator.tsx  # Capacity bar, "Capacity: N people", "Capacity not set"
             ├── StatusForm.tsx         # Update status form (own statuses for centers vs hospitals)
             ├── statusInfo.ts          # Status labels, time labels, capacity colors
             ├── AddEvacCenter.tsx      # "Add evacuation center" button, pin placement
             ├── EvacCenterForm.tsx     # Details form for a new center
-            ├── RemovedCenters.tsx     # "Removed centers" list with Restore (top-bar menu)
             └── StatusPanel.css, EvacManager.css   # Styles for the above
 ```
 
 ## Next steps
 
-Based on the project documentation:
+Based on the project documentation (`docs/FRONTEND_TODO.md`, section 8) and `CHANGELOG.md`:
 
-- Connect the screens to the part 4 endpoints (the backend is ready): the weather and
-  alerts panel (`/api/weather`, `/api/advisories`), the emergency numbers panel
-  (`/api/emergency-numbers`, which has 911 and 143 Philippine Red Cross until the
-  Batangas City CDRRMO confirms the others), and the Admin screens to post advisories and edit
-  numbers.
-- Connect the frontend to the places rules (backend is ready; `client.ts` already sends
-  the `X-Phone-Id` header with `/api/facilities`, the status update and the add-place
-  call): show `approval_status` (dashed blue ring while pending) and `status.source_label`; the
-  approve / reject screens and the "Removed centers" list for Admins (in the admin console). `RemovedCenters.tsx`
-  is not used by any page and would now need an Admin sign-in.
-- Connect the report screens to the report endpoints (the backend is ready, the old incident form still saves on the phone only).
+- Admin console: the Content (advisories and emergency numbers), Accounts, Audit log,
+  Blocked phones and Change password screens. The backend is ready; the Content and
+  Accounts tabs are placeholders (`admin/README.md`).
 - Chatbot: the placeholder works. Still to build: the checked guide, its editor and
   the wrong-answer report, then an AI provider (see "Plugging in an AI later").
-- Add distinct pin colors for hospitals, clinics and evacuation centers.
+- User site, Part 3: the phone layout, following the phone mockup.
+- Verified hazards: today `NEAR_ME_KM=30` in `backend/.env` is needed to see every
+  Verified hazard in the city; the default is 1 km (`CHANGELOG.md`, Update 26). A public
+  endpoint for Verified hazards only would remove that.
+- Cancel a report, and an "It is gone" button for hazards. Both need new backend endpoints.
