@@ -284,7 +284,7 @@ function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () =>
   );
 }
 
-// Desktop: My Reports (its own page, no tabs)
+// Desktop: History (your reports, its own page, no tabs)
 export function MyReportsPage({
   reports,
   onRetry,
@@ -295,7 +295,7 @@ export function MyReportsPage({
   onBack: () => void;
 }) {
   return (
-    <PageShell title="My Reports" onBack={onBack}>
+    <PageShell title="History" onBack={onBack}>
       <h3 className="hm-section-title">Reports you sent</h3>
       <ReportsList reports={reports} onRetry={onRetry} />
       <p className="hm-note hm-note-page">{REPORTS_NOTE}</p>
@@ -342,8 +342,8 @@ export function MyActivityPage({
   const placeCount = places.kind === "ready" ? places.places.length : "…";
 
   return (
-    <PageShell title="My reports and places" onBack={onBack}>
-      <div className="hm-tabs" role="tablist" aria-label="My reports and places">
+    <PageShell title="History and places" onBack={onBack}>
+      <div className="hm-tabs" role="tablist" aria-label="History and places">
         <button
           type="button"
           role="tab"
@@ -353,7 +353,7 @@ export function MyActivityPage({
           className="hm-tab"
           onClick={() => setTab("reports")}
         >
-          Reports <span className="hm-tab-count">{reportCount}</span>
+          History <span className="hm-tab-count">{reportCount}</span>
         </button>
         <button
           type="button"

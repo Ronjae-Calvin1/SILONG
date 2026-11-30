@@ -150,12 +150,37 @@
   color: #ffd6d6;
   font-weight: 600;
 }
-.ir-panel .ir-where-map {
+/* "Near <facility> · coordinates" under the Where buttons */
+.ir-panel .ir-place {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 0.12);
+  font-size: var(--ui-text-label);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ir-panel .ir-place svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ir-panel .ir-landmark-label {
+  display: block;
   margin-top: var(--space-3);
 }
 
-.ir-panel .ir-where-map .lp-bar {
-  display: none;
+/* After "I see this too": a wrong report counts as a false report */
+.ir-panel .ir-false-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid #e8a838;
+  border-radius: var(--radius-md);
+  background: rgb(232 168 56 / 0.18);
+  font-size: var(--ui-text-small);
+  line-height: 1.45;
 }
 
 .ir-panel .ir-input-light {

@@ -2,14 +2,24 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
 import type { NewReport } from "../types";
 import { Icon } from "./icons";
-import { LocationPicker, type Point } from "./LocationPicker";
 import { reportRef } from "./myActivity";
+import type { Point } from "./useNearbyHazards";
 import "./IncidentPanel.css";
 import "./ReportContent.css";
+
+// "I see this too" on a hazard card: start a hazard report with its category and spot.
+export type ReportPreset = { key: number; category: string };
 
 type Props = {
   open: boolean;
   onClose: () => void;
+  point: Point | null; // where it happened, shown and moved on the main map
+  placeLine: string | null; // "Near <facility> · coordinates"
+  onPoint: (p: Point | null, moveMap?: boolean) => void;
+  onPickOnMap: () => void;
+  onModeChange: (mode: "help" | "hazard") => void;
+  preset: ReportPreset | null;
+  onSent: () => void;
 };
 
 // "help" = the person needs help (Admins only). "hazard" = a danger on the road, shown nearby after it is checked.
@@ -22,12 +32,12 @@ type Form = {
   contact: string; // only asked in "I need help" mode, so Admins can call back (required there)
   people: number; // only "I need help": how many people need help
   canMove: "" | "yes" | "no"; // only "I need help": can the person move?
+  landmark: string; // optional, sent inside the note
 };
 
 // Messages shown under the fields.
 type Errors = { kind?: string; contact?: string; canMove?: string; location?: string };
 
-type WhereMode = "gps" | "map" | null;
 type GpsState = { kind: "idle" | "busy" | "ok" | "error"; text: string };
 
 const DRAFT_KEY = "typhoon-prep:incident-draft"; // unfinished form
@@ -38,7 +48,9 @@ const KINDS: Record<Mode, string[]> = {
 };
 
 // Limits of the server (docs/API.md, POST /api/reports): note 140, category 40, contact 60.
-const MAX_DETAILS = 140;
+const MAX_NOTE = 140;
+const MAX_LANDMARK = 60;
+const LANDMARK_PREFIX = "Landmark: ";
 const MAX_KIND = 40; // longest "something else" a person can type
 const MAX_CONTACT = 60;
 
@@ -50,7 +62,14 @@ function isPhoneOk(value: string): boolean {
   return /^[\d\s+\-()]+$/.test(v) && v.replace(/\D/g, "").length >= 7;
 }
 
-const EMPTY: Form = { mode: "hazard", kind: "", details: "", contact: "", people: 1, canMove: "" };
+const EMPTY: Form = { mode: "hazard", kind: "", details: "", contact: "", people: 1, canMove: "", landmark: "" };
+
+// The note the server gets: the details, then the landmark. Together at most 140 characters.
+function noteText(form: Form): string {
+  const parts = [form.details.trim()];
+  if (form.landmark.trim()) parts.push(LANDMARK_PREFIX + form.landmark.trim());
+  return parts.filter(Boolean).join(" · ");
+}
 
 function loadDraft(): Form {
   try {
@@ -63,11 +82,12 @@ function loadDraft(): Form {
     return {
       mode,
       kind,
-      details: typeof data.details === "string" ? data.details.slice(0, MAX_DETAILS) : "",
+      details: typeof data.details === "string" ? data.details.slice(0, MAX_NOTE) : "",
       contact: typeof data.contact === "string" ? data.contact : "",
       people:
         typeof data.people === "number" && data.people >= 1 && data.people <= MAX_PEOPLE ? Math.round(data.people) : 1,
       canMove: data.canMove === "yes" || data.canMove === "no" ? data.canMove : "",
+      landmark: typeof data.landmark === "string" ? data.landmark.slice(0, MAX_LANDMARK) : "",
     };
   } catch {
     return EMPTY;
@@ -78,7 +98,12 @@ function saveDraft(form: Form) {
   try {
     // Choosing a mode on its own is not a draft, so ignore "mode" when checking if the form is empty.
     const isEmpty =
-      form.kind === "" && form.details === "" && form.contact === "" && form.canMove === "" && form.people === 1;
+      form.kind === "" &&
+      form.details === "" &&
+      form.contact === "" &&
+      form.canMove === "" &&
+      form.people === 1 &&
+      form.landmark === "";
     if (isEmpty) localStorage.removeItem(DRAFT_KEY);
     else localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
   } catch {
@@ -86,10 +111,26 @@ function saveDraft(form: Form) {
   }
 }
 
-export function IncidentPanel({ open, onClose }: Props) {
+export function IncidentPanel({
+  open,
+  onClose,
+  point,
+  placeLine,
+  onPoint,
+  onPickOnMap,
+  onModeChange,
+  preset,
+  onSent,
+}: Props) {
   const [form, setForm] = useState<Form>(loadDraft);
-  const [point, setPoint] = useState<Point | null>(null); // where it happened (GPS or a pin on the mini map)
-  const [whereMode, setWhereMode] = useState<WhereMode>(null);
+  // True after "I see this too", until the report is sent or the type changes.
+  const [fromHazard, setFromHazard] = useState(false);
+  const [presetKey, setPresetKey] = useState<number | null>(null);
+  if (preset && preset.key !== presetKey) {
+    setPresetKey(preset.key);
+    setForm((f) => ({ ...f, mode: "hazard", kind: preset.category.slice(0, MAX_KIND) }));
+    setFromHazard(true);
+  }
   const [gps, setGps] = useState<GpsState>({ kind: "idle", text: "" });
   const [errors, setErrors] = useState<Errors>({});
   // `ref` is the second line after a send: the reference number and the status the server gives this phone.
@@ -102,6 +143,10 @@ export function IncidentPanel({ open, onClose }: Props) {
   useEffect(() => {
     saveDraft(form);
   }, [form]);
+
+  useEffect(() => {
+    onModeChange(form.mode);
+  }, [form.mode, onModeChange]);
 
   useEffect(() => {
     if (!open) {
@@ -133,6 +178,7 @@ export function IncidentPanel({ open, onClose }: Props) {
     if (mode === form.mode) return;
     // The list of choices is different for each mode, so the old choice is cleared.
     setForm((f) => ({ ...f, mode, kind: "" }));
+    setFromHazard(false);
     setErrors({});
     setStatus(null);
   }
@@ -150,7 +196,7 @@ export function IncidentPanel({ open, onClose }: Props) {
     setStatus(null);
   }
 
-  function change(field: "details" | "contact", value: string) {
+  function change(field: "details" | "contact" | "landmark", value: string) {
     setForm((f) => ({ ...f, [field]: value }));
     if (field === "contact") setErrors((e) => ({ ...e, contact: undefined }));
     setStatus(null);
@@ -167,14 +213,14 @@ export function IncidentPanel({ open, onClose }: Props) {
     setStatus(null);
   }
 
-  function onPinChange(p: Point | null) {
-    setPoint(p);
-    setErrors((e) => ({ ...e, location: undefined }));
-    setStatus(null);
+  // A new spot (from the main map) clears the location error.
+  const [lastPoint, setLastPoint] = useState(point);
+  if (point !== lastPoint) {
+    setLastPoint(point);
+    if (point) setErrors((e) => ({ ...e, location: undefined }));
   }
 
   function findMyLocation() {
-    setWhereMode("gps");
     setStatus(null);
     if (!("geolocation" in navigator)) {
       setGps({ kind: "error", text: "This browser can't share your location. Use \"Pick on map\" instead." });
@@ -183,7 +229,7 @@ export function IncidentPanel({ open, onClose }: Props) {
     setGps({ kind: "busy", text: "Finding your location…" });
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        onPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }, true);
         setGps({ kind: "ok", text: `Location found · accurate to about ${Math.round(pos.coords.accuracy)} m` });
         setErrors((e) => ({ ...e, location: undefined }));
       },
@@ -201,9 +247,9 @@ export function IncidentPanel({ open, onClose }: Props) {
   }
 
   function pickOnMap() {
-    setWhereMode("map");
     setGps({ kind: "idle", text: "" });
     setStatus(null);
+    onPickOnMap();
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -217,6 +263,7 @@ export function IncidentPanel({ open, onClose }: Props) {
     if (help && !form.contact.trim()) next.contact = "Please enter a phone number so Admins can reach you.";
     else if (help && !isPhoneOk(form.contact)) next.contact = "Please enter a valid phone number.";
     if (!point) next.location = "Please use your GPS location or pick the spot on the map.";
+    const note = noteText(form);
     if (next.kind || next.canMove || next.contact || next.location || !point) {
       setErrors(next);
       setStatus({ kind: "error", text: "Please fix the highlighted fields." });
@@ -231,7 +278,7 @@ export function IncidentPanel({ open, onClose }: Props) {
       latitude: point.lat,
       longitude: point.lng,
     };
-    if (form.details.trim()) payload.note = form.details.trim();
+    if (note) payload.note = note;
     if (help) {
       payload.contact = form.contact.trim();
       payload.people = form.people;
@@ -243,10 +290,11 @@ export function IncidentPanel({ open, onClose }: Props) {
     try {
       const sent = await api.sendReport(payload);
       // The form is only cleared after the server accepted the report.
-      setPoint(null);
-      setWhereMode(null);
+      onPoint(null);
       setGps({ kind: "idle", text: "" });
+      setFromHazard(false);
       setForm((f) => ({ ...EMPTY, mode: f.mode }));
+      onSent();
       // The reference and status this phone gets from GET /api/reports/mine. If that call fails,
       // the answer to the send already has the same id and label.
       let label = sent.label;
@@ -274,6 +322,11 @@ export function IncidentPanel({ open, onClose }: Props) {
   if (open) classes.push("ir-panel-open");
 
   const isHelp = form.mode === "help";
+  // Details and landmark share the 140 characters of the note.
+  const noteLength = noteText(form).length;
+  const landmarkCost = form.landmark.trim() ? LANDMARK_PREFIX.length + 3 + form.landmark.trim().length : 0;
+  const detailsRoom = Math.max(form.details.length, MAX_NOTE - landmarkCost);
+  const landmarkRoom = Math.max(form.landmark.length, MAX_NOTE - LANDMARK_PREFIX.length - 3 - form.details.trim().length);
 
   return (
     <section
@@ -330,7 +383,7 @@ export function IncidentPanel({ open, onClose }: Props) {
               </span>
               <span className="ir-mode-text">
                 <strong>I need help</strong>
-                <small>Goes to Admins only. It is never shown on the map.</small>
+                <small>Goes to Admins only. Only you see it on your map.</small>
               </span>
               {isHelp && <CheckMark />}
             </button>
@@ -471,7 +524,7 @@ export function IncidentPanel({ open, onClose }: Props) {
             </>
           )}
 
-          {/* Where? */}
+          {/* Where? The spot is set on the main map. */}
           <div className="ir-field ir-where">
             <p className="ir-label" id="incident-where-label">
               Where?
@@ -480,21 +533,20 @@ export function IncidentPanel({ open, onClose }: Props) {
               <button
                 type="button"
                 className="ir-where-btn"
-                aria-pressed={whereMode === "gps"}
                 onClick={findMyLocation}
                 disabled={gps.kind === "busy"}
               >
-                {whereMode === "gps" && gps.kind === "ok" && <CheckMark small />}
+                {gps.kind === "ok" && <CheckMark small />}
                 <span>{gps.kind === "busy" ? "Locating…" : "My GPS location"}</span>
               </button>
-              <button type="button" className="ir-where-btn" aria-pressed={whereMode === "map"} onClick={pickOnMap}>
+              <button type="button" className="ir-where-btn" onClick={pickOnMap}>
                 <Icon name="pin" size={18} />
-                <span>Pick on map</span>
+                <span>{point ? "Move on map" : "Pick on map"}</span>
               </button>
             </div>
 
             {/* "I need help" + GPS failed: the "Location is off" note from the redesign (screen 41) */}
-            {isHelp && whereMode === "gps" && gps.kind === "error" ? (
+            {isHelp && gps.kind === "error" ? (
               <div className="ir-gps-off" role="alert">
                 <p className="ir-gps-off-title">Location is off</p>
                 <p className="ir-gps-off-text">We can&rsquo;t see where you are. You can still pick a spot on the map.</p>
@@ -509,7 +561,6 @@ export function IncidentPanel({ open, onClose }: Props) {
                 </div>
               </div>
             ) : (
-              whereMode === "gps" &&
               gps.text && (
                 <p
                   className={`ir-where-msg${gps.kind === "error" ? " ir-where-msg-error" : ""}`}
@@ -520,14 +571,34 @@ export function IncidentPanel({ open, onClose }: Props) {
               )
             )}
 
-            {/* The mini map only exists while "Pick on map" is chosen. The pin is kept if you switch. */}
-            {whereMode === "map" && (
-              <div className="ir-where-map">
-                <LocationPicker value={point} onChange={onPinChange} />
-              </div>
+            {point && placeLine && (
+              <p className="ir-place" role="status">
+                <Icon name="pin" size={16} />
+                <span>{placeLine}</span>
+              </p>
             )}
             {errors.location && <p className="ir-error">{errors.location}</p>}
+
+            <label className="ir-label ir-landmark-label" htmlFor="incident-landmark">
+              Landmark <span className="ir-hint">(optional)</span>
+            </label>
+            <input
+              id="incident-landmark"
+              className="ir-input ir-input-light"
+              type="text"
+              placeholder="e.g. In front of the barangay hall"
+              maxLength={Math.min(MAX_LANDMARK, landmarkRoom)}
+              value={form.landmark}
+              onChange={(e) => change("landmark", e.target.value)}
+            />
           </div>
+
+          {fromHazard && !isHelp && (
+            <p className="ir-false-note" role="note">
+              Only send this if you see it yourself, and move the pin to where you see it. A wrong report counts as a
+              false report, and 3 false reports block this phone from sending reports.
+            </p>
+          )}
 
           {/* Short note / Details */}
           <div className="ir-field">
@@ -538,12 +609,13 @@ export function IncidentPanel({ open, onClose }: Props) {
               id="incident-details"
               className="ir-input ir-input-light ir-textarea"
               placeholder={isHelp ? "Grandmother cannot walk, water at the door." : "Water is knee-deep near the school."}
-              maxLength={MAX_DETAILS}
+              maxLength={detailsRoom}
               value={form.details}
               onChange={(e) => change("details", e.target.value)}
             />
             <p className="ir-counter" aria-live="off">
-              {form.details.length} / {MAX_DETAILS}
+              {noteLength} / {MAX_NOTE}
+              {form.landmark.trim() && " (with the landmark)"}
             </p>
           </div>
         </div>

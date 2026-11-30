@@ -1,6 +1,15 @@
 # Change log
 
 Short log of what changed in each update, newest first.
+## Update 24 — User site, Part 2: new report flow and "Hazards near me"
+Only `/frontend` and docs changed. No backend change (uses the fields from Update 23).
+- **Report form:** the small map inside the form is gone. "Pick on map" moves the form aside and you tap the main map (Cancel puts the old spot back); "My GPS location" puts the pin on the main map. Under the buttons: "Near <nearest facility> (distance) · coordinates", worked out in the browser (no address lookup, the location is not sent anywhere else). New optional **Landmark** box; it is sent inside the note ("Landmark: …"), details and landmark together stay within 140 characters.
+- **Your open reports on your map:** New and Being handled reports of this phone are pins only this phone sees (help = red circle "!", hazard = amber circle with a triangle, both tagged "You"). Tap: `SIL-xxxx`, a New → Being handled → Resolved bar, "Seen by people nearby" or "Not shown to others yet" for a hazard, Call 911 for help. Resolved reports leave the map. No Cancel (the server has no way to cancel).
+- **My Reports is now History** in the menu.
+- **Hazards near me:** a row under the filter chips with the number of Verified hazards, closed at first. Open: a dashed 1 km circle, Verified hazards as amber pins with ✓, and a "Hazards near you" list (nearest first, tap one to move the map), plus "Your open reports". Closed: Verified hazards stay on the map as the amber pulsing circle.
+- **Hazard card** (replaces the small pop-up): category, nearest facility, distance, "Last reported 10 min ago (4:39 AM) · 3 reports" in Philippine time, "approximate spot", and **I see this too**, which opens the report form as a hazard with the same category at the approximate spot, with a note that a wrong report counts as a false report.
+- Removed: `LocationPicker.tsx`, `LocationPicker.css`, `mapStyle.ts` (only the old small map used them).
+
 ## Update 23 — Backend: time and count on nearby hazards, "verified" on My Reports
 Only fields were added; nothing was renamed or removed, and the database did not change.
 - `GET /api/hazards/nearby`: each hazard also has `report_count` and `last_reported_at` (the newest report's time), so people can tell a fresh hazard from an old one. Still no names and no exact spot.
