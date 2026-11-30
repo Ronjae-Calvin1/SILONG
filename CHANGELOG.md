@@ -2,6 +2,9 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 30 — Admin console: Accounts
+Added the desktop Accounts tab with two sub-tabs. Admins: list, new account, lock, unlock, reset password, remove (a password is shown once, with a Copy button; a "Make one" button makes a strong one in the browser). Blocked phones: list and Unblock. Added Change password under the Admin's name in the top bar. Only `/admin`, docs and this file changed; the phone console is unchanged. The Audit log sub-tab is the next part.
+
 ## Update 29 — Admin console: Content
 Added the desktop Content tab for advisories, official sources, emergency numbers and contact settings. The phone layout keeps its four handoff tabs. Updated the admin README and checked the completed Content items in `docs/FRONTEND_TODO.md`.
 

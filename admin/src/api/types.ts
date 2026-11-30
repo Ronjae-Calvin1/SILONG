@@ -7,6 +7,27 @@ export interface AdminUser {
   idle_timeout_minutes: number;
 }
 
+// One row of GET /api/admin/users. `role` is always "admin" and is not shown.
+export type AccountStatus = "active" | "locked_by_admin" | "locked_for_wrong_tries";
+export interface Account {
+  id: number;
+  name: string;
+  status: AccountStatus;
+  locked_until: string | null;
+  created_at: string;
+  created_by: string | null;
+  last_sign_in_at: string | null;
+  message: string | null;
+}
+
+// GET /api/admin/blocked-phones: never a phone ID or hash.
+export interface BlockedPhone {
+  id: number;
+  blocked_at: string;
+  false_reports: number;
+  expires_at: string | null;
+}
+
 export interface SignInAnswer {
   token: string;
   token_type: string;

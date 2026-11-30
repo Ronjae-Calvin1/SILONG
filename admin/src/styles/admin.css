@@ -60,6 +60,14 @@ button, select, textarea, input { font-family: inherit; }
 .tabs a.active { background: rgb(255 255 255 / 0.2); }
 .tab-badge { margin-left: 6px; background: var(--admin-red); color: #fff; font-style: normal; font-size: 0.72rem; font-weight: 800; border-radius: var(--radius-pill); padding: 1px 7px; }
 .topbar-name { font-weight: 700; }
+.user-menu { position: relative; min-width: 0; flex: 0 1 auto; }
+.user-menu-btn { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 40px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.user-menu-btn:hover, .user-menu-btn[aria-expanded="true"] { background: rgb(255 255 255 / 0.15); }
+.user-menu-name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu-arrow { flex: none; font-size: 0.8rem; }
+.user-menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 180px; background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); box-shadow: 0 6px 20px rgb(15 47 72 / 0.2); padding: 4px; }
+.user-menu-list button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px var(--space-3); border-radius: var(--radius-sm); font: inherit; color: var(--admin-ink); cursor: pointer; }
+.user-menu-list button:hover { background: #eef4f9; }
 .shell-main { flex: 1; min-height: 0; }
 .coming { padding: var(--space-6); }
 .coming h1 { font-family: var(--font-heading); margin: 0 0 var(--space-2); }
@@ -70,6 +78,7 @@ button, select, textarea, input { font-family: inherit; }
   .tabs { margin-left: var(--space-1); gap: 0; }
   .tabs a { padding: 6px 8px; font-size: 0.9rem; white-space: nowrap; }
   .topbar-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .user-menu-name { max-width: 90px; }
   .btn-signout { padding: 0 var(--space-3); white-space: nowrap; }
 }
 
@@ -179,7 +188,7 @@ button, select, textarea, input { font-family: inherit; }
 
 /* ---------- 9. Dialogs: centred on a computer, bottom sheet on a phone ---------- */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 20; background: rgb(15 47 72 / 0.55); display: grid; place-items: center; padding: var(--space-4); }
-.dialog { box-sizing: border-box; background: #fff; border-radius: var(--radius-lg); padding: var(--space-5); width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-3); max-height: 90vh; overflow-y: auto; }
+.dialog { box-sizing: border-box; color: var(--admin-ink); background: #fff; border-radius: var(--radius-lg); padding: var(--space-5); width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-3); max-height: 90vh; overflow-y: auto; }
 .dialog h2 { margin: 0; font-family: var(--font-heading); font-size: 1.2rem; }
 .dialog p { margin: 0; color: #4a6479; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
@@ -345,3 +354,12 @@ button, select, textarea, input { font-family: inherit; }
 .phone-places .notice-ok, .phone-places .phone-error { margin: 0 var(--ui-gutter) var(--space-2); }
 .pcard { background: #fff; border: 1px solid var(--admin-line); border-left: 5px solid var(--color-primary); border-radius: var(--radius-md); margin-bottom: var(--space-2); padding: var(--space-3); display: flex; flex-direction: column; gap: 6px; }
 .pcard a { color: var(--color-primary); font-weight: 700; }
+
+/* ---------- Accounts (computer) ---------- */
+.accounts-table .row-actions .btn { white-space: nowrap; }
+.pw-row { display: flex; gap: var(--space-2); align-items: center; }
+.pw-row input { flex: 1; min-width: 0; }
+.pw-row .btn { flex: none; }
+.dialog .pw-shown { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.02em; background: #f3f7fa; }
+.field-note { color: #4a6479; font-size: 0.8rem; }
+.pw-note { margin: 0 !important; }

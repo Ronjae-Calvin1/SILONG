@@ -2,10 +2,12 @@
 // The token lives in sessionStorage of this site only, and goes only in the Authorization header.
 
 import type {
+  Account,
   AdminReport,
   AdminUser,
   Advisory,
   AdvisorySource,
+  BlockedPhone,
   ContactSettings,
   Facility,
   FacilityStatus,
@@ -134,6 +136,26 @@ export const api = {
     request<SignInAnswer>("/auth/sign-in", { method: "POST", body: { name, password }, auth: false }),
   signOut: () => request<{ message: string }>("/auth/sign-out", { method: "POST", keepSession: true }),
   me: () => request<AdminUser>("/me"),
+  // A wrong current password is a 403 that must not end the session (keepSession).
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ message: string }>("/auth/change-password", {
+      method: "POST",
+      body: { current_password: currentPassword, new_password: newPassword },
+      keepSession: true,
+    }),
+
+  // Accounts (handoff 2.6). `role` is never sent.
+  getAccounts: () => request<Account[]>("/admin/users"),
+  createAccount: (name: string, password: string) => request<Account>("/admin/users", { method: "POST", body: { name, password } }),
+  lockAccount: (id: number) => request<Account>(`/admin/users/${id}/lock`, { method: "POST" }),
+  unlockAccount: (id: number) => request<Account>(`/admin/users/${id}/unlock`, { method: "POST" }),
+  resetAccountPassword: (id: number, newPassword: string) =>
+    request<Account>(`/admin/users/${id}/reset-password`, { method: "POST", body: { new_password: newPassword } }),
+  removeAccount: (id: number) => request<{ message: string }>(`/admin/users/${id}`, { method: "DELETE" }),
+
+  // Blocked phones (handoff 2.8)
+  getBlockedPhones: () => request<BlockedPhone[]>("/admin/blocked-phones"),
+  unblockPhone: (id: number) => request<{ message: string }>(`/admin/blocked-phones/${id}/unblock`, { method: "POST" }),
 
   getReports: (q: ReportQuery = {}) => request<ReportsAnswer>(`/admin/reports${queryString(q)}`),
   getSummary: () => request<Summary>("/admin/summary"),
