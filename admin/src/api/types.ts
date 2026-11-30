@@ -70,6 +70,14 @@ export interface ContactSettings {
   support_number: string | null;
 }
 
+export interface Advisory {
+  id: number; title: string; details: string; summary: string; organization: string; source_url: string;
+  is_official: boolean; pinned: boolean; published_at: string; updated_at: string | null;
+}
+export interface AdvisorySource { id: number; name: string }
+export type EmergencyCategory = "medical" | "accident" | "flood" | "violence" | "missing_person";
+export interface EmergencyNumber { id: number; number: string; name: string; description: string | null; position: number; category: EmergencyCategory | null }
+
 // Only what the Live map needs from GET /api/facilities.
 export interface Place {
   id: number;
