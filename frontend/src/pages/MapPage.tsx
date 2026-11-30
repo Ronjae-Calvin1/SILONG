@@ -34,7 +34,7 @@ import { NearMeCircle } from "../components/NearMeCircle";
 import { HazardsNearMe } from "../components/HazardsNearMe";
 import { HazardCard, MyReportCard } from "../components/MapCards";
 import { ReportPointPicker } from "../components/ReportPointPicker";
-import { formatCoords, formatDistance, nearestFacility } from "../components/geo";
+import { distanceKm, formatCoords, formatDistance, nearestFacility } from "../components/geo";
 import "../components/MapPins.css";
 import "./MapPage.css";
 import "./MapDesktop.css";
@@ -128,10 +128,11 @@ export function MapPage() {
   const [reportPreset, setReportPreset] = useState<ReportPreset | null>(null);
   // Hazards near me (closed at first) and the card of a tapped hazard or own report.
   const [nearOpen, setNearOpen] = useState(false);
+  const [nearFallback, setNearFallback] = useState<Point | null>(null); // middle of the map when it was turned on (used if location is off)
   const [card, setCard] = useState<{ kind: "hazard" | "mine"; id: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const { reports: myReports, refresh: refreshMyReports } = useMyMapReports();
-  const { state: nearby, origin: nearOrigin, tryAgain: retryNearby } = useNearbyHazards(mapRef, mapReady, userPos);
+  const { state: nearby, origin: nearOrigin } = useNearbyHazards(mapRef, mapReady, userPos);
   const nearHazards = nearby.kind === "ready" ? nearby.hazards : NO_HAZARDS;
 
   // One pin per hazard: a hazard this phone reported is drawn by MyReportPins only, never as a public pin as well.
@@ -143,6 +144,15 @@ export function MapPage() {
     return ids;
   }, [myReports]);
   const otherHazards = useMemo(() => nearHazards.filter((h) => !mineHazardIds.has(h.id)), [nearHazards, mineHazardIds]);
+  // Hazards near me on: only hazards within 1 km of where the person is (or of the middle of the map if location is off).
+  // Off: all Verified hazards the server sent.
+  const nearCenter = nearOpen ? (userPos ?? nearFallback) : null;
+  const inRange = useCallback(
+    (h: NearbyHazard) => !nearCenter || distanceKm(nearCenter.lat, nearCenter.lng, h.latitude, h.longitude) <= NEAR_ME_KM,
+    [nearCenter],
+  );
+  const shownHazards = useMemo(() => otherHazards.filter(inRange), [otherHazards, inRange]);
+  const nearCount = useMemo(() => nearHazards.filter(inRange).length, [nearHazards, inRange]);
   const hazardOf = useCallback(
     (r: MyReportItem) => (r.hazard_id === null ? null : (nearHazards.find((h) => h.id === r.hazard_id) ?? null)),
     [nearHazards],
@@ -192,7 +202,29 @@ export function MapPage() {
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   // Create the map once.
-    // Ask the browser where the user is. Used by the ◎ button and the "nearest first" list.
+  // The "Hazards near me" button: turning it on also asks where the person is (the map moves there if allowed).
+  function toggleNear() {
+    if (!nearOpen) {
+      const middle = mapRef.current?.getCenter();
+      setNearFallback(middle ? { lat: middle.lat, lng: middle.lng } : null);
+      if (!userPos) locateMe(true);
+    }
+    setNearOpen((o) => !o);
+  }
+
+  const nearButton = (placement: "desktop" | "phone") => (
+    <HazardsNearMe
+      placement={placement}
+      open={nearOpen}
+      onToggle={toggleNear}
+      count={nearby.kind === "ready" ? nearCount : null}
+      failed={nearby.kind === "error"}
+      hasUserLocation={userPos !== null}
+      locating={locating}
+    />
+  );
+
+  // Ask the browser where the user is. Used by the ◎ button and the "nearest first" list.
   function locateMe(moveMap: boolean) {
     if (!("geolocation" in navigator)) {
       showToast("This browser cannot share your location.", "notice", 4000);
@@ -566,7 +598,9 @@ export function MapPage() {
           onZoomOut={() => mapRef.current?.zoomOut()}
           onLocate={() => locateMe(true)}
           locating={locating}
-        />
+        >
+          {nearButton("desktop")}
+        </MapControls>
       )}
 
       {!busy && (
@@ -580,20 +614,8 @@ export function MapPage() {
           </div>
           <SearchBar facilities={visible} onSelect={handleSearchSelect} />
           <FilterChips value={filter} onChange={setFilter} />
-          <HazardsNearMe
-            open={nearOpen}
-            onToggle={() => setNearOpen((o) => !o)}
-            state={nearby}
-            onRetry={retryNearby}
-            origin={nearOrigin}
-            hasUserLocation={userPos !== null}
-            myReports={myReports}
-            facilities={facilities}
-            now={now}
-            onSelectHazard={selectHazard}
-            onSelectMine={selectMine}
-          />
           <PhoneLocateButton onLocate={() => locateMe(true)} locating={locating} />
+          {nearButton("phone")}
           <div className="map-side-extra">
             <StatusLegend variant="side" />
             <FacilityList
@@ -650,12 +672,12 @@ export function MapPage() {
 
       <NearbyHazards
         mapRef={mapRef}
-        hazards={otherHazards}
-        view={nearOpen ? "pin" : "area"}
+        hazards={shownHazards}
+        view="area"
         selectedId={card?.kind === "hazard" ? card.id : null}
         onSelect={selectHazard}
       />
-      <NearMeCircle mapRef={mapRef} mapReady={mapReady} center={nearOpen ? nearOrigin : null} km={NEAR_ME_KM} />
+      <NearMeCircle mapRef={mapRef} mapReady={mapReady} center={nearCenter} km={NEAR_ME_KM} />
       <MyReportPins
         mapRef={mapRef}
         reports={myReports}

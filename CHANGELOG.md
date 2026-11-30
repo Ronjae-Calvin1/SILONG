@@ -1,6 +1,15 @@
 # Change log
 
 Short log of what changed in each update, newest first.
+
+## Update 26 — User site, Part 2b: "Hazards near me" is a button
+Only `/frontend` and docs changed. No backend code change.
+- The row and list under the filter chips are gone. Chips are facilities only.
+- One button on the map (computer: a round "!" that opens to "Hazards near me · N"; phone: a small round button with the number). Off: all Verified hazards are on the map. On: the map moves to the person, only Verified hazards within 1 km stay, with a dashed 1 km circle fixed where the person was (the middle of the map if location is off). Tap again: all come back.
+- A white message (2.5 s) says "Location off: showing the middle of the map" when needed. Your own "Your report" pins stay visible.
+- Setting (not committed): `NEAR_ME_KM=30` in `backend/.env` to see every Verified hazard in the city (default 1 km). `tests/test_reports.py` line 220 asserts the default of 1.
+- Files: `HazardsNearMe.tsx`, `HazardsNearMe.css` (also holds the card and own-pin styles), `MapControls.tsx`, `MapPage.tsx`.
+  
 ## Update 25 — One pin per hazard, "Your report", My Reports name
 Backend (hand edit, needs review): `GET /api/reports/mine` has one new field, `hazard_id` (the id the public sees in `GET /api/hazards/nearby`; only for an open hazard, otherwise null). Nothing renamed, no database change. Files: `report_schemas.py`, `report_service.py`, `test_reports.py`, `test_public_leaks.py`, `docs/API.md` (regenerate).
 - **One pin per hazard:** a hazard you reported is drawn only as your pin (at the approximate spot once Verified). The pulsing public pin for the same hazard is not drawn. Your pin never pulses. Tag text is "Your report".
