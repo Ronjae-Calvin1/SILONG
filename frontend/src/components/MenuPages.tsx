@@ -284,7 +284,7 @@ function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () =>
   );
 }
 
-// Desktop: My Reports (its own page, no tabs)
+// Desktop: My Reports (your reports, its own page, no tabs)
 export function MyReportsPage({
   reports,
   onRetry,
@@ -342,8 +342,8 @@ export function MyActivityPage({
   const placeCount = places.kind === "ready" ? places.places.length : "…";
 
   return (
-    <PageShell title="My reports and places" onBack={onBack}>
-      <div className="hm-tabs" role="tablist" aria-label="My reports and places">
+    <PageShell title="My Reports and places" onBack={onBack}>
+      <div className="hm-tabs" role="tablist" aria-label="My Reports and places">
         <button
           type="button"
           role="tab"
@@ -353,7 +353,7 @@ export function MyActivityPage({
           className="hm-tab"
           onClick={() => setTab("reports")}
         >
-          Reports <span className="hm-tab-count">{reportCount}</span>
+          My Reports <span className="hm-tab-count">{reportCount}</span>
         </button>
         <button
           type="button"

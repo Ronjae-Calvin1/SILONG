@@ -487,6 +487,7 @@ A list of `MyReportOut`.
 | `created_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) | required |  |
 | `verified` | boolean | optional | default `False` |
+| `hazard_id` | integer or null | optional |  |
 
 ### `GET /api/hazards/nearby`
 
@@ -2181,6 +2182,7 @@ No body.
 | `created_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) | required |  |
 | `verified` | boolean | optional | default `False` |
+| `hazard_id` | integer or null | optional |  |
 
 ### NearbyHazardOut
 

@@ -95,6 +95,7 @@ class MyReportOut(BaseModel):
     updated_at: datetime
 
     verified: bool = False  # a hazard an Admin verified (people nearby can see it); always false for a help request
+    hazard_id: Optional[int] = None  # the id of the public hazard this report belongs to (same id as GET /api/hazards/nearby); only for an open hazard, otherwise null
 class NearbyHazardOut(BaseModel):
     """What the public sees of a hazard: an approximate spot and a status. Nothing else."""
     id: int

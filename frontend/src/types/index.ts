@@ -111,6 +111,8 @@ export interface MyReportItem {
   note: string | null;
   created_at: string;
   updated_at: string;
+  verified: boolean; // a hazard an Admin verified, so people nearby can see it (always false for help)
+  hazard_id: number | null; // the id of the public hazard this report belongs to (same id as in nearby); null for help, or when the hazard is closed
 }
 
 // ---------- Weather (GET /api/weather) ----------
@@ -192,4 +194,6 @@ export interface NearbyHazard {
   status: "unconfirmed" | "verified"; 
   label: string; 
   category: string | null; 
+  report_count: number; // reports in this hazard's group
+  last_reported_at: string; // newest report, UTC with Z
 }

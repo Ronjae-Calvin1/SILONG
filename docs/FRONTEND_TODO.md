@@ -494,27 +494,35 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 - [x] Reference shown as `SIL-0008` (My Reports and the message after sending), the same as the admin console.
 
 ### Backend part (needs review by the backend owner)
-- [ ] `GET /api/hazards/nearby`: add `last_reported_at` (newest report) and `report_count`.
-- [ ] `GET /api/reports/mine`: add `verified` (hazards only).
-- [ ] Allow the new fields in `tests/test_public_leaks.py`, add a test, regenerate `docs/API.md`.
+- [x] `GET /api/hazards/nearby`: add `last_reported_at` (newest report) and `report_count`.
+- [x] `GET /api/reports/mine`: add `verified` (hazards only).
+- [x] Allow the new fields in `tests/test_public_leaks.py`, add a test, regenerate `docs/API.md`.
   Why: people need to know how recent a hazard is (20 min ago or 2 days ago), and the sender should know for sure
   whether others can see their hazard. Privacy: no names and no exact spot; the location stays approximate.
   Only fields are added, nothing is renamed or removed, and nothing changes in the database.
 
 ### Part 2: new report flow and "Hazards near me"
-- [ ] Report form (help and hazard): no small map. "Pick on map" and "My GPS location" use the main map.
-- [ ] Location line: "Near <nearest facility> · coordinates", plus an optional landmark box (sent as `note`).
+- [x] Report form (help and hazard): no small map. "Pick on map" and "My GPS location" use the main map.
+- [x] Location line: "Near <nearest facility> · coordinates", plus an optional landmark box (sent as `note`).
   Why: there is no address lookup in the app; sending the location to an outside service is not wanted.
-- [ ] Your own open reports (New or Being handled) on the main map, only for your phone: help = red circle "!", hazard = amber
+- [x] Your own open reports (New or Being handled) on the main map, only for your phone: help = red circle "!", hazard = amber
   circle, both with a "You" tag. Tap: `SIL-0008`, New → Being handled → Resolved, "Seen by people nearby" (hazard),
   Call 911 (help). Resolved reports leave the map. No Cancel (the server has no way to cancel).
-- [ ] My Reports in the menu becomes History.
-- [ ] "Hazards near me": its own row under the filter chips, with a count, closed at first. Open: a dashed 1 km circle,
+- [x] My Reports in the menu becomes History. **Reverted in Update 25: it is "My Reports" again.**
+- [x] "Hazards near me": its own row under the filter chips, with a count, closed at first. Open: a dashed 1 km circle,
   Verified hazard pins (✓), your own reports, and the "Hazards near you" list (tap one to move the map).
-- [ ] Hazard card: category, nearest facility, distance, last reported time and number of reports, "approximate spot",
+- [x] Hazard card: category, nearest facility, distance, last reported time and number of reports, "approximate spot",
   and "I see this too" (it sends a hazard report from this phone, so a wrong one counts as a false report).
-- [ ] Places view (Hazards near me closed): Verified hazards stay on the map as the amber pulsing circle.
+- [x] Places view (Hazards near me closed): Verified hazards stay on the map as the amber pulsing circle.
   Why: only Verified hazards are public (group decision); a safety app should not hide dangers behind a button.
+
+### Part 2B: one pin per hazard (Update 25)
+- [x] Backend: `hazard_id` on `GET /api/reports/mine` (hand edit, needs review).
+- [x] A hazard you reported is one pin (yours, no pulse, tag "Your report"); the public pin for it is not drawn.
+- [x] One card for your pin: tracker + hazard info; no "I see this too" on your own hazard.
+- [x] Resolved pin stays 60 minutes, then only in My Reports.
+- [x] "Hazards near me": your hazard once, marked "Your report".
+- [ ] Open problem: "I see this too" sends the approximate spot, which can be over 100 m (the merge distance) from the first real spot, so it may start a separate hazard.
 
 ### Part 3: phone layout
 - [ ] Admin console and user site, following the phone mockup.

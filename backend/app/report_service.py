@@ -267,14 +267,18 @@ def create_report(
 def reports_of_phone(db: Session, phone_hash: str, limit: int = 100) -> List[dict]:
     """The phone's own reports, newest first: its own location, a status, nothing about who handled it."""
     rows = db.query(Report).filter(Report.phone_hash == phone_hash).order_by(Report.id.desc()).limit(limit).all()
+    groups = _open_hazard_groups(db)  # same grouping as nearby_hazards, so the ids are always equal
     out = []
     for r in rows:
         status = PUBLIC_STATUS[r.status]
+        key = r.group_id if r.group_id is not None else r.id
+        hazard_id = groups[key][0].id if r.kind == HAZARD and r.status in OPEN and key in groups else None
         out.append(dict(
             id=r.id, kind=r.kind, status=status, label=PUBLIC_LABEL[status], category=r.category,
             latitude=r.latitude, longitude=r.longitude, note=r.note,
             created_at=r.created_at, updated_at=r.updated_at,
             verified=r.kind == HAZARD and r.verified_at is not None,
+            hazard_id=hazard_id,
         ))
     return out
 

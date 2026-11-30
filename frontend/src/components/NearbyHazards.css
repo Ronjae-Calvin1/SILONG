@@ -38,37 +38,6 @@
   background: #c8962b; /* amber, as in the admin console */
 }
 
-/* The box that opens on tap (MapLibre draws it white, so the text is dark) */
-.hazard-popup {
-  color: #1a202c;
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-.hazard-popup strong {
-  display: block;
-  font-size: 1rem;
-}
-.hazard-popup-status {
-  display: inline-block;
-  margin-top: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.hazard-popup-status[data-status="unconfirmed"] {
-  background: #fbe3b0;
-  color: #5c3b00;
-}
-.hazard-popup-status[data-status="verified"] {
-  background: #fdefc6;
-  color: #5a3d00;
-}
-.hazard-popup p {
-  margin: 6px 0 0;
-}
-
 /* ---------- Pulsing ring ----------
    A copy of the circle (::before) grows and fades out, again and again, like a radar ping.
    It sits behind the "!" and does not catch taps. */
@@ -104,4 +73,27 @@
     animation: none;
     opacity: 0;
   }
+}
+.hazard-area[data-selected="true"] {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---------- Hazards near me open: an amber pin with a check mark, no pulse ---------- */
+.hazard-area[data-view="pin"] {
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  background: #c8962b;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+.hazard-area[data-view="pin"]::before {
+  content: none;
+}
+.hazard-area[data-view="pin"] .hazard-area-mark {
+  width: auto;
+  height: auto;
+  background: none;
+  font-size: 16px;
 }

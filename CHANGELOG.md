@@ -1,6 +1,23 @@
 # Change log
 
 Short log of what changed in each update, newest first.
+## Update 25 — One pin per hazard, "Your report", My Reports name
+Backend (hand edit, needs review): `GET /api/reports/mine` has one new field, `hazard_id` (the id the public sees in `GET /api/hazards/nearby`; only for an open hazard, otherwise null). Nothing renamed, no database change. Files: `report_schemas.py`, `report_service.py`, `test_reports.py`, `test_public_leaks.py`, `docs/API.md` (regenerate).
+- **One pin per hazard:** a hazard you reported is drawn only as your pin (at the approximate spot once Verified). The pulsing public pin for the same hazard is not drawn. Your pin never pulses. Tag text is "Your report".
+- **One card for your pin:** tracker (New, Being handled, Resolved) plus category, nearest facility, distance, last reported and number of reports, and the Admin note. No "I see this too" on your own hazard.
+- **After Resolved:** your pin stays calm for 60 minutes (`RESOLVED_PIN_MINUTES` in `useMyReports.ts`), then only My Reports. Others lose the hazard at once.
+- **Hazards near me:** your own hazard is one row marked "Your report".
+- **Menu:** "History" is "My Reports" again.
+
+## Update 24 — User site, Part 2: new report flow and "Hazards near me"
+Only `/frontend` and docs changed. No backend change (uses the fields from Update 23).
+- **Report form:** the small map inside the form is gone. "Pick on map" moves the form aside and you tap the main map (Cancel puts the old spot back); "My GPS location" puts the pin on the main map. Under the buttons: "Near <nearest facility> (distance) · coordinates", worked out in the browser (no address lookup, the location is not sent anywhere else). New optional **Landmark** box; it is sent inside the note ("Landmark: …"), details and landmark together stay within 140 characters.
+- **Your open reports on your map:** New and Being handled reports of this phone are pins only this phone sees (help = red circle "!", hazard = amber circle with a triangle, both tagged "You"). Tap: `SIL-xxxx`, a New → Being handled → Resolved bar, "Seen by people nearby" or "Not shown to others yet" for a hazard, Call 911 for help. Resolved reports leave the map. No Cancel (the server has no way to cancel).
+- **My Reports is now History** in the menu.
+- **Hazards near me:** a row under the filter chips with the number of Verified hazards, closed at first. Open: a dashed 1 km circle, Verified hazards as amber pins with ✓, and a "Hazards near you" list (nearest first, tap one to move the map), plus "Your open reports". Closed: Verified hazards stay on the map as the amber pulsing circle.
+- **Hazard card** (replaces the small pop-up): category, nearest facility, distance, "Last reported 10 min ago (4:39 AM) · 3 reports" in Philippine time, "approximate spot", and **I see this too**, which opens the report form as a hazard with the same category at the approximate spot, with a note that a wrong report counts as a false report.
+- Removed: `LocationPicker.tsx`, `LocationPicker.css`, `mapStyle.ts` (only the old small map used them).
+
 ## Update 23 — Backend: time and count on nearby hazards, "verified" on My Reports
 Only fields were added; nothing was renamed or removed, and the database did not change.
 - `GET /api/hazards/nearby`: each hazard also has `report_count` and `last_reported_at` (the newest report's time), so people can tell a fresh hazard from an old one. Still no names and no exact spot.

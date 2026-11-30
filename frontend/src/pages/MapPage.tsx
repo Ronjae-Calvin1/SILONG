@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { api } from "../api/client";
-import type { Facility, FacilityStatus, FacilityType } from "../types";
+import type { Facility, FacilityStatus, FacilityType, MyReportItem, NearbyHazard } from "../types";
 import { TopBar } from "../components/TopBar";
 import { ActionRail } from "../components/ActionRail";
 import { WeatherStrip } from "../components/WeatherStrip";
 import { StatusLegend } from "../components/StatusLegend";
 import { AlertsSheet } from "../components/AlertsSheet";
 import { useWeather } from "../components/useWeather";
-import { IncidentPanel } from "../components/IncidentPanel";
+import { IncidentPanel, type ReportPreset } from "../components/IncidentPanel";
 import { EmergencyHotlines } from "../components/EmergencyHotlines";
 import { AskSiloPanel } from "../components/AskSiloPanel";
 import { FacilityPanel } from "../components/FacilityPanel";
@@ -27,6 +27,14 @@ import { pinIconSvg } from "../components/pinIcons";
 import { FacilityList } from "../components/FacilityList";
 import { MapControls, PhoneLocateButton } from "../components/MapControls";
 import { NearbyHazards } from "../components/NearbyHazards";
+import { useNearbyHazards, type Point } from "../components/useNearbyHazards";
+import { useMyMapReports } from "../components/useMyReports";
+import { MyReportPins } from "../components/MyReportPins";
+import { NearMeCircle } from "../components/NearMeCircle";
+import { HazardsNearMe } from "../components/HazardsNearMe";
+import { HazardCard, MyReportCard } from "../components/MapCards";
+import { ReportPointPicker } from "../components/ReportPointPicker";
+import { formatCoords, formatDistance, nearestFacility } from "../components/geo";
 import "../components/MapPins.css";
 import "./MapPage.css";
 import "./MapDesktop.css";
@@ -66,6 +74,9 @@ const DEFAULT_CENTER: [number, number] = [121.0583, 13.7565];
 // "May be outdated" honest while the page stays open).
 const REFRESH_MS = 60_000;
 
+// Hazards near me range (the server's NEAR_ME_KM).
+const NEAR_ME_KM = 1;
+
 // Letter shown inside each pin so the facility type stays visible next to the status color.
 const TYPE_LETTER: Record<FacilityType, string> = { hospital: "H", clinic: "C", evacuation_center: "E" };
 
@@ -74,6 +85,8 @@ interface Pin {
   marker: maplibregl.Marker;
   el: HTMLDivElement;
 }
+
+const NO_HAZARDS: NearbyHazard[] = [];
 
 export function MapPage() {
   const [facilities, setFacilities] = useState<Facility[]>([]);
@@ -107,6 +120,51 @@ export function MapPage() {
   const lastSaveAt = useRef(0);
   const hadSelection = useRef(false);
   const toastTimer = useRef<number | undefined>(undefined);
+
+  // Report spot on the main map ("Pick on map" / "My GPS location"), and the form's type for the pin colour.
+  const [reportPoint, setReportPoint] = useState<Point | null>(null);
+  const [reportPicking, setReportPicking] = useState(false);
+  const [reportMode, setReportMode] = useState<"help" | "hazard">("hazard");
+  const [reportPreset, setReportPreset] = useState<ReportPreset | null>(null);
+  // Hazards near me (closed at first) and the card of a tapped hazard or own report.
+  const [nearOpen, setNearOpen] = useState(false);
+  const [card, setCard] = useState<{ kind: "hazard" | "mine"; id: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const { reports: myReports, refresh: refreshMyReports } = useMyMapReports();
+  const { state: nearby, origin: nearOrigin, tryAgain: retryNearby } = useNearbyHazards(mapRef, mapReady, userPos);
+  const nearHazards = nearby.kind === "ready" ? nearby.hazards : NO_HAZARDS;
+
+  // One pin per hazard: a hazard this phone reported is drawn by MyReportPins only, never as a public pin as well.
+  const mineHazardIds = useMemo(() => {
+    const ids = new Set<number>();
+    myReports.forEach((r) => {
+      if (r.hazard_id !== null) ids.add(r.hazard_id);
+    });
+    return ids;
+  }, [myReports]);
+  const otherHazards = useMemo(() => nearHazards.filter((h) => !mineHazardIds.has(h.id)), [nearHazards, mineHazardIds]);
+  const hazardOf = useCallback(
+    (r: MyReportItem) => (r.hazard_id === null ? null : (nearHazards.find((h) => h.id === r.hazard_id) ?? null)),
+    [nearHazards],
+  );
+  const approxSpot = useCallback(
+    (r: MyReportItem) => {
+      const h = hazardOf(r);
+      return h ? { lat: h.latitude, lng: h.longitude } : null;
+    },
+    [hazardOf],
+  );
+
+  // Both lists are asked every minute; ask for the reports again each time the nearby answer changes,
+  // so a hazard that just became yours does not show twice.
+  useEffect(() => {
+    if (nearby.kind === "ready") refreshMyReports();
+  }, [nearby, refreshMyReports]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     api
@@ -246,6 +304,7 @@ export function MapPage() {
 
         const open = () => {
           setAlertsCloseRequest((n) => n + 1);
+          setCard(null);
           setSelectedId(f.id);
           setFormOpen(false);
           setMenuOpen(false);
@@ -321,11 +380,13 @@ export function MapPage() {
     if (keep !== "incident") setIncidentOpen(false);
     if (keep !== "ask") setAskOpen(false);
     if (keep !== "alerts") setAlertsCloseRequest((n) => n + 1);
+    if (keep !== "incident") setReportPicking(false);
+    setCard(null);
     setSelectedId(null);
     setFormOpen(false);
     setMenuOpen(false);
   }
-  
+
   function closeMenu() {
     setMenuOpen(false);
     setMenuPage(null);
@@ -351,6 +412,7 @@ export function MapPage() {
     setAdding(active);
     if (active) {
       setAlertsCloseRequest((n) => n + 1);
+      setCard(null);
       setSelectedId(null);
       setFormOpen(false);
       setMenuOpen(false);
@@ -394,6 +456,7 @@ export function MapPage() {
   function handleSearchSelect(facility: Facility) {
     setAlertsCloseRequest((n) => n + 1);
     if (!matchesFilter(facility, filter)) setFilter("all"); // make sure its pin is visible
+    setCard(null);
     setSelectedId(facility.id);
     setFormOpen(false);
     setMenuOpen(false);
@@ -411,6 +474,60 @@ export function MapPage() {
     setAlertsRequest((n) => n + 1);
   }
 
+  // A hazard or own report was tapped (on the map or in the Hazards near me list): open its card.
+  function openCard(kind: "hazard" | "mine", id: number) {
+    const mine = kind === "mine" ? myReports.find((r) => r.id === id) : undefined;
+    const spot = mine ? (approxSpot(mine) ?? { lat: mine.latitude, lng: mine.longitude }) : null;
+    const hazard = kind === "hazard" ? nearHazards.find((h) => h.id === id) : undefined;
+    const item = hazard ? { latitude: hazard.latitude, longitude: hazard.longitude } : spot ? { latitude: spot.lat, longitude: spot.lng } : null;
+    closeOtherPanels();
+    setCard({ kind, id });
+    if (item && mapRef.current) {
+      const desktop = window.matchMedia("(min-width: 1024px)").matches;
+      mapRef.current.easeTo({
+        center: [item.longitude, item.latitude],
+        zoom: Math.max(mapRef.current.getZoom(), 15),
+        padding: desktop
+          ? { top: 0, left: 0, right: 380, bottom: 0 }
+          : { top: 220, left: 0, right: 0, bottom: Math.min(320, window.innerHeight * 0.45) },
+        duration: 400,
+      });
+    }
+  }
+  const selectHazard = (id: number) => openCard("hazard", id);
+  const selectMine = (id: number) => openCard("mine", id);
+
+  // "I see this too": a hazard report with the same category, starting at the hazard's approximate spot.
+  function handleSeeToo(h: NearbyHazard) {
+    closeOtherPanels("incident");
+    setReportPreset({ key: Date.now(), category: h.category ?? "Other" });
+    setReportPoint({ lat: h.latitude, lng: h.longitude });
+    setIncidentOpen(true);
+  }
+
+  const handleReportPoint = useCallback((p: Point | null, moveMap?: boolean) => {
+    setReportPoint(p);
+    if (p && moveMap && mapRef.current) {
+      mapRef.current.easeTo({ center: [p.lng, p.lat], zoom: Math.max(mapRef.current.getZoom(), 16), duration: 600 });
+    }
+  }, []);
+  const stopPicking = useCallback(() => setReportPicking(false), []);
+
+  const nearest = reportPoint ? nearestFacility(facilities, reportPoint.lat, reportPoint.lng) : null;
+  const placeLine = reportPoint
+    ? `${nearest ? `Near ${nearest.name} (${formatDistance(nearest.km)}) · ` : ""}${formatCoords(reportPoint.lat, reportPoint.lng)}`
+    : null;
+
+  // A hazard card turns into your own card as soon as the hazard is yours (no "I see this too" on your own hazard).
+  const cardMine =
+    card?.kind === "mine"
+      ? (myReports.find((r) => r.id === card.id) ?? null)
+      : card?.kind === "hazard"
+        ? (myReports.find((r) => r.hazard_id === card.id) ?? null)
+        : null;
+  const cardHazard = card?.kind === "hazard" && !cardMine ? (nearHazards.find((h) => h.id === card.id) ?? null) : null;
+  const busy = adding || reportPicking;
+
   // The chatbot is not built yet, so this opens a small "coming soon" panel
   // (same drawer / bottom sheet as the other panels) instead of doing nothing.
   function toggleAsk() {
@@ -421,9 +538,11 @@ export function MapPage() {
   return (
     <div
       className="map-screen"
-      data-adding={adding}
+      data-adding={busy}
+      data-picking={reportPicking}
+      data-card={card !== null}
       // Desktop only (CSS): a right-hand panel is open, so the map and its controls make room for it.
-      data-drawer={emergencyOpen || incidentOpen || askOpen || adding || sheetH > 0}
+      data-drawer={emergencyOpen || incidentOpen || askOpen || busy || sheetH > 0}
       style={{ "--sheet-h": `${sheetH}px` } as CSSProperties}
     >
      <div ref={mapDiv} className="map-canvas" />
@@ -441,7 +560,7 @@ export function MapPage() {
         }}
       />
       
-      {!adding && (
+      {!busy && (
         <MapControls
           onZoomIn={() => mapRef.current?.zoomIn()}
           onZoomOut={() => mapRef.current?.zoomOut()}
@@ -450,7 +569,7 @@ export function MapPage() {
         />
       )}
 
-      {!adding && (
+      {!busy && (
         <div className="map-controls">
           {/* Desktop side card only. On phones the title is read by screen readers and the text is hidden. */}
           <div className="map-intro">
@@ -461,6 +580,19 @@ export function MapPage() {
           </div>
           <SearchBar facilities={visible} onSelect={handleSearchSelect} />
           <FilterChips value={filter} onChange={setFilter} />
+          <HazardsNearMe
+            open={nearOpen}
+            onToggle={() => setNearOpen((o) => !o)}
+            state={nearby}
+            onRetry={retryNearby}
+            origin={nearOrigin}
+            hasUserLocation={userPos !== null}
+            myReports={myReports}
+            facilities={facilities}
+            now={now}
+            onSelectHazard={selectHazard}
+            onSelectMine={selectMine}
+          />
           <PhoneLocateButton onLocate={() => locateMe(true)} locating={locating} />
           <div className="map-side-extra">
             <StatusLegend variant="side" />
@@ -476,7 +608,7 @@ export function MapPage() {
         </div>
       )}
 
-      {menuOpen && !adding && (
+      {menuOpen && !busy && (
         <HamburgerMenu
           hidden={hidden}
           onUnhide={handleUnhide}
@@ -491,7 +623,7 @@ export function MapPage() {
         <p className="map-message">None found in our data. Ask your local DRRMO or call 911.</p>
         )}
         
-      {!adding && (
+      {!busy && (
         <div className="dock">
           <StatusLegend variant="map" />
           <WeatherStrip
@@ -516,7 +648,56 @@ export function MapPage() {
 
       <AddEvacCenter mapRef={mapRef} onActiveChange={handleAddActive} onAdded={handleAdded} startRequest={addRequest} />
 
-      <NearbyHazards mapRef={mapRef} mapReady={mapReady} userPos={userPos} />
+      <NearbyHazards
+        mapRef={mapRef}
+        hazards={otherHazards}
+        view={nearOpen ? "pin" : "area"}
+        selectedId={card?.kind === "hazard" ? card.id : null}
+        onSelect={selectHazard}
+      />
+      <NearMeCircle mapRef={mapRef} mapReady={mapReady} center={nearOpen ? nearOrigin : null} km={NEAR_ME_KM} />
+      <MyReportPins
+        mapRef={mapRef}
+        reports={myReports}
+        approxSpot={approxSpot}
+        selectedId={cardMine ? cardMine.id : null}
+        onSelect={selectMine}
+      />
+      <ReportPointPicker
+        mapRef={mapRef}
+        showPin={incidentOpen}
+        picking={reportPicking}
+        kind={reportMode}
+        point={reportPoint}
+        placeLine={placeLine}
+        onPoint={handleReportPoint}
+        onDone={stopPicking}
+      />
+
+      {cardHazard && !busy && (
+        <HazardCard
+          key={`hazard-${cardHazard.id}`}
+          hazard={cardHazard}
+          origin={nearOrigin}
+          hasUserLocation={userPos !== null}
+          facilities={facilities}
+          now={now}
+          onClose={() => setCard(null)}
+          onSeeToo={handleSeeToo}
+        />
+      )}
+      {cardMine && !busy && (
+        <MyReportCard
+          key={`mine-${cardMine.id}`}
+          report={cardMine}
+          hazard={hazardOf(cardMine)}
+          origin={nearOrigin}
+          hasUserLocation={userPos !== null}
+          facilities={facilities}
+          now={now}
+          onClose={() => setCard(null)}
+        />
+      )}
 
       <AlertsSheet
         onHeightChange={setSheetH}
@@ -526,7 +707,20 @@ export function MapPage() {
         onRefreshWeather={refreshWeather}
       />
 
-      <IncidentPanel open={incidentOpen} onClose={() => setIncidentOpen(false)} />
+      <IncidentPanel
+        open={incidentOpen && !reportPicking}
+        onClose={() => {
+          setIncidentOpen(false);
+          setReportPicking(false);
+        }}
+        point={reportPoint}
+        placeLine={placeLine}
+        onPoint={handleReportPoint}
+        onPickOnMap={() => setReportPicking(true)}
+        onModeChange={setReportMode}
+        preset={reportPreset}
+        onSent={refreshMyReports}
+      />
       
       <EmergencyHotlines open={emergencyOpen} facilities={facilities} onClose={() => setEmergencyOpen(false)} />
 
