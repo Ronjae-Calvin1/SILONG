@@ -12,7 +12,7 @@ type Props = {
   onRetry: () => void;
   origin: Point | null;
   hasUserLocation: boolean;
-  myReports: MyReportItem[]; // this phone's open reports
+  myReports: MyReportItem[]; // this phone's reports on the map (open, and Resolved for a short time)
   facilities: Facility[];
   now: number;
   onSelectHazard: (id: number) => void;
@@ -20,6 +20,7 @@ type Props = {
 };
 
 // "Hazards near me": a row under the filter chips. Open, it lists the Verified hazards within 1 km.
+// A hazard this phone reported is in the list once, marked "Your report".
 export function HazardsNearMe({
   open,
   onToggle,
@@ -42,6 +43,13 @@ export function HazardsNearMe({
       )
     : hazards;
   const count = state.kind === "ready" ? String(hazards.length) : "…";
+  const mineOf = new Map<number, MyReportItem>();
+  myReports.forEach((r) => {
+    if (r.hazard_id !== null && !mineOf.has(r.hazard_id)) mineOf.set(r.hazard_id, r);
+  });
+  const listed = new Set(hazards.map((h) => h.id));
+  // Own reports that are not one of the rows above: help requests, hazards not verified yet, Resolved ones.
+  const otherMine = myReports.filter((r) => r.hazard_id === null || !listed.has(r.hazard_id));
 
   return (
     <div className="hnm" data-open={open}>
@@ -83,13 +91,19 @@ export function HazardsNearMe({
               {sorted.map((h) => {
                 const near = nearestFacility(facilities, h.latitude, h.longitude);
                 const km = origin ? distanceKm(origin.lat, origin.lng, h.latitude, h.longitude) : null;
+                const own = mineOf.get(h.id);
                 return (
                   <li key={h.id}>
-                    <button type="button" className="hnm-item" onClick={() => onSelectHazard(h.id)}>
+                    <button
+                      type="button"
+                      className="hnm-item"
+                      onClick={() => (own ? onSelectMine(own.id) : onSelectHazard(h.id))}
+                    >
                       <span className="hnm-item-mark" aria-hidden="true">
                         ✓
                       </span>
                       <span className="hnm-item-text">
+                        {own && <span className="hnm-own">Your report</span>}
                         <strong>{h.category ?? "Hazard"}</strong>
                         <small>
                           {km !== null && `${formatDistance(km)} away · `}
@@ -104,20 +118,20 @@ export function HazardsNearMe({
             </ul>
           )}
 
-          {myReports.length > 0 && (
+          {otherMine.length > 0 && (
             <>
-              <p className="hnm-title hnm-title-mine">Your open reports</p>
+              <p className="hnm-title hnm-title-mine">Your other reports on the map</p>
               <ul className="hnm-items">
-                {myReports.map((r) => (
+                {otherMine.map((r) => (
                   <li key={r.id}>
                     <button type="button" className="hnm-item" data-kind={r.kind} onClick={() => onSelectMine(r.id)}>
-                      <span className="hnm-item-mark hnm-item-mine" aria-hidden="true">
-                        You
+                      <span className="hnm-item-mark" aria-hidden="true">
+                        !
                       </span>
                       <span className="hnm-item-text">
                         <strong>{r.category ?? "Report"}</strong>
                         <small>
-                          {r.kind === "help" ? "Help request" : "Hazard"} · {r.label}
+                          Your report · {r.kind === "help" ? "Help request" : "Hazard"} · {r.label}
                         </small>
                       </span>
                     </button>

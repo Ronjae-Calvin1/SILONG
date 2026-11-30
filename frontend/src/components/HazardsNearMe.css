@@ -143,12 +143,8 @@
   font-size: 14px;
   font-weight: 800;
 }
-.hnm-item-mine {
-  width: auto;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: #1a202c;
-  font-size: 11px;
+.hnm-item[data-kind="help"] .hnm-item-mark {
+  background: #e05a5a;
 }
 .hnm-item-text {
   display: flex;
@@ -204,6 +200,7 @@
   background: #1a202c;
   color: #fff;
   font: 700 11px/16px var(--font-body);
+  white-space: nowrap;
 }
 .my-report-pin[data-selected="true"] .my-report-dot,
 .my-report-pin:focus-visible .my-report-dot {
@@ -379,4 +376,21 @@
     max-height: calc(100% - var(--topbar-h) - 2 * var(--space-4));
     box-shadow: var(--shadow-card);
   }
+}
+
+/* ---------- One pin per hazard: calm look for a Resolved report, "Your report" label in the list ---------- */
+.my-report-pin[data-resolved="true"] {
+  opacity: 0.8;
+}
+.my-report-pin[data-resolved="true"] .my-report-dot {
+  filter: saturate(0.5);
+}
+.hnm-own {
+  align-self: flex-start;
+  margin-bottom: 2px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #1a202c;
+  color: #fff;
+  font: 700 11px/16px var(--font-body);
 }

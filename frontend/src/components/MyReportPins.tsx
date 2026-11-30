@@ -1,17 +1,24 @@
 import { useEffect, useRef, type RefObject } from "react";
 import maplibregl from "maplibre-gl";
 import type { MyReportItem } from "../types";
+import type { Point } from "./useNearbyHazards";
 
 type Props = {
   mapRef: RefObject<maplibregl.Map | null>;
-  reports: MyReportItem[]; // open reports of this phone only
+  reports: MyReportItem[]; // this phone's open reports, and Resolved ones for a short time
+  // The approximate spot of the public hazard this report belongs to, or null when it is not known.
+  approxSpot: (report: MyReportItem) => Point | null;
   selectedId: number | null;
   onSelect: (id: number) => void;
 };
 
-// This phone's own open reports, at the spot it sent. Only this phone sees them.
-export function MyReportPins({ mapRef, reports, selectedId, onSelect }: Props) {
+// This phone's own reports. A help request and a hazard that is not verified yet are drawn at the spot that was sent.
+// A verified hazard is drawn at the approximate spot (the same spot everyone sees), and this is the only pin for it.
+// Own pins never pulse. Only this phone sees them.
+export function MyReportPins({ mapRef, reports, approxSpot, selectedId, onSelect }: Props) {
   const markersRef = useRef<Map<number, maplibregl.Marker>>(new Map());
+  // The approximate spot is remembered, so a hazard that is Resolved does not jump back to the exact spot.
+  const approxRef = useRef<Map<number, Point>>(new Map());
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -30,6 +37,12 @@ export function MyReportPins({ mapRef, reports, selectedId, onSelect }: Props) {
     });
 
     reports.forEach((r) => {
+      const approx = r.kind === "hazard" && r.verified ? approxSpot(r) : null;
+      if (approx) approxRef.current.set(r.id, approx);
+      const spot =
+        r.kind === "hazard" && r.verified
+          ? (approx ?? approxRef.current.get(r.id) ?? { lat: r.latitude, lng: r.longitude })
+          : { lat: r.latitude, lng: r.longitude };
       let marker = markers.get(r.id);
       if (!marker) {
         const el = document.createElement("div");
@@ -43,7 +56,7 @@ export function MyReportPins({ mapRef, reports, selectedId, onSelect }: Props) {
         const tag = document.createElement("span");
         tag.className = "my-report-tag";
         tag.setAttribute("aria-hidden", "true");
-        tag.textContent = "You";
+        tag.textContent = "Your report";
         el.appendChild(tag);
         const open = () => onSelectRef.current(r.id);
         el.addEventListener("click", (e) => {
@@ -57,12 +70,14 @@ export function MyReportPins({ mapRef, reports, selectedId, onSelect }: Props) {
           }
         });
         marker = new maplibregl.Marker({ element: el, anchor: "top", offset: [0, -15] })
-          .setLngLat([r.longitude, r.latitude])
+          .setLngLat([spot.lng, spot.lat])
           .addTo(map);
         markers.set(r.id, marker);
       }
+      marker.setLngLat([spot.lng, spot.lat]);
       const el = marker.getElement();
       el.dataset.kind = r.kind;
+      el.dataset.resolved = String(r.status === "resolved");
       el.dataset.selected = String(r.id === selectedId);
       const dot = el.querySelector(".my-report-dot");
       if (dot) dot.textContent = r.kind === "help" ? "!" : "";
@@ -71,7 +86,7 @@ export function MyReportPins({ mapRef, reports, selectedId, onSelect }: Props) {
         `Your ${r.kind === "help" ? "help request" : "hazard report"}: ${r.category ?? "Report"}, ${r.label}`,
       );
     });
-  }, [reports, selectedId, mapRef]);
+  }, [reports, approxSpot, selectedId, mapRef]);
 
   useEffect(() => {
     const markers = markersRef.current;

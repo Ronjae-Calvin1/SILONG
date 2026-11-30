@@ -17,32 +17,42 @@ function CardShell({ label, onClose, children }: { label: string; onClose: () =>
   );
 }
 
-type HazardProps = {
-  hazard: NearbyHazard;
+type Where = {
   origin: { lat: number; lng: number } | null;
   hasUserLocation: boolean;
   facilities: Facility[];
   now: number;
+};
+
+// The facts of a public hazard: nearest facility, distance, last report time and number of reports.
+function HazardFacts({ hazard, origin, hasUserLocation, facilities, now }: Where & { hazard: NearbyHazard }) {
+  const near = nearestFacility(facilities, hazard.latitude, hazard.longitude);
+  const km = origin ? distanceKm(origin.lat, origin.lng, hazard.latitude, hazard.longitude) : null;
+  return (
+    <ul className="map-card-facts">
+      {near && <li>Near {near.name}</li>}
+      {km !== null && (
+        <li>
+          {formatDistance(km)} from {hasUserLocation ? "you" : "the middle of the map"}
+        </li>
+      )}
+      <li>{lastReportedText(hazard.last_reported_at, hazard.report_count, now)}</li>
+    </ul>
+  );
+}
+
+type HazardProps = Where & {
+  hazard: NearbyHazard;
   onClose: () => void;
   onSeeToo: (hazard: NearbyHazard) => void;
 };
 
 export function HazardCard({ hazard, origin, hasUserLocation, facilities, now, onClose, onSeeToo }: HazardProps) {
-  const near = nearestFacility(facilities, hazard.latitude, hazard.longitude);
-  const km = origin ? distanceKm(origin.lat, origin.lng, hazard.latitude, hazard.longitude) : null;
   return (
     <CardShell label={`Hazard: ${hazard.category ?? "Hazard"}`} onClose={onClose}>
       <p className="map-card-kicker map-card-kicker-hazard">Verified hazard</p>
       <h2 className="map-card-title">{hazard.category ?? "Hazard"}</h2>
-      <ul className="map-card-facts">
-        {near && <li>Near {near.name}</li>}
-        {km !== null && (
-          <li>
-            {formatDistance(km)} from {hasUserLocation ? "you" : "the middle of the map"}
-          </li>
-        )}
-        <li>{lastReportedText(hazard.last_reported_at, hazard.report_count, now)}</li>
-      </ul>
+      <HazardFacts hazard={hazard} origin={origin} hasUserLocation={hasUserLocation} facilities={facilities} now={now} />
       <p className="map-card-note">Checked by an Admin. This is the approximate spot, not the exact place.</p>
       <button type="button" className="map-card-btn" onClick={() => onSeeToo(hazard)}>
         I see this too
@@ -57,8 +67,17 @@ const STEPS: { status: ReportStatus; label: string }[] = [
   { status: "resolved", label: "Resolved" },
 ];
 
-export function MyReportCard({ report, now, onClose }: { report: MyReportItem; now: number; onClose: () => void }) {
+type MineProps = Where & {
+  report: MyReportItem;
+  hazard: NearbyHazard | null; // the public hazard this report belongs to, when it is in the nearby answer
+  onClose: () => void;
+};
+
+// One card for your own pin: your tracker, and for a verified hazard also what everyone sees about it.
+// No "I see this too": you already reported it.
+export function MyReportCard({ report, hazard, origin, hasUserLocation, facilities, now, onClose }: MineProps) {
   const help = report.kind === "help";
+  const resolved = report.status === "resolved";
   const step = STEPS.findIndex((s) => s.status === report.status);
   return (
     <CardShell label={`Your report ${reportRef(report.id)}`} onClose={onClose}>
@@ -76,7 +95,12 @@ export function MyReportCard({ report, now, onClose }: { report: MyReportItem; n
       <p className="map-card-meta">
         Sent {agoShort(report.created_at, now)} ({manilaTime(report.created_at, now)})
       </p>
-      {help ? (
+      {hazard && !resolved && (
+        <HazardFacts hazard={hazard} origin={origin} hasUserLocation={hasUserLocation} facilities={facilities} now={now} />
+      )}
+      {resolved ? (
+        <p className="map-card-note">This is resolved. It stays on your map for a short time, then only in My Reports.</p>
+      ) : help ? (
         <>
           <p className="map-card-note">Only Admins see this request. Only you see this pin.</p>
           <a className="map-card-btn map-card-btn-danger" href="tel:911">
@@ -84,6 +108,10 @@ export function MyReportCard({ report, now, onClose }: { report: MyReportItem; n
             <span>Call 911</span>
           </a>
         </>
+      ) : hazard ? (
+        <p className="map-card-note map-card-note-ok">
+          Checked by an Admin. This is the approximate spot, not the exact place.
+        </p>
       ) : report.verified ? (
         <p className="map-card-note map-card-note-ok">Seen by people nearby. An Admin checked it.</p>
       ) : (

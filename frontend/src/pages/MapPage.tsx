@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { api } from "../api/client";
-import type { Facility, FacilityStatus, FacilityType, NearbyHazard } from "../types";
+import type { Facility, FacilityStatus, FacilityType, MyReportItem, NearbyHazard } from "../types";
 import { TopBar } from "../components/TopBar";
 import { ActionRail } from "../components/ActionRail";
 import { WeatherStrip } from "../components/WeatherStrip";
@@ -28,7 +28,7 @@ import { FacilityList } from "../components/FacilityList";
 import { MapControls, PhoneLocateButton } from "../components/MapControls";
 import { NearbyHazards } from "../components/NearbyHazards";
 import { useNearbyHazards, type Point } from "../components/useNearbyHazards";
-import { useMyOpenReports } from "../components/useMyReports";
+import { useMyMapReports } from "../components/useMyReports";
 import { MyReportPins } from "../components/MyReportPins";
 import { NearMeCircle } from "../components/NearMeCircle";
 import { HazardsNearMe } from "../components/HazardsNearMe";
@@ -86,6 +86,8 @@ interface Pin {
   el: HTMLDivElement;
 }
 
+const NO_HAZARDS: NearbyHazard[] = [];
+
 export function MapPage() {
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [error, setError] = useState<string | null>(null); // Is the "Submit Incident report" panel open? (starts closed)
@@ -128,9 +130,36 @@ export function MapPage() {
   const [nearOpen, setNearOpen] = useState(false);
   const [card, setCard] = useState<{ kind: "hazard" | "mine"; id: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const { reports: myReports, refresh: refreshMyReports } = useMyOpenReports();
+  const { reports: myReports, refresh: refreshMyReports } = useMyMapReports();
   const { state: nearby, origin: nearOrigin, tryAgain: retryNearby } = useNearbyHazards(mapRef, mapReady, userPos);
-  const nearHazards = nearby.kind === "ready" ? nearby.hazards : [];
+  const nearHazards = nearby.kind === "ready" ? nearby.hazards : NO_HAZARDS;
+
+  // One pin per hazard: a hazard this phone reported is drawn by MyReportPins only, never as a public pin as well.
+  const mineHazardIds = useMemo(() => {
+    const ids = new Set<number>();
+    myReports.forEach((r) => {
+      if (r.hazard_id !== null) ids.add(r.hazard_id);
+    });
+    return ids;
+  }, [myReports]);
+  const otherHazards = useMemo(() => nearHazards.filter((h) => !mineHazardIds.has(h.id)), [nearHazards, mineHazardIds]);
+  const hazardOf = useCallback(
+    (r: MyReportItem) => (r.hazard_id === null ? null : (nearHazards.find((h) => h.id === r.hazard_id) ?? null)),
+    [nearHazards],
+  );
+  const approxSpot = useCallback(
+    (r: MyReportItem) => {
+      const h = hazardOf(r);
+      return h ? { lat: h.latitude, lng: h.longitude } : null;
+    },
+    [hazardOf],
+  );
+
+  // Both lists are asked every minute; ask for the reports again each time the nearby answer changes,
+  // so a hazard that just became yours does not show twice.
+  useEffect(() => {
+    if (nearby.kind === "ready") refreshMyReports();
+  }, [nearby, refreshMyReports]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -447,7 +476,10 @@ export function MapPage() {
 
   // A hazard or own report was tapped (on the map or in the Hazards near me list): open its card.
   function openCard(kind: "hazard" | "mine", id: number) {
-    const item = kind === "hazard" ? nearHazards.find((h) => h.id === id) : myReports.find((r) => r.id === id);
+    const mine = kind === "mine" ? myReports.find((r) => r.id === id) : undefined;
+    const spot = mine ? (approxSpot(mine) ?? { lat: mine.latitude, lng: mine.longitude }) : null;
+    const hazard = kind === "hazard" ? nearHazards.find((h) => h.id === id) : undefined;
+    const item = hazard ? { latitude: hazard.latitude, longitude: hazard.longitude } : spot ? { latitude: spot.lat, longitude: spot.lng } : null;
     closeOtherPanels();
     setCard({ kind, id });
     if (item && mapRef.current) {
@@ -486,8 +518,14 @@ export function MapPage() {
     ? `${nearest ? `Near ${nearest.name} (${formatDistance(nearest.km)}) · ` : ""}${formatCoords(reportPoint.lat, reportPoint.lng)}`
     : null;
 
-  const cardHazard = card?.kind === "hazard" ? nearHazards.find((h) => h.id === card.id) ?? null : null;
-  const cardMine = card?.kind === "mine" ? myReports.find((r) => r.id === card.id) ?? null : null;
+  // A hazard card turns into your own card as soon as the hazard is yours (no "I see this too" on your own hazard).
+  const cardMine =
+    card?.kind === "mine"
+      ? (myReports.find((r) => r.id === card.id) ?? null)
+      : card?.kind === "hazard"
+        ? (myReports.find((r) => r.hazard_id === card.id) ?? null)
+        : null;
+  const cardHazard = card?.kind === "hazard" && !cardMine ? (nearHazards.find((h) => h.id === card.id) ?? null) : null;
   const busy = adding || reportPicking;
 
   // The chatbot is not built yet, so this opens a small "coming soon" panel
@@ -612,7 +650,7 @@ export function MapPage() {
 
       <NearbyHazards
         mapRef={mapRef}
-        hazards={nearHazards}
+        hazards={otherHazards}
         view={nearOpen ? "pin" : "area"}
         selectedId={card?.kind === "hazard" ? card.id : null}
         onSelect={selectHazard}
@@ -621,7 +659,8 @@ export function MapPage() {
       <MyReportPins
         mapRef={mapRef}
         reports={myReports}
-        selectedId={card?.kind === "mine" ? card.id : null}
+        approxSpot={approxSpot}
+        selectedId={cardMine ? cardMine.id : null}
         onSelect={selectMine}
       />
       <ReportPointPicker
@@ -648,7 +687,16 @@ export function MapPage() {
         />
       )}
       {cardMine && !busy && (
-        <MyReportCard key={`mine-${cardMine.id}`} report={cardMine} now={now} onClose={() => setCard(null)} />
+        <MyReportCard
+          key={`mine-${cardMine.id}`}
+          report={cardMine}
+          hazard={hazardOf(cardMine)}
+          origin={nearOrigin}
+          hasUserLocation={userPos !== null}
+          facilities={facilities}
+          now={now}
+          onClose={() => setCard(null)}
+        />
       )}
 
       <AlertsSheet

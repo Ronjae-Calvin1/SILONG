@@ -189,7 +189,7 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props
           />
           <Row
             icon="megaphone"
-            label="History"
+            label="My Reports"
             count={reports.kind === "ready" ? reports.reports.length : undefined}
             active={page === "reports"}
             onClick={() => onPage("reports")}
