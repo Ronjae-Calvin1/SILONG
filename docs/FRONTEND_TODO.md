@@ -302,7 +302,7 @@ One sign-in screen: name, password, show or hide password. No sign-up. No "Back 
 - [x] 401 wrong name or password (same message for both). 423 account locked (5 wrong tries in a row lock it for 15 minutes; an Admin can also lock it, and then only an Admin can unlock it). 429 sign-ins per IP (20 per 10 minutes).
 - [x] `GET /api/me` says who is signed in (`id`, `name`, `role`, `idle_timeout_minutes`). `role` is always `"admin"`: do not branch on it.
 - [x] Every Admin gets every screen. No locked tabs, no "Super admin only" labels, one ADMIN badge. The server checks the token on every admin route (401 without a good sign-in, 403 for a locked or removed account); hiding screens is not security.
-- [ ] Change password: `POST /api/auth/change-password` with `current_password`, `new_password`. A wrong current password is 403 and counted (5 per person and 20 per IP per 10 minutes, then 429). New password: at least 8 characters (`MIN_PASSWORD_LENGTH`) and different from the current one (422). Your other sign-ins end; this one stays.
+- [x] Change password: `POST /api/auth/change-password` with `current_password`, `new_password`. A wrong current password is 403 and counted (5 per person and 20 per IP per 10 minutes, then 429). New password: at least 8 characters (`MIN_PASSWORD_LENGTH`) and different from the current one (422). Your other sign-ins end; this one stays.
 - [x] Sign out button: `POST /api/auth/sign-out`.
 - [x] "You were signed out": after 30 minutes without any request (each request moves the timer), the next admin call is a 401. Drop the token, show "You were signed out" and the sign-in screen.
 
@@ -360,16 +360,16 @@ Chatbot (computer): not built on the server. See 5.3.
 
 Accounts (computer):
 
-- [ ] List `GET /api/admin/users` (`status`: `active`, `locked_by_admin`, `locked_for_wrong_tries`; `locked_until`, `created_by`, `last_sign_in_at`). `role` is always `admin`: show no role column or one ADMIN label.
-- [ ] Create `POST /api/admin/users` (`name`, `password`). Leave `role` out: it is accepted and ignored for one release, then refused.
-- [ ] Lock `POST /api/admin/users/{user_id}/lock`. Unlock `POST /api/admin/users/{user_id}/unlock` (also clears a wrong-tries lock).
-- [ ] Reset password `POST /api/admin/users/{user_id}/reset-password` (`new_password`). The person is signed out everywhere. The Admin must tell them the password: it is never shown again. Not for your own account (409).
-- [ ] Remove `DELETE /api/admin/users/{user_id}`. Audit entries stay. You cannot lock or remove your own account, and the last active Admin cannot be locked or removed (409).
+- [x] List `GET /api/admin/users` (`status`: `active`, `locked_by_admin`, `locked_for_wrong_tries`; `locked_until`, `created_by`, `last_sign_in_at`). `role` is always `admin`: show no role column or one ADMIN label.
+- [x] Create `POST /api/admin/users` (`name`, `password`). Leave `role` out: it is accepted and ignored for one release, then refused.
+- [x] Lock `POST /api/admin/users/{user_id}/lock`. Unlock `POST /api/admin/users/{user_id}/unlock` (also clears a wrong-tries lock).
+- [x] Reset password `POST /api/admin/users/{user_id}/reset-password` (`new_password`). The person is signed out everywhere. The Admin must tell them the password: it is never shown again. Not for your own account (409).
+- [x] Remove `DELETE /api/admin/users/{user_id}`. Audit entries stay. You cannot lock or remove your own account, and the last active Admin cannot be locked or removed (409).
 
 Audit log and blocked phones (computer):
 
 - [ ] `GET /api/admin/audit-log`, newest first. Query: `limit`, `offset`, `before_id`, `action`, `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC; a bad date is 422). Read the total from the `X-Total-Count` response header for paging. Item fields: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target`, `detail`.
-- [ ] `GET /api/admin/blocked-phones` (`id`, `blocked_at`, `false_reports`, `expires_at`; never the phone ID). `POST /api/admin/blocked-phones/{block_id}/unblock`. The phone's false-report count starts again.
+- [x] `GET /api/admin/blocked-phones` (`id`, `blocked_at`, `false_reports`, `expires_at`; never the phone ID). `POST /api/admin/blocked-phones/{block_id}/unblock`. The phone's false-report count starts again.
 
 Me (phone; the same data is useful on a computer):
 
@@ -428,7 +428,7 @@ Done when:
 
 ### Phase 3: admin sign in and the report and place screens (admin console)
 
-- [ ] Sign in, change password, sign out, 401 handling (5.1): M
+- [x] Sign in, change password, sign out, 401 handling (5.1): M
 - [x] Reports list with polling and alert (5.2): L
 - [x] Take (with the take-over question), resolve, mark false, verify (5.2): M
 - [x] Places to approve, reject, edit (5.2): M
@@ -449,9 +449,9 @@ Done when (sign in as "Demo Admin"):
 
 - [ ] Advisories and sources (5.2): M
 - [ ] Emergency numbers with order, contact settings (5.2): M
-- [ ] Accounts (5.2): M
+- [x] Accounts (5.2): M
 - [ ] Audit log with filters and paging (5.2): M
-- [ ] Blocked phones, delete for good (5.2): S
+- [x] Blocked phones, delete for good (5.2): S
 
 Done when (sign in as "Demo Admin", on a computer):
 - [ ] A new advisory appears in the Updates tab of the user site; pinning moves it first; deleting removes it.

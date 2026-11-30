@@ -5,10 +5,11 @@ import logo from "../assets/silong-logo-white.png";
 import LiveMapPage from "./LiveMapPage";
 import PlacesPage from "./PlacesPage";
 import ContentPage from "./ContentPage";
+import AccountsPage from "./AccountsPage";
+import UserMenu from "./UserMenu";
 
 const COMING: { path: string; label: string; text: string }[] = [
   { path: "chatbot", label: "Chatbot", text: "Planned" },
-  { path: "accounts", label: "Accounts", text: "Coming next" },
 ];
 
 export default function DesktopConsole() {
@@ -32,8 +33,9 @@ export default function DesktopConsole() {
               {c.label}
             </NavLink>
           ))}
+          <NavLink to="/accounts">Accounts</NavLink>
         </nav>
-        <span className="topbar-name">{user?.name}</span>
+        <UserMenu name={user?.name ?? ""} />
         <button className="btn btn-signout" onClick={signOut}>
           Sign out
         </button>
@@ -44,6 +46,7 @@ export default function DesktopConsole() {
           <Route path="/live-map" element={<LiveMapPage />} />
           <Route path="/facilities" element={<PlacesPage />} />
           <Route path="/content" element={<ContentPage />} />
+          <Route path="/accounts" element={<AccountsPage />} />
           {/* The tab was called Places before: an old link or bookmark still works. */}
           <Route path="/places" element={<Navigate to="/facilities" replace />} />
           {COMING.map((c) => (

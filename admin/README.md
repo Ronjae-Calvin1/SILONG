@@ -47,13 +47,29 @@ Other commands: `npm run build` (type check and build) and `npm run lint`.
 - Report lists: `since` does not return items that left a status filter, so New, Being handled and Mine re-read
   the full list on every poll. This is intended. All (open reports) and Resolved are merged with `since`.
 - Built so far: sign in, session handling, the top bar, the Live map and Facilities (computer and phone layout),
-  and desktop Content management for advisories, official sources, emergency numbers and contact settings.
-  Accounts, Audit log, Blocked phones and Change password come later. Content is desktop-only, as specified in the handoff.
+  desktop Content management for advisories, official sources, emergency numbers and contact settings, and desktop
+  Accounts (Admins, Blocked phones) with Change password. The Audit log comes later. Content and Accounts are
+  desktop-only, as specified in the handoff.
 
 ## Content
 
 The desktop Content tab manages advisories (including pinning), official sources, emergency-number details and order,
 and contact settings. Advisories marked Official match the official-source list. The phone console does not show Content.
+
+## Accounts
+
+The desktop Accounts tab has two sub-tabs.
+
+- **Admins** (`GET /api/admin/users`): status (Active, Locked by an Admin, Locked: wrong tries with the time), who created the
+  account, last sign-in. **New Admin** (name 2 to 50 characters, password at least 8; the server decides), **Lock** (signs the
+  person out; Unlock undoes it), **Reset password**, **Remove** (type the name; it cannot be undone, the audit entries stay).
+  The server never sends a password back: the Admin types it, or presses **Make one** (made in the browser). After Create and
+  after Reset a dialog shows the password once, with a Copy button; only **Done** closes it. Lock, Reset password and Remove
+  are disabled on your own row, and Lock and Remove on the last active Admin. After a 404 or 409 the list is read again.
+- **Blocked phones** (`GET /api/admin/blocked-phones`): row number, blocked date, false reports, when the block ends. The server
+  sends no phone ID or hash, so there is none to show. **Unblock** asks first; the false-report count starts again.
+- **Change password**: click your name in the top bar. A wrong current password (403) is counted by the server and does not
+  sign you out; a 429 disables the button with a "Wait N min" countdown. On success your other sign-ins end and this one stays.
 
 ## Places
 
