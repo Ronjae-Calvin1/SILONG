@@ -35,9 +35,9 @@ Admin frontend developer: [`docs/ADMIN_FRONTEND_HANDOFF.md`](docs/ADMIN_FRONTEND
 | Map | Shows hospitals, clinics and evacuation centers. All pins show automatically. Tap a pin for the name, address and a tap-to-call number. | Working |
 | Capacity and availability | Tap a pin to see whether a place is open, busy or full and when that was last updated. Evacuation centers also show a capacity bar ("85 / 100 people", "15 spaces left"). Anyone can update it, with no login. Each update says who it came from: "Reported by a user" or "Confirmed by official" (a signed-in Admin). | Working on the server (`source` and `source_label` in `/api/facilities`). Planned: showing the label in the screens |
 | Evacuation center manager | A place a user adds waits for an Admin to approve it, and only its sender sees it until then. "Hide on this phone" only affects that phone. Removing a center for everyone is an admin action; it is kept 30 days (restorable), then deleted with its history. Only an Admin can delete one sooner. | Working on the server (add, approve, reject, remove, restore, 30-day purge, permanent delete). The frontend still has no screen to approve places or to send the phone ID with an added place (see below) |
-| Weather forecast | Current weather and a 5-day forecast for Batangas City from Open-Meteo, cached for 10 minutes. If Open-Meteo cannot be reached, the last good forecast is shown with the time it was received. | Working on the server (`GET /api/weather`). The screen still shows "not connected" |
-| Emergency contacts | Red phone button that opens numbers to call with one tap. An Admin edits the numbers; only 911 is filled in until the Batangas City CDRRMO confirms the others. | Working on the server (`GET /api/emergency-numbers`, Admin edit endpoints). The screen still has its own fixed list (911 and 143) |
-| Early warning alerts | Bottom panel with weather, official warnings and updates. Advisories are posted by hand by an Admin and can be pinned; only sources on the official list count as official. Nothing is fetched automatically. | Working on the server (`GET /api/advisories`, Admin endpoints). The screen still shows "not connected" and sample data |
+| Weather forecast | Current weather and a 5-day forecast for Batangas City from Open-Meteo, cached for 10 minutes. If Open-Meteo cannot be reached, the last good forecast is shown with the time it was received. | Working on the server (`GET /api/weather`). The user site reads it |
+| Emergency contacts | Red phone button that opens numbers to call with one tap. An Admin edits the numbers; 911 and 143 Philippine Red Cross are filled in until the Batangas City CDRRMO confirms the others. | Working on the server (`GET /api/emergency-numbers`, Admin edit endpoints). The user site reads the server list and keeps a fixed 911 and 143 list only as a fallback |
+| Early warning alerts | Bottom panel with weather, official warnings and updates. Advisories are posted by hand by an Admin and can be pinned; only sources on the official list count as official. Nothing is fetched automatically. | Working on the server (`GET /api/advisories`, Admin endpoints). The user site reads it |
 | Incident report | Report an incident with a location from GPS or a point on the map. | Form works, saved on the phone only, not sent to a server |
 | AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder, AI not connected.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). No AI, no key, no cost. The checked guide and its editor are not built |
 | Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working (backend only, no screens yet). The old incident form above still saves on the phone only |
@@ -711,8 +711,8 @@ name on the list, ignoring case and extra spaces, so editing the list changes th
 badge on older advisories too. `source_url` is required and must be an http or https
 link (the Updates tab needs a link to the original on every card).
 
-**Emergency numbers.** Stored in the database. Only 911 ("National Emergency") is
-filled in. The screen still has its own fixed list; see `CHANGELOG.md` (Update 11).
+**Emergency numbers.** Stored in the database. 911 ("National Emergency") and 143 ("Philippine Red Cross") are
+filled in for a new database; an existing database does not get 143 by itself. The user site reads this list (`CHANGELOG.md`, Update 11 and Update 18).
 
 **Chatbot (placeholder, AI not connected).** One question in, one answer out. Nothing
 is stored about who asked or what they asked: no database row, no phone ID, no log
@@ -939,8 +939,8 @@ Based on the project documentation:
 
 - Connect the screens to the part 4 endpoints (the backend is ready): the weather and
   alerts panel (`/api/weather`, `/api/advisories`), the emergency numbers panel
-  (`/api/emergency-numbers`, which has only 911 until the Batangas City CDRRMO
-  confirms the others), and the Admin screens to post advisories and edit
+  (`/api/emergency-numbers`, which has 911 and 143 Philippine Red Cross until the
+  Batangas City CDRRMO confirms the others), and the Admin screens to post advisories and edit
   numbers.
 - Connect the frontend to the places rules (backend is ready; `client.ts` already sends
   the `X-Phone-Id` header with `/api/facilities`, the status update and the add-place

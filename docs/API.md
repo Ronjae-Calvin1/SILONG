@@ -45,10 +45,10 @@ body is a list of `{type, loc, msg}`). Show `detail` to the person when it is a 
 | 401 | Not signed in, or the sign-in ran out. Sign in again |
 | 403 | The sign-in belongs to an account that is locked or was removed; or a wrong current password; or this phone is blocked from reports |
 | 404 | The thing does not exist, or this caller may not see it |
-| 409 | It clashes with the current state (already handled, a duplicate name, locked by someone else) |
+| 409 | It clashes with the current state (a report that is already closed, a name that already exists, your own account or the last active Admin, a place or source that is already in that state) |
 | 422 | A value is not accepted (too short, too long, outside Batangas City, wrong date format). The message says which |
 | 423 | The account is locked (too many wrong passwords, or locked by an Admin) |
-| 429 | Too many requests. Wait the number of seconds in the `Retry-After` header |
+| 429 | Too many requests. The server sends a `Retry-After` header (seconds), but a browser app cannot read it (only `X-Total-Count` is exposed), so use the wait written in `detail` (seconds or minutes) |
 
 ## Example flows
 
@@ -64,7 +64,7 @@ body is a list of `{type, loc, msg}`). Show `detail` to the person when it is a 
 1. Send the header `X-Phone-Id: <your 16 to 64 character ID>`.
 2. `POST /api/reports` with `{"kind": "hazard", "category": "Flooded road", "latitude": 13.7565, "longitude": 121.0583, "note": "Knee deep"}`. Answer `201`: `{"id", "kind", "status": "new", "label", "created_at", "message"}`.
 3. `GET /api/reports/mine` lists this phone's reports and their status. `GET /api/hazards/nearby?latitude=..&longitude=..` shows hazards others can see.
-4. A `403` means this phone was blocked after false reports; a `429` means wait `Retry-After` seconds.
+4. A `403` means this phone was blocked after false reports; a `429` means wait the time written in `detail` (a browser app cannot read the `Retry-After` header).
 
 **3. An Admin takes and resolves a help request**
 
@@ -1481,7 +1481,7 @@ A list of `StatusOut`.
 | `POST` | `/api/admin/advisory-sources` | Admin | Add Source |
 | `PATCH` | `/api/admin/advisory-sources/{source_id}` | Admin | Rename Source |
 | `DELETE` | `/api/admin/advisory-sources/{source_id}` | Admin | Advisories from this source stay, but no longer show as official. |
-| `GET` | `/api/emergency-numbers` | Public | In the order to show them. Only 911 until the Batangas City CDRRMO confirms the others. Each number has a `category` (medical, accident, flood, violence, missing_person) or null for a general number such as 911. |
+| `GET` | `/api/emergency-numbers` | Public | In the order to show them. 911 and 143 Philippine Red Cross until the Batangas City CDRRMO confirms the others (a database made before 143 was added does not get it by itself). Each number has a `category` (medical, accident, flood, violence, missing_person) or null for a general number such as 911. |
 | `POST` | `/api/admin/emergency-numbers` | Admin | Add Number |
 | `PUT` | `/api/admin/emergency-numbers/order` | Admin | Send every id once, in the order to show them. |
 | `PATCH` | `/api/admin/emergency-numbers/{number_id}` | Admin | Update Number |
@@ -1752,7 +1752,7 @@ No body.
 
 **Who:** Public
 
-In the order to show them. Only 911 until the Batangas City CDRRMO confirms the others. Each number has a `category` (medical, accident, flood, violence, missing_person) or null for a general number such as 911.
+In the order to show them. 911 and 143 Philippine Red Cross until the Batangas City CDRRMO confirms the others (a database made before 143 was added does not get it by itself). Each number has a `category` (medical, accident, flood, violence, missing_person) or null for a general number such as 911.
 
 **Request fields**
 

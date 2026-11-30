@@ -2,6 +2,12 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 27 — Text fixes: emergency numbers and API doc intro (docs and wording only)
+No behaviour, route, schema, test or config change.
+- **Emergency numbers:** wording said "only 911"; the code ships 911 and 143 Philippine Red Cross (new databases only). Fixed in the `GET /api/emergency-numbers` docstring, `README.md`, `docs/ADMIN_FRONTEND_HANDOFF.md`, `docs/REDESIGN.md`. README status text for emergency numbers, weather and alerts now says the user site reads the server.
+- **API doc intro** (text in `backend/scripts/generate_api_doc.py`): the 409 row lists only real cases (no "already handled" or "locked by someone else"); the 429 row and the hazard-report flow say a browser cannot read `Retry-After` and must use the wait written in `detail`. `docs/API.md` regenerated.
+- **Backend owner: please review** the docstring change in `content_routes.py` and the generator text.
+
 ## Update 26 — User site, Part 2b: "Hazards near me" is a button
 Only `/frontend` and docs changed. No backend code change.
 - The row and list under the filter chips are gone. Chips are facilities only.

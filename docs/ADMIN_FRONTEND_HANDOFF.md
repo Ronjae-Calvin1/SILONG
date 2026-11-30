@@ -187,7 +187,7 @@ Emergency numbers, advisories, official sources. **SUPPORTED** (add/reorder/sour
 
 **Emergency numbers**
 
-- List: `GET /api/emergency-numbers` (public) -> `id`, `number`, `name`, `description`, `position`, `category` (`medical`, `accident`, `flood`, `violence`, `missing_person`, or null). Already in display order. Only 911 exists at first.
+- List: `GET /api/emergency-numbers` (public) -> `id`, `number`, `name`, `description`, `position`, `category` (`medical`, `accident`, `flood`, `violence`, `missing_person`, or null). Already in display order. 911 and 143 Philippine Red Cross exist at first (a new database; an existing one does not get 143 by itself).
 - Edit: `PATCH /api/admin/emergency-numbers/{id}` (only the fields to change; `number` max 30, digits, spaces and `+ - ( ) * #`, at least 3 digits; `name` max 80; `description` max 140; `category`; `null` clears description or category). Remove: `DELETE /api/admin/emergency-numbers/{id}` (204). Add (**NOT DESIGNED**): `POST /api/admin/emergency-numbers` `number`, `name`, optional `description`, `category` (201). Reorder (**NOT DESIGNED**): `PUT /api/admin/emergency-numbers/order` body `{"ids": [...]}` every id exactly once, answer is the new list; 422 "The order must list every emergency number exactly once."
 - Errors: 404 "That emergency number was not found."; 422.
 - "Not set yet" rows (Batangas City CDRRMO, City hospital) in the mockup **cannot exist**: a number is required (at least 3 digits). To "reserve" a row, leave it out until the number is confirmed.

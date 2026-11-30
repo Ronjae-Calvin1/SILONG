@@ -115,8 +115,8 @@ How the server does this (choices the design left open):
 - Advisories are posted by hand by an Admin and can be pinned. Only listed
   sources count as "official". Automatic fetching of warnings is added only
   where a reliable source exists.
-- Emergency numbers are edited in the app by an Admin. Only 911 is filled
-  in until the Batangas City CDRRMO confirms the others.
+- Emergency numbers are edited in the app by an Admin. 911 and 143 Philippine Red Cross are
+  filled in until the Batangas City CDRRMO confirms the others.
 
 How the server does this (choices the design left open):
 - Weather is for one point in Batangas City, cached 10 minutes. A failed call serves the last
@@ -127,7 +127,7 @@ How the server does this (choices the design left open):
   original (http or https). It is official when the organization is on the list in the
   `advisory_sources` table (PAGASA, NDRRMC, Batangas City CDRRMO at first), compared without case
   or extra spaces. An Admin edits the list. Pinned advisories come first, then newest first.
-- Emergency numbers are one list in the database, shown in an Admin's order. Only 911 at first.
+- Emergency numbers are one list in the database, shown in an Admin's order. 911 and 143 Philippine Red Cross at first.
 - Every change is audited with the person's name.
 
 ### Chatbot (boards 9-13, 28, 42) (placeholder, AI not connected)

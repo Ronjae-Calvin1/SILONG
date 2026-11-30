@@ -127,7 +127,7 @@ def list_numbers(
     db: Session = Depends(get_db),
 ):
     """
-    In the order to show them. Only 911 until the Batangas City CDRRMO confirms the others. Each number has a
+    In the order to show them. 911 and 143 Philippine Red Cross until the Batangas City CDRRMO confirms the others (a database made before 143 was added does not get it by itself). Each number has a
     `category` (medical, accident, flood, violence, missing_person) or null for a general number such as 911.
     """
     return [number_out(n) for n in content_service.list_numbers(db, category)]
