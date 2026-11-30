@@ -2,6 +2,13 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 28 — README status text corrected (docs only)
+No code, test, route, schema or config change. Only `README.md` and this file.
+- Features table, "What the site does": incident report and help requests and hazard reports (the user site sends reports; My Reports, own pins, nearby Verified hazards and "Hazards near me"), capacity (the label is shown), evacuation center manager (the phone ID is sent; Facilities has approve, reject, remove, restore, delete), the admin rows (the admin console has sign-in, session, Live map and Facilities; Content, Accounts, Audit log, Blocked phones and Change password are not built), FAQs, support and My Reports.
+- Intro line about the sign-in screens, the "Not built yet" lines under Admin accounts and Help requests, and the part 4 intro (the user site reads the server).
+- Project structure: `RemovedCenters.tsx` removed from the tree (deleted in Update 18), `App.tsx` and `FacilityPanel.tsx` comments fixed, `admin/` added, the "not in this repository" note removed.
+- "Next steps" rewritten: finished items removed, the real open items kept.
+
 ## Update 27 — Text fixes: emergency numbers and API doc intro (docs and wording only)
 No behaviour, route, schema, test or config change.
 - **Emergency numbers:** wording said "only 911"; the code ships 911 and 143 Philippine Red Cross (new databases only). Fixed in the `GET /api/emergency-numbers` docstring, `README.md`, `docs/ADMIN_FRONTEND_HANDOFF.md`, `docs/REDESIGN.md`. README status text for emergency numbers, weather and alerts now says the user site reads the server.
