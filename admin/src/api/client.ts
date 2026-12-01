@@ -3,6 +3,7 @@
 
 import type {
   Account,
+  AuditEntry,
   AdminReport,
   AdminUser,
   Advisory,
@@ -22,6 +23,7 @@ import type {
   StatusHistoryRow,
   StatusOverride,
   Summary,
+  MyActivity,
 } from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api";
@@ -88,9 +90,10 @@ interface RequestOptions {
   auth?: boolean; // add the Authorization header (default true)
   // A 401 or 403 on this call means "wrong password" or similar, not "you were signed out".
   keepSession?: boolean;
+  onResponse?: (response: Response) => void;
 }
 
-async function request<T>(path: string, { method = "GET", body, auth = true, keepSession = false }: RequestOptions = {}): Promise<T> {
+async function request<T>(path: string, { method = "GET", body, auth = true, keepSession = false, onResponse }: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = auth ? getToken() : null;
@@ -104,6 +107,7 @@ async function request<T>(path: string, { method = "GET", body, auth = true, kee
   }
 
   if (!res.ok) {
+    onResponse?.(res);
     const json = await res.json().catch(() => null);
     const fallback = FALLBACK_DETAIL[res.status] ?? `Something went wrong (error ${res.status}).`;
     const detail = messageFromBody(json, fallback);
@@ -113,6 +117,7 @@ async function request<T>(path: string, { method = "GET", body, auth = true, kee
     }
     throw new ApiError(res.status, detail);
   }
+  onResponse?.(res);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -156,6 +161,17 @@ export const api = {
   // Blocked phones (handoff 2.8)
   getBlockedPhones: () => request<BlockedPhone[]>("/admin/blocked-phones"),
   unblockPhone: (id: number) => request<{ message: string }>(`/admin/blocked-phones/${id}/unblock`, { method: "POST" }),
+  getAuditLog: (filters: { action?: string; actor?: string; person?: string; from?: string; to?: string; limit: number; offset: number }, onResponse?: (response: Response) => void) => {
+    const query = new URLSearchParams();
+    for (const key of ["action", "actor", "person", "from", "to"] as const) {
+      const value = filters[key]?.trim();
+      if (value) query.set(key, value);
+    }
+    query.set("limit", String(filters.limit));
+    query.set("offset", String(filters.offset));
+    return request<AuditEntry[]>(`/admin/audit-log?${query}`, { onResponse });
+  },
+  getMyActivity: (limit = 20) => request<MyActivity>(`/admin/me/activity?limit=${limit}`),
 
   getReports: (q: ReportQuery = {}) => request<ReportsAnswer>(`/admin/reports${queryString(q)}`),
   getSummary: () => request<Summary>("/admin/summary"),

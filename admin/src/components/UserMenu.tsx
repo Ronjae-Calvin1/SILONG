@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
+import { ActivityPanel } from "./ActivityPanel";
 
 // The Admin's name with a small arrow in the top bar. A long name is cut short; the arrow always stays visible.
 export default function UserMenu({ name }: { name: string }) {
@@ -32,6 +33,7 @@ export default function UserMenu({ name }: { name: string }) {
       {open && (
         <div className="user-menu-list" role="menu">
           <button role="menuitem" onClick={() => { setOpen(false); setDialog(true); }}>Change password</button>
+          <div className="user-menu-activity"><ActivityPanel signinNote /></div>
         </div>
       )}
       {dialog && <ChangePasswordDialog onClose={() => setDialog(false)} />}

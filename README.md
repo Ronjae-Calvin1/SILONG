@@ -9,8 +9,9 @@ gives short, clear answers.
 - No accounts for the public. Anyone can use the map, report, and ask the
   chatbot right away, with no sign-up and no login.
 - Admin accounts: **Admins** sign in (one role; every Admin can do everything). There is no
-  public sign-up. The accounts, sign in, roles and audit log work on the server
-  (the admin console has the sign-in, Live map and Facilities screens; its screens for accounts and the audit log are not built yet).
+  public sign-up. The admin console has sign-in, Live map, Facilities, Content, Accounts (Admins,
+  Blocked phones and Audit log), Change password and personal recent actions. Only the Chatbot tab
+  remains a placeholder.
 - Mobile first, but online only. There is no offline mode and the site is not
   meant to be installed on the home screen.
 - Official advisories (PAGASA, NDRRMC, the city) always come first.
@@ -42,9 +43,9 @@ Admin frontend developer: [`docs/ADMIN_FRONTEND_HANDOFF.md`](docs/ADMIN_FRONTEND
 | AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder, AI not connected.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). No AI, no key, no cost. The checked guide and its editor are not built |
 | Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working. The user site sends reports, shows My Reports and your own report pins, shows nearby Verified hazards on the map and has a "Hazards near me" button. The admin console Live map lists reports and has the actions |
 | Admin side | Reports list, map, places and a resolve step. Phone and computer layouts. | The endpoints work on the server: reports (list, take, resolve, mark false, verify), places (approve, reject, remove, restore) and status corrections (override, capacity). The admin console has the screens for these: the Live map (reports) and Facilities (places and status corrections), on computer and phone (the phone has fewer place actions) |
-| Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | Working on the server. The admin console has the sign-in screen, "You were signed out" and the idle sign-out. No screens yet for accounts or change password |
-| Audit log | Every admin action is recorded with the person's name. An Admin reads it. | Working on the server. No screen yet |
-| Admin side (content and accounts) | Everything above, plus advisories, emergency numbers, the chatbot guide, accounts, the audit log and permanent delete. Computer only. | Accounts, audit log, permanent delete, advisories and emergency numbers work on the server. The admin console has no screens yet for advisories, emergency numbers, accounts, the audit log, blocked phones or change password (its Content and Accounts tabs are placeholders). Permanent delete of a place is in Facilities. The chatbot guide is not built |
+| Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | The admin console has sign in, session handling, idle sign-out, the Accounts screens for Admins and Blocked phones, and Change password on desktop and phone |
+| Audit log | Every admin action is recorded with the person's name. Admins can review and filter the log. | The desktop Accounts tab has a newest-first Audit log with action, actor, person and date filters, paging and a total count. The name menu and phone Me show the signed-in Admin's recent actions |
+| Admin side (content and accounts) | Reports, map, Facilities, advisories, emergency numbers, accounts and audit log. Computer and phone layouts where specified. | The admin console has Live map, Facilities, desktop Content and Accounts (Admins, Blocked phones, Audit log), Change password and personal recent actions. Accounts, Audit log and Blocked phones are computer-only; phone Me has Change password and recent actions. Only the Chatbot tab remains a placeholder. Permanent delete of a place is in Facilities |
 | FAQs, support and "My reports and places" | Menu pages. | Working. The menu has About SILONG, My Suggested Places, My Reports and FAQs and help, with Contact support (email and number read from the server). The FAQs are a fixed list in the code |
 
 Status is based on the code in this repository. Anything marked "Not built
@@ -514,7 +515,7 @@ Admin set by hand stays until unlocked. An Admin cannot reset their own password
 that way (use change-password). Both actions are audited; passwords are never logged or
 sent back.
 
-**Not built yet:** the admin console has the sign-in screen, but not the screens for accounts, the audit log or change password.
+The admin console has sign-in, account management, the audit log and Change password. The Chatbot tab is the only placeholder.
 
 ## Help requests and hazard reports
 
@@ -937,11 +938,9 @@ SILONG/
 
 Based on the project documentation (`docs/FRONTEND_TODO.md`, section 8) and `CHANGELOG.md`:
 
-- Admin console: the Content (advisories and emergency numbers), Accounts, Audit log,
-  Blocked phones and Change password screens. The backend is ready; the Content and
-  Accounts tabs are placeholders (`admin/README.md`).
-- Chatbot: the placeholder works. Still to build: the checked guide, its editor and
-  the wrong-answer report, then an AI provider (see "Plugging in an AI later").
+- Admin console: only the Chatbot tab is still a placeholder; its guide and editor have no backend support.
+- Chatbot: the fixed placeholder answer works. A checked guide, editor and wrong-answer report need backend support,
+  followed by an AI provider (see "Plugging in an AI later").
 - User site, Part 3: the phone layout, following the phone mockup.
 - Verified hazards: today `NEAR_ME_KM=30` in `backend/.env` is needed to see every
   Verified hazard in the city; the default is 1 km (`CHANGELOG.md`, Update 26). A public

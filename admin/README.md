@@ -48,8 +48,8 @@ Other commands: `npm run build` (type check and build) and `npm run lint`.
   the full list on every poll. This is intended. All (open reports) and Resolved are merged with `since`.
 - Built so far: sign in, session handling, the top bar, the Live map and Facilities (computer and phone layout),
   desktop Content management for advisories, official sources, emergency numbers and contact settings, and desktop
-  Accounts (Admins, Blocked phones) with Change password. The Audit log comes later. Content and Accounts are
-  desktop-only, as specified in the handoff.
+  Accounts (Admins, Blocked phones, Audit log) with Change password. Personal recent actions are in the name menu
+  and phone Me screen. Content, Accounts and Audit log are computer-only, as specified in the handoff.
 
 ## Content
 
@@ -58,7 +58,7 @@ and contact settings. Advisories marked Official match the official-source list.
 
 ## Accounts
 
-The desktop Accounts tab has two sub-tabs.
+The desktop Accounts tab has three sub-tabs.
 
 - **Admins** (`GET /api/admin/users`): status (Active, Locked by an Admin, Locked: wrong tries with the time), who created the
   account, last sign-in. **New Admin** (name 2 to 50 characters, password at least 8; the server decides), **Lock** (signs the
@@ -68,8 +68,15 @@ The desktop Accounts tab has two sub-tabs.
   are disabled on your own row, and Lock and Remove on the last active Admin. After a 404 or 409 the list is read again.
 - **Blocked phones** (`GET /api/admin/blocked-phones`): row number, blocked date, false reports, when the block ends. The server
   sends no phone ID or hash, so there is none to show. **Unblock** asks first; the false-report count starts again.
+- **Audit log** (`GET /api/admin/audit-log`): newest first, with action, actor, person and date filters. Paging uses the
+  `X-Total-Count` response header. Details have a short summary and an expandable JSON view with password, token and phone
+  hash-like values hidden. The phone does not show the Accounts tabs.
 - **Change password**: click your name in the top bar. A wrong current password (403) is counted by the server and does not
   sign you out; a 429 disables the button with a "Wait N min" countdown. On success your other sign-ins end and this one stays.
+
+The name menu also shows **Handled today** and **My recent actions (sign-ins are not listed)** from
+`GET /api/admin/me/activity`. The phone Me screen has Change password, Handled today and My recent actions; Sign out
+appears above the activity list. Accounts, Audit log and Blocked phones stay computer-only.
 
 ## Places
 

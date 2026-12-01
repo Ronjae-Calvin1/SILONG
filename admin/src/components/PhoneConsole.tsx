@@ -11,6 +11,8 @@ import ReportDetails from "./ReportDetails";
 import { distanceText, placeText, reportTitle } from "./format";
 import PhonePlaces from "./PhonePlaces";
 import { useReports, type Filter } from "./useReports";
+import ChangePasswordDialog from "./ChangePasswordDialog";
+import { ActivityPanel } from "./ActivityPanel";
 
 type Tab = "reports" | "map" | "places" | "me";
 const FILTERS: { id: Filter; label: string }[] = [
@@ -31,6 +33,7 @@ export default function PhoneConsole() {
   const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
   const [shownAlertId, setShownAlertId] = useState<number | null>(null); // the alert already opened or closed
   const [contact, setContact] = useState<ContactSettings | null>(null);
+  const [passwordDialog, setPasswordDialog] = useState(false);
 
   // The map tab always shows open reports.
   const listFilter: Filter = tab === "map" ? "all" : filter;
@@ -197,10 +200,10 @@ export default function PhoneConsole() {
                 <span>Number not set yet</span>
               )}
             </div>
-            <button className="btn btn-danger me-signout" onClick={signOut}>
-              Sign out
-            </button>
             <p className="live-sub">Accounts, emergency numbers, advisories and the chatbot guide are managed by an Admin on a computer.</p>
+            <button className="btn btn-outline" onClick={() => setPasswordDialog(true)}>Change password</button>
+            <button className="btn btn-danger me-signout" onClick={signOut}>Sign out</button>
+            <ActivityPanel />
           </section>
         )}
       </main>
@@ -219,6 +222,7 @@ export default function PhoneConsole() {
           Me
         </button>
       </nav>
+      {passwordDialog && <ChangePasswordDialog onClose={() => setPasswordDialog(false)} />}
     </div>
   );
 }

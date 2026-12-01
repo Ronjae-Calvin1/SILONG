@@ -28,6 +28,32 @@ export interface BlockedPhone {
   expires_at: string | null;
 }
 
+export interface AuditEntry {
+  id: number;
+  created_at: string;
+  actor_id: number | null;
+  actor_name: string;
+  actor_role: string | null;
+  action: string;
+  target: string | null;
+  detail: unknown;
+}
+
+export interface ActivityItem {
+  id: number;
+  created_at: string;
+  action: string;
+  target: string | null;
+  detail: unknown;
+}
+
+export interface MyActivity {
+  server_time: string;
+  handled_today: number;
+  today_starts_at: string;
+  items: ActivityItem[];
+}
+
 export interface SignInAnswer {
   token: string;
   token_type: string;
