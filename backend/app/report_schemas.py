@@ -81,12 +81,21 @@ class ReportSentOut(BaseModel):
     message: str
 
 
+class ReportCancelledOut(BaseModel):
+    """The answer to cancelling a report: which one, and that it is cancelled. Nothing else."""
+    id: int
+    kind: Literal["help", "hazard"]
+    status: Literal["cancelled"]
+    label: str  # Cancelled
+    message: str
+
+
 class MyReportOut(BaseModel):
     """A phone's own report. No contact, no handler, no reason: only a status."""
     id: int
     kind: Literal["help", "hazard"]
-    status: Literal["new", "being_handled", "resolved"]
-    label: str  # New | Being handled | Resolved
+    status: Literal["new", "being_handled", "resolved", "cancelled"]
+    label: str  # New | Being handled | Resolved | Cancelled (the sender took it back)
     category: Optional[str] = None  # empty only on reports sent before this field existed
     latitude: float
     longitude: float
@@ -138,7 +147,7 @@ class AdminReportOut(BaseModel):
     """One line of the Admin list: a help request, or a hazard (all reports about the same place)."""
     id: int  # use this id in the action endpoints
     kind: Literal["help", "hazard"]
-    status: Literal["new", "being_handled", "resolved", "false"]
+    status: Literal["new", "being_handled", "resolved", "false", "cancelled"]  # cancelled = the sender took it back; it is closed and is not a false report
     is_new_help: bool  # a help request nobody has taken yet (the red alert)
     category: Optional[str] = None  # what it is; for a hazard, from its first report
     categories: List[str] = []  # every different category sent for this hazard (one entry for a help request)

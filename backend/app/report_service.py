@@ -23,6 +23,13 @@ once per hazard: a second report from the same phone for the same hazard
 returns the first one. Admin actions on a hazard apply to the whole group.
 A closed (resolved or false) hazard is never joined; a new report starts a new one.
 
+A sender can cancel their own report while it is still New (see cancel). A cancelled report is closed
+and is not a false report. In a hazard group it simply leaves the group: it no longer counts for the
+phones, the report count or the Admin actions. The group keeps its identity: the public id, the
+approximate spot and the category stay those of the FIRST report of the group (the row whose id is the
+group_id), even when that row was cancelled, so the hazard the public sees never changes because one
+sender took their report back.
+
 Functions here add rows and audit entries to the session; the ones that
 change data commit once at the end (the change and its audit entry together).
 """
@@ -43,22 +50,23 @@ from .evac_service import distance_m, hash_ip
 from .models import BlockedPhone, ForgivenPhone, Report, User
 
 HELP, HAZARD = "help", "hazard"
-NEW, BEING_HANDLED, RESOLVED, FALSE = "new", "being_handled", "resolved", "false"
+NEW, BEING_HANDLED, RESOLVED, FALSE, CANCELLED = "new", "being_handled", "resolved", "false", "cancelled"
 OPEN = (NEW, BEING_HANDLED)
+CLOSED = (RESOLVED, FALSE, CANCELLED)
 
-# The `status` filter of the Admin list. "resolved" is every closed report (resolved and marked false), the same
-# grouping the sender sees (PUBLIC_STATUS) and what include_closed already lists; "all" is open and closed together.
+# The `status` filter of the Admin list. "resolved" is every closed report (resolved, marked false and cancelled by
+# the sender) and is what include_closed already lists; "all" is open and closed together.
 STATUS_FILTER = {
     "new": (NEW,),
     "handling": (BEING_HANDLED,),
-    "resolved": (RESOLVED, FALSE),
-    "all": (NEW, BEING_HANDLED, RESOLVED, FALSE),
+    "resolved": CLOSED,
+    "all": OPEN + CLOSED,
 }
 
 # What the SENDER sees. A report marked false shows as Resolved: the sender
-# gets the three words from the design, and never the reason.
-PUBLIC_STATUS = {NEW: "new", BEING_HANDLED: "being_handled", RESOLVED: "resolved", FALSE: "resolved"}
-PUBLIC_LABEL = {"new": "New", "being_handled": "Being handled", "resolved": "Resolved"}
+# gets the three words from the design, and never the reason. A report the sender cancelled shows as Cancelled.
+PUBLIC_STATUS = {NEW: "new", BEING_HANDLED: "being_handled", RESOLVED: "resolved", FALSE: "resolved", CANCELLED: "cancelled"}
+PUBLIC_LABEL = {"new": "New", "being_handled": "Being handled", "resolved": "Resolved", "cancelled": "Cancelled"}
 
 PHONE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 METERS_PER_DEGREE = 111_320
@@ -205,7 +213,29 @@ def _open_hazard_groups(db: Session) -> Dict[int, List[Report]]:
 
 
 def _hazard_group_of(db: Session, row: Report) -> List[Report]:
+    """Every row of the hazard group, cancelled ones included."""
     return db.query(Report).filter(Report.kind == HAZARD, Report.group_id == row.group_id).order_by(Report.id).all()
+
+
+def _group_key(row: Report) -> int:
+    return row.group_id if row.group_id is not None else row.id
+
+
+def _anchors(db: Session, groups: Dict[int, List[Report]]) -> Dict[int, Report]:
+    """
+    The row that gives each hazard its public identity: the first report of the group (id == group_id), even
+    when its sender cancelled it. Only if that row is gone (purged) the first open row stands in, as before.
+    """
+    found = {}
+    if groups:
+        found = {r.id: r for r in db.query(Report).filter(Report.kind == HAZARD, Report.id.in_(list(groups))).all()}
+    return {key: found.get(key, rows[0]) for key, rows in groups.items()}
+
+
+def _live(rows: List[Report]) -> List[Report]:
+    """The rows of a hazard group that still count (not cancelled). A group with none left is returned whole."""
+    live = [r for r in rows if r.status != CANCELLED]
+    return live or rows
 
 
 # ------------------------------------------------------------ sending
@@ -234,8 +264,10 @@ def create_report(
     # Hazard: join the nearest open hazard within the merge distance, or start one.
     nearest: Optional[List[Report]] = None
     nearest_m = float(config.HAZARD_MERGE_METERS)
-    for rows in _open_hazard_groups(db).values():
-        d = distance_m(lat, lng, rows[0].latitude, rows[0].longitude)
+    open_groups = _open_hazard_groups(db)
+    anchors = _anchors(db, open_groups)
+    for key, rows in open_groups.items():
+        d = distance_m(lat, lng, anchors[key].latitude, anchors[key].longitude)
         if d <= nearest_m:
             nearest, nearest_m = rows, d
 
@@ -264,29 +296,31 @@ def create_report(
 
 # ------------------------------------------------------------ what the public sees
 
+def _my_report(r: Report, groups: Dict[int, List[Report]], anchors: Dict[int, Report]) -> dict:
+    status = PUBLIC_STATUS[r.status]
+    key = _group_key(r)
+    hazard_id = anchors[key].id if r.kind == HAZARD and r.status in OPEN and key in groups else None
+    return dict(
+        id=r.id, kind=r.kind, status=status, label=PUBLIC_LABEL[status], category=r.category,
+        latitude=r.latitude, longitude=r.longitude, note=r.note,
+        created_at=r.created_at, updated_at=r.updated_at,
+        verified=r.kind == HAZARD and r.verified_at is not None,
+        hazard_id=hazard_id,
+    )
+
+
 def reports_of_phone(db: Session, phone_hash: str, limit: int = 100) -> List[dict]:
     """The phone's own reports, newest first: its own location, a status, nothing about who handled it."""
     rows = db.query(Report).filter(Report.phone_hash == phone_hash).order_by(Report.id.desc()).limit(limit).all()
     groups = _open_hazard_groups(db)  # same grouping as nearby_hazards, so the ids are always equal
-    out = []
-    for r in rows:
-        status = PUBLIC_STATUS[r.status]
-        key = r.group_id if r.group_id is not None else r.id
-        hazard_id = groups[key][0].id if r.kind == HAZARD and r.status in OPEN and key in groups else None
-        out.append(dict(
-            id=r.id, kind=r.kind, status=status, label=PUBLIC_LABEL[status], category=r.category,
-            latitude=r.latitude, longitude=r.longitude, note=r.note,
-            created_at=r.created_at, updated_at=r.updated_at,
-            verified=r.kind == HAZARD and r.verified_at is not None,
-            hazard_id=hazard_id,
-        ))
-    return out
+    anchors = _anchors(db, groups)
+    return [_my_report(r, groups, anchors) for r in rows]
 
 
-def _public_hazard(rows: List[Report], state: str, a_lat: float, a_lng: float) -> dict:
-    """One open hazard as the public sees it: the approximate spot, a status, nothing else."""
+def _public_hazard(rows: List[Report], anchor: Report, state: str, a_lat: float, a_lng: float) -> dict:
+    """One open hazard as the public sees it: the approximate spot, a status, nothing else. `rows` are the open reports; `anchor` gives the id and category."""
     return dict(
-        id=rows[0].id, latitude=a_lat, longitude=a_lng, category=rows[0].category,
+        id=anchor.id, latitude=a_lat, longitude=a_lng, category=anchor.category,
         status=state, label="Verified" if state == "verified" else "Unconfirmed",
         report_count=len(rows), last_reported_at=max(r.created_at for r in rows),
     )
@@ -301,14 +335,17 @@ def nearby_hazards(db: Session, lat: float, lng: float) -> List[dict]:
     """
     radius_m = config.NEAR_ME_KM * 1000
     out = []
-    for rows in _open_hazard_groups(db).values():
+    groups = _open_hazard_groups(db)
+    anchors = _anchors(db, groups)
+    for key, rows in groups.items():
         state = hazard_state(rows)
         if state == "pending":
             continue
-        a_lat, a_lng = approximate(rows[0].latitude, rows[0].longitude)
+        anchor = anchors[key]
+        a_lat, a_lng = approximate(anchor.latitude, anchor.longitude)
         if distance_m(lat, lng, a_lat, a_lng) > radius_m:
             continue
-        out.append(_public_hazard(rows, state, a_lat, a_lng))
+        out.append(_public_hazard(rows, anchor, state, a_lat, a_lng))
     out.sort(key=lambda h: h["id"])
     return out
 
@@ -320,19 +357,27 @@ def verified_hazards(db: Session) -> List[dict]:
     Unconfirmed, Pending, Resolved and False hazards are not included.
     """
     out = []
-    for rows in _open_hazard_groups(db).values():
+    groups = _open_hazard_groups(db)
+    anchors = _anchors(db, groups)
+    for key, rows in groups.items():
         if hazard_state(rows) != "verified":
             continue
-        a_lat, a_lng = approximate(rows[0].latitude, rows[0].longitude)
-        out.append(_public_hazard(rows, "verified", a_lat, a_lng))
+        anchor = anchors[key]
+        a_lat, a_lng = approximate(anchor.latitude, anchor.longitude)
+        out.append(_public_hazard(rows, anchor, "verified", a_lat, a_lng))
     out.sort(key=lambda h: h["id"])
     return out
 
 
 # ------------------------------------------------------------ what Admins see
 
-def _item(rows: List[Report], viewer: Optional[str] = None) -> dict:
-    """One line of the Admin list: a help request, or a whole hazard group. `viewer` is the signed-in Admin's name (for is_mine)."""
+def _item(rows: List[Report], viewer: Optional[str] = None, anchor: Optional[Report] = None) -> dict:
+    """
+    One line of the Admin list: a help request, or a whole hazard group. `viewer` is the signed-in Admin's name (for is_mine).
+    `rows` are the reports that still count (a cancelled report in a hazard group is left out; a group that is
+    cancelled all through has only cancelled rows). `anchor` is the first report of the hazard group: its id is
+    the item's id, so the id stays the same when that report was cancelled and matches the public hazard id.
+    """
     first = rows[0]
     is_hazard = first.kind == HAZARD
     state = hazard_state(rows) if is_hazard else None
@@ -347,7 +392,7 @@ def _item(rows: List[Report], viewer: Optional[str] = None) -> dict:
         if r.note and r.note not in notes:
             notes.append(r.note)
     return dict(
-        id=first.id, kind=first.kind, status=first.status,
+        id=anchor.id if anchor is not None else first.id, kind=first.kind, status=first.status,
         is_new_help=first.kind == HELP and first.status == NEW,
         category=first.category, categories=categories,
         people=first.people if first.kind == HELP else None,
@@ -379,7 +424,7 @@ def admin_list(
     lat, lng  each item gets `distance_m` from that point (the list order stays most-urgent-first).
     since     only items that changed at or after that time (naive UTC). Closed items that changed are included
               too, so a polling screen can drop a report another Admin just closed. Use the last `server_time`.
-    status    new, handling, resolved (closed: resolved and marked false) or all (open and closed). Not given: open
+    status    new, handling, resolved (closed: resolved, marked false and cancelled by the sender) or all (open and closed). Not given: open
               reports only, or everything with include_closed, as before. When given it decides which statuses are
               listed and include_closed has no further say. It combines with mine, kind, since and distance.
     """
@@ -405,7 +450,15 @@ def admin_list(
         rows = q.order_by(Report.id).all()
 
     items = [_item([r], viewer) for r in rows if r.kind == HELP]
-    items += [_item(g, viewer) for g in _group_rows([r for r in rows if r.kind == HAZARD]).values()]
+    groups = _group_rows([r for r in rows if r.kind == HAZARD])
+    cancelled_only = [k for k, g in groups.items() if all(r.status == CANCELLED for r in g)]
+    if cancelled_only:  # a cancelled report whose hazard goes on is not a line of its own: the hazard is
+        alive = db.query(Report.group_id).filter(
+            Report.kind == HAZARD, Report.group_id.in_(cancelled_only), Report.status != CANCELLED).distinct().all()
+        for (k,) in alive:
+            groups.pop(k, None)
+    anchors = _anchors(db, groups)
+    items += [_item(_live(g), viewer, anchors[k]) for k, g in groups.items()]
     if wanted is not None:  # also narrows the `since` list (a group is always in one state)
         items = [i for i in items if i["status"] in wanted]
     if mine:
@@ -459,21 +512,39 @@ def admin_counts(db: Session, viewer: str) -> dict:
 # ------------------------------------------------------------ Admin actions
 
 def _load(db: Session, report_id: int) -> List[Report]:
-    """The report, or for a hazard the whole group it belongs to."""
+    """
+    The report, or for a hazard the whole group it belongs to, without the reports the senders cancelled.
+    The id of a hazard group is the id of its first report (see _anchors): if the sender cancelled that one but the
+    hazard goes on, that id still stands for the group. A cancelled report that is not the group's id, and a group
+    that is cancelled all through, are returned as they are, so the caller answers 409.
+    """
     row = db.get(Report, report_id)
     if row is None:
         raise ReportError(404, "Report not found.")
-    return _hazard_group_of(db, row) if row.kind == HAZARD else [row]
+    if row.kind != HAZARD:
+        return [row]
+    group = _hazard_group_of(db, row)
+    live = [r for r in group if r.status != CANCELLED]
+    if not live:
+        return group
+    if row.status == CANCELLED and row.id != _group_key(row):
+        return [row]
+    return live
 
 
 def _require_open(rows: List[Report]) -> None:
     if rows[0].status not in OPEN:
-        word = "marked false" if rows[0].status == FALSE else "resolved"
+        word = {FALSE: "marked false", CANCELLED: "cancelled by the sender"}.get(rows[0].status, "resolved")
         raise ReportError(409, f"This report was already {word}.")
 
 
 def _target(rows: List[Report]) -> str:
-    return f"report:{rows[0].id}"
+    return f"report:{_group_key(rows[0])}"
+
+
+def _answer(db: Session, rows: List[Report], viewer: str) -> dict:
+    """The Admin item for what an action just changed."""
+    return _item(rows, viewer, _anchors(db, {_group_key(rows[0]): rows})[_group_key(rows[0])] if rows[0].kind == HAZARD else None)
 
 
 def take(db: Session, user: User, report_id: int, request: Optional[Request]) -> dict:
@@ -488,7 +559,7 @@ def take(db: Session, user: User, report_id: int, request: Optional[Request]) ->
     previous = None
     if first.status == BEING_HANDLED:
         if first.taken_by == user.name:  # a second tap: nothing to do
-            return _item(rows, user.name)
+            return _answer(db, rows, user.name)
         previous = first.taken_by
     now = _now()
     for r in rows:
@@ -498,7 +569,7 @@ def take(db: Session, user: User, report_id: int, request: Optional[Request]) ->
         detail["taken_over_from"] = previous
     audit.record(db, user, "report.take", target=_target(rows), detail=detail, request=request)
     db.commit()
-    return _item(rows, user.name)
+    return _answer(db, rows, user.name)
 
 
 def release(db: Session, user: User, report_id: int, request: Optional[Request]) -> dict:
@@ -511,7 +582,7 @@ def release(db: Session, user: User, report_id: int, request: Optional[Request])
     _require_open(rows)
     first = rows[0]
     if first.status == NEW:
-        return _item(rows, user.name)
+        return _answer(db, rows, user.name)
     previous = first.taken_by
     now = _now()
     for r in rows:
@@ -521,7 +592,7 @@ def release(db: Session, user: User, report_id: int, request: Optional[Request])
         detail={"kind": first.kind, "released_by": user.name, "was_handled_by": previous}, request=request,
     )
     db.commit()
-    return _item(rows, user.name)
+    return _answer(db, rows, user.name)
 
 
 def resolve(db: Session, user: User, report_id: int, what_was_done: str, request: Optional[Request]) -> dict:
@@ -534,7 +605,7 @@ def resolve(db: Session, user: User, report_id: int, what_was_done: str, request
     audit.record(db, user, "report.resolve", target=_target(rows),
                  detail={"kind": rows[0].kind, "what_was_done": what_was_done}, request=request)
     db.commit()
-    return _item(rows, user.name)
+    return _answer(db, rows, user.name)
 
 
 def mark_false(db: Session, user: User, report_id: int, reason: str, request: Optional[Request]) -> dict:
@@ -571,7 +642,7 @@ def mark_false(db: Session, user: User, report_id: int, reason: str, request: Op
             audit.record(db, user, "report.phone_blocked", target=f"blocked_phone:{block.id}",
                          detail={"false_reports": strikes, "after_report": rows[0].id}, request=request)
     db.commit()
-    return _item(rows, user.name)
+    return _answer(db, rows, user.name)
 
 
 def verify(db: Session, user: User, report_id: int, request: Optional[Request]) -> dict:
@@ -580,13 +651,46 @@ def verify(db: Session, user: User, report_id: int, request: Optional[Request]) 
         raise ReportError(422, "Only hazard reports can be verified.")
     _require_open(rows)
     if all(r.verified_at is not None for r in rows):  # a second tap: nothing to do
-        return _item(rows, user.name)
+        return _answer(db, rows, user.name)
     now = _now()
     for r in rows:
         r.verified_by, r.verified_at, r.updated_at = user.name, now, now
     audit.record(db, user, "report.verify", target=_target(rows), detail={"reports": len(rows)}, request=request)
     db.commit()
-    return _item(rows, user.name)
+    return _answer(db, rows, user.name)
+
+
+# ------------------------------------------------------------ the sender cancels
+
+def cancel(db: Session, phone_hash: str, report_id: int) -> dict:
+    """
+    The sender takes their own report back. Only the phone that sent it may: any other report, or one that does not
+    exist, gives the same 404, so nobody can find out whether a report exists. Allowed only while the report is New
+    (no Admin has taken it) and, for a hazard, not yet Verified; otherwise 409 with a plain message. Cancelling a
+    report that is already cancelled is safe: nothing changes. The report becomes "cancelled": closed, not open, and
+    never a false report. Nothing is written to the audit log (it records Admin actions, and the sender has no name).
+    """
+    row = db.get(Report, report_id)
+    if row is None or row.phone_hash != phone_hash:
+        raise ReportError(404, "Report not found.")
+    if row.status == CANCELLED:
+        return _my_view(db, row)
+    if row.status in (RESOLVED, FALSE):
+        raise ReportError(409, "This report is already closed.")
+    if row.status == BEING_HANDLED:
+        raise ReportError(409, "An Admin is already handling this. If you still need help, call 911.")
+    if row.kind == HAZARD and any(r.verified_at is not None for r in _hazard_group_of(db, row) if r.status != CANCELLED):
+        raise ReportError(409, 'This hazard is already verified. Use "It is gone" if it has been cleared.')
+    now = _now()
+    row.status, row.closed_by, row.closed_at, row.updated_at = CANCELLED, "sender", now, now
+    db.commit()
+    return _my_view(db, row)
+
+
+def _my_view(db: Session, row: Report) -> dict:
+    """The sender's view of one of their own reports (the same fields as reports_of_phone)."""
+    groups = _open_hazard_groups(db)
+    return _my_report(row, groups, _anchors(db, groups))
 
 
 # ------------------------------------------------------------ upgrading an existing database

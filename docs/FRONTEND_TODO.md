@@ -536,7 +536,7 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 
 ### Later (not planned yet)
 - [ ] "It is gone" button for hazards: needs a new backend endpoint.
-- [ ] Cancel a report: needs a new backend endpoint.
+- [ ] Cancel a report: the backend route `POST /api/reports/{report_id}/cancel` now exists (public, X-Phone-Id; only while the report is New). The user site is not switched to it yet.
 - [ ] Street or barangay names for report locations (address lookup): to discuss.
 - [ ] README: the admin tab is now "Facilities"; describe the Live map (filters, map box, hazard Resolve).
 - [ ] Admin report cards: "Needs help" (handoff wording) or "Help request" (filter wording).

@@ -3,6 +3,7 @@ Help requests and hazard reports.
 
     POST /api/reports                          public, X-Phone-Id   send a help request or a hazard
     GET  /api/reports/mine                     public, X-Phone-Id   this phone's own reports and their status
+    POST /api/reports/{id}/cancel              public, X-Phone-Id   the sender cancels their own report (only while it is New)
     GET  /api/hazards/nearby                   public               hazards within the near-me range (approximate spot)
     GET  /api/hazards/verified                 public               every Verified hazard in the city (approximate spot, no position needed)
     GET  /api/admin/reports                    admin                list for the Admin screens (poll ~10 s; ?status, ?mine, ?latitude&longitude, ?since)
@@ -28,7 +29,7 @@ from .database import get_db
 from .models import User
 from .rate_limit import read_limiter, report_limiter
 from .report_schemas import (
-    MarkFalseIn, MyReportOut, NearbyHazardOut, ReportIn, ReportSentOut, ResolveIn,
+    MarkFalseIn, MyReportOut, NearbyHazardOut, ReportCancelledOut, ReportIn, ReportSentOut, ResolveIn,
     AdminListOut, AdminReportOut, admin_item_out, admin_list_out, my_report_out, nearby_hazard_out, nearby_hazard_out, nearby_hazard_out,
 )
 
@@ -116,6 +117,17 @@ def my_reports(request: Request, phone: str = Depends(required_phone), db: Sessi
     return [my_report_out(d) for d in report_service.reports_of_phone(db, phone)]
 
 
+@router.post("/api/reports/{report_id}/cancel", response_model=ReportCancelledOut)
+def cancel_report(report_id: int, request: Request, phone: str = Depends(required_phone), db: Session = Depends(get_db)):
+    """Cancel a report you sent, if no Admin has taken it yet and, for a hazard, it is not verified. Only the phone that sent it can cancel it. Cancelling it again is safe. Otherwise you get a 409 that says why."""
+    _read_limit(request, phone)
+    row = report_service.cancel(db, phone, report_id)
+    return ReportCancelledOut(
+        id=row["id"], kind=row["kind"], status=row["status"], label=row["label"],
+        message="Your report was cancelled.",
+    )
+
+
 @router.get("/api/hazards/nearby", response_model=List[NearbyHazardOut])
 def nearby_hazards(
     request: Request,
@@ -144,9 +156,9 @@ def verified_hazards(request: Request, phone: Optional[str] = Depends(optional_p
 
 @router.get("/api/admin/reports", response_model=AdminListOut)
 def admin_reports(
-    include_closed: bool = Query(False, description="Also list resolved and false reports"),
+    include_closed: bool = Query(False, description="Also list resolved, false and cancelled reports"),
     status: Optional[Literal["new", "handling", "resolved", "all"]] = Query(
-        None, description="Only this status: new, handling, resolved (closed: resolved and false) or all (open and closed). Not given: open reports"),
+        None, description="Only this status: new, handling, resolved (closed: resolved, false and cancelled) or all (open and closed). Not given: open reports"),
     kind: Optional[Literal["help", "hazard"]] = Query(None),
     mine: bool = Query(False, description="Only reports you took (the Mine filter)"),
     latitude: Optional[float] = Query(None, ge=-90, le=90, description="With longitude: add distance_m to each item"),
@@ -161,8 +173,8 @@ def admin_reports(
     only, unless include_closed is set. A hazard is one line for all reports
     about the same place.
 
-    `status` (new, handling, resolved, all) lists only that status; `resolved` includes reports marked false and `all`
-    includes closed ones. Not given, you get the open reports (or everything with `include_closed`). When `status` is
+    `status` (new, handling, resolved, all) lists only that status; `resolved` includes reports marked false and
+    reports the sender cancelled (status `cancelled`), and `all` includes closed ones. Not given, you get the open reports (or everything with `include_closed`). When `status` is
     given it decides, and `include_closed` adds nothing. It combines with `mine`, `kind`, `since` and the distance.
 
     `mine=true` keeps only the reports you took. Send `latitude` and `longitude` together to get
