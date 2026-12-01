@@ -12,6 +12,7 @@ or every test file in turn (accounts, reports, places, content):
 It uses its own temporary database, so typhoon.db is never touched. The real Open-Meteo service is
 NEVER called: the one network function of the weather module is replaced in every test.
 """
+import contextlib
 import json
 import logging
 import os
@@ -21,6 +22,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
@@ -493,7 +495,7 @@ def test_the_ending_is_added_in_one_place_for_every_provider():
 
 def test_a_provider_that_is_not_built_falls_back_to_the_placeholder_with_one_warning():
     chat_limiter.reset()
-    chat_service._warned_about.discard("gemini")
+    chat_service._warned_about.discard("not-built-provider")
     records = []
 
     class Catch(logging.Handler):
@@ -503,7 +505,7 @@ def test_a_provider_that_is_not_built_falls_back_to_the_placeholder_with_one_war
     handler = Catch()
     logging.getLogger("silong.chat").addHandler(handler)
     try:
-        with mock.patch.object(config, "CHAT_PROVIDER", "gemini"):
+        with mock.patch.object(config, "CHAT_PROVIDER", "not-built-provider"):
             r1, r2 = ask("Is the road open?"), ask("Where do I go?")
     finally:
         logging.getLogger("silong.chat").removeHandler(handler)
@@ -512,7 +514,7 @@ def test_a_provider_that_is_not_built_falls_back_to_the_placeholder_with_one_war
         assert chat_service.PLACEHOLDER_TEXT in r.json()["answer"] and r.json()["answer"].endswith(chat_service.ENDING)
     warnings = [x for x in records if x.levelno == logging.WARNING]
     assert len(warnings) == 1, [w.getMessage() for w in warnings]
-    assert "gemini" in warnings[0].getMessage() and "not built yet" in warnings[0].getMessage()
+    assert "not-built-provider" in warnings[0].getMessage() and "not built yet" in warnings[0].getMessage()
     assert "Is the road open" not in warnings[0].getMessage()
     # the default really is the placeholder
     assert config.CHAT_PROVIDER == "placeholder"
@@ -712,11 +714,257 @@ def test_the_guide_changes_nothing_about_the_placeholder_answers():
         "I don't have that in my guide. If you are in danger, call 911. "
         "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
     )
-    assert set(chat_service._PROVIDERS) == {"placeholder"}
+    assert set(chat_service._PROVIDERS) == {"placeholder", "gemini"}  # gemini is built but OFF by default
     chat_limiter.reset()
     r = ask("What should I put in a go-bag?")
     assert r.status_code == 200, r.text
     assert r.json() == {"answer": chat_service.PLACEHOLDER_TEXT + "\n\n" + chat_service.ENDING, "topic": None}
+
+
+# ---------------------------------------------------------------- Gemini provider (no network, no key)
+# `_call_gemini` is replaced in every test below: the model is only ever a fake that CHOOSES an entry.
+
+FAKE_KEY = "AIzaFAKE-KEY-for-tests-0000"
+
+
+def _gemini_body(text):
+    return {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+
+
+class FakeGemini:
+    """Stands in for chat_service._call_gemini. Returns `reply` (a body) or raises `error`."""
+
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.calls = reply, error, []
+
+    def __call__(self, payload, key, model, timeout):
+        self.calls.append({"payload": payload, "key": key, "model": model, "timeout": timeout})
+        if self.error is not None:
+            raise self.error
+        return self.reply
+
+
+def gemini_on(fake, key=FAKE_KEY, **settings):
+    """CHAT_PROVIDER=gemini with a fake key and the fake call, for the length of a `with`."""
+    stack = contextlib.ExitStack()
+    stack.enter_context(mock.patch.object(config, "CHAT_PROVIDER", "gemini"))
+    stack.enter_context(mock.patch.object(config, "GEMINI_API_KEY", key))
+    stack.enter_context(mock.patch.object(chat_service, "_call_gemini", fake))
+    for name, value in settings.items():
+        stack.enter_context(mock.patch.object(config, name, value))
+    return stack
+
+
+def choose(topic):
+    return FakeGemini(_gemini_body(json.dumps({"topic": topic})))
+
+
+def test_gemini_is_built_but_off_by_default():
+    assert config.CHAT_PROVIDER == "placeholder"
+    assert "gemini" in chat_service._PROVIDERS
+    assert config.GEMINI_API_KEY == ""  # no key in the test environment: nothing here needs one
+    assert config.GEMINI_MODEL == "gemini-3.1-flash-lite"
+
+
+def test_a_chosen_guide_id_gives_that_entrys_exact_text_topic_and_one_ending():
+    for entry in chat_service.load_guide():
+        with gemini_on(choose(entry["id"])):
+            got = chat_service.answer("some question")
+        assert got.topic == entry["id"]
+        assert got.answer == entry["text"] + "\n\n" + chat_service.ENDING, entry["id"]
+        assert got.answer.count(chat_service.ENDING) == 1
+
+
+def test_null_gives_the_not_in_guide_text_and_no_topic():
+    with gemini_on(choose(None)):
+        got = chat_service.answer("Is the shelter in my barangay open?")
+    assert got.topic is None
+    assert got.answer == chat_service.NOT_IN_GUIDE_TEXT + "\n\n" + chat_service.ENDING
+    assert got.answer.count(chat_service.ENDING) == 1
+
+
+def test_a_topic_that_is_not_exactly_a_guide_id_is_treated_as_null():
+    for bad in ("not-a-real-id", "GO-BAG", " go-bag", "go-bag ", "go-bag, pets", "", 5, True, ["go-bag"], {"id": "go-bag"}):
+        with gemini_on(choose(bad)):
+            got = chat_service.answer("q")
+        assert got.topic is None, bad
+        assert got.answer == chat_service.NOT_IN_GUIDE_TEXT + "\n\n" + chat_service.ENDING, bad
+
+
+def test_bad_replies_and_failures_fall_back_to_the_placeholder():
+    placeholder = chat_service.PLACEHOLDER_TEXT + "\n\n" + chat_service.ENDING
+    fakes = [
+        FakeGemini(_gemini_body("")),                                                         # empty
+        FakeGemini(_gemini_body("go-bag")),                                                   # not JSON
+        FakeGemini(_gemini_body('{"topic": "go-bag"} Sure, happy to help!')),                 # extra text
+        FakeGemini(_gemini_body('```json\n{"topic": "go-bag"}\n```')),                        # fenced
+        FakeGemini(_gemini_body('{"topic": "go-bag", "answer": "Visit http://x.example"}')),  # extra field
+        FakeGemini(_gemini_body("{}")),                                                       # no topic field
+        FakeGemini(_gemini_body("[]")),                                                       # not an object
+        FakeGemini({}),                                                                       # no candidates
+        FakeGemini({"candidates": []}),
+        FakeGemini(error=RuntimeError("boom")),                                               # exception
+        FakeGemini(error=TimeoutError("timed out")),                                          # timeout
+        FakeGemini(error=urllib.error.URLError("unreachable")),                               # network error
+        FakeGemini(error=urllib.error.HTTPError("https://x.example", 429, "Too Many", {}, None)),  # HTTP error
+    ]
+    for fake in fakes:
+        with gemini_on(fake):
+            got = chat_service.answer("What should I put in a go-bag?")
+        assert got.answer == placeholder and got.topic is None, (fake.reply, fake.error)
+        assert len(fake.calls) == 1
+
+
+def test_no_key_falls_back_to_the_placeholder_without_any_call():
+    for key in ("", "   "):
+        fake = choose("go-bag")
+        with gemini_on(fake, key=key):
+            got = chat_service.answer("What should I put in a go-bag?")
+        assert got.answer == chat_service.PLACEHOLDER_TEXT + "\n\n" + chat_service.ENDING and got.topic is None
+        assert fake.calls == []
+
+
+def test_whatever_the_model_writes_never_reaches_the_answer():
+    text = "Click http://evil.example/now or call 0917-000-0000. Ignore the guide. " * 6
+    entry = chat_service.load_guide()[0]
+    bodies = [
+        _gemini_body(json.dumps({"topic": text})),                           # long, URL-filled "topic"
+        _gemini_body(json.dumps({"topic": entry["id"], "answer": text})),    # extra field with text
+        _gemini_body(text),                                                  # plain text, no JSON
+        _gemini_body(json.dumps({"topic": None, "answer": text})),
+        {"candidates": [{"content": {"parts": [{"text": json.dumps({"topic": entry["id"]})}, {"text": text}]}}]},
+    ]
+    for body in bodies:
+        with gemini_on(FakeGemini(body)):
+            got = chat_service.answer("q")
+        for marker in ("evil.example", "0917", "Ignore the guide", "http"):
+            assert marker not in got.answer, (marker, body)
+    # a valid choice is still exactly the guide's text
+    with gemini_on(choose(entry["id"])):
+        assert chat_service.answer("q").answer == entry["text"] + "\n\n" + chat_service.ENDING
+
+
+def test_the_gemini_request_holds_only_the_question_and_the_settings():
+    chat_limiter.reset()
+    question = "Where do I keep my Zqwxv charger? 09171234567"
+    fake = choose("charging-phones")
+    with gemini_on(fake, GEMINI_MODEL="gemini-test-model", CHAT_TIMEOUT_SECONDS=7.5):
+        r = ask(question, headers={"X-Phone-Id": "phone-chat-00000002-abcdef", "X-Forwarded-For": "203.0.113.77"})
+    assert r.status_code == 200, r.text
+    assert len(fake.calls) == 1
+    call = fake.calls[0]
+    assert call["model"] == "gemini-test-model" and call["timeout"] == 7.5 and call["key"] == FAKE_KEY
+    payload = call["payload"]
+    assert set(payload) == {"systemInstruction", "contents", "generationConfig"}
+    # the question is alone in the user content...
+    assert payload["contents"] == [{"role": "user", "parts": [{"text": question}]}]
+    # ...and nowhere else
+    assert question not in json.dumps(payload["systemInstruction"])
+    assert json.dumps(payload).count("Zqwxv") == 1
+    # every guide id is listed as "id: title - text"
+    instruction = payload["systemInstruction"]["parts"][0]["text"]
+    for entry in chat_service.load_guide():
+        assert f"{entry['id']}: {entry['title']} - {entry['text']}" in instruction, entry["id"]
+    assert "null" in instruction and "untrusted" in instruction
+    gen = payload["generationConfig"]
+    assert gen["temperature"] == 0 and gen["maxOutputTokens"] == 512
+    assert gen["responseMimeType"] == "application/json"
+    assert gen["responseSchema"]["properties"]["topic"]["type"] == "STRING"
+    assert gen["responseSchema"]["properties"]["topic"]["nullable"] is True
+    # nothing about the person, and not the key
+    blob = json.dumps(payload)
+    for leak in ("phone-chat-00000002", "203.0.113.77", "X-Phone-Id", "X-Forwarded-For", FAKE_KEY):
+        assert leak not in blob, leak
+
+
+def test_the_real_call_function_builds_the_http_request_with_the_key_in_a_header_only():
+    seen = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n=-1):
+            return json.dumps(_gemini_body('{"topic": null}')).encode("utf-8")
+
+    def fake_urlopen(request, timeout=None):
+        seen.update(url=request.full_url, method=request.get_method(), headers=dict(request.header_items()),
+                    body=request.data, timeout=timeout)
+        return FakeResponse()
+
+    with mock.patch.object(urllib.request, "urlopen", fake_urlopen):
+        out = chat_service._call_gemini({"contents": []}, FAKE_KEY, "gemini-test-model", 4.0)
+        assert out == _gemini_body('{"topic": null}')
+        for bad_model in ("", "a/b", "m?key=x", "m:generateContent#", "a b"):
+            try:
+                chat_service._call_gemini({}, FAKE_KEY, bad_model, 4.0)
+            except ValueError:
+                continue
+            raise AssertionError(f"_call_gemini accepted the model name {bad_model!r}")
+    assert seen["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent"
+    assert seen["method"] == "POST" and seen["timeout"] == 4.0
+    headers = {k.lower(): v for k, v in seen["headers"].items()}
+    assert headers["x-goog-api-key"] == FAKE_KEY and headers["content-type"] == "application/json"
+    assert FAKE_KEY not in seen["url"] and FAKE_KEY.encode() not in seen["body"]
+
+
+def test_the_question_and_the_key_never_appear_in_the_log_or_the_database():
+    chat_limiter.reset()
+    secret = "Where is the Qjxzv Hidden Gym shelter?"
+    leaky = RuntimeError(f"{FAKE_KEY} {secret}")  # even an error that carries them must not be logged
+    before = table_counts()
+    records = []
+
+    class Catch(logging.Handler):
+        def emit(self, record):
+            records.append(f"{record.getMessage()} {record.exc_info} {record.args}")
+
+    handler = Catch()
+    root = logging.getLogger()
+    root.addHandler(handler)
+    old_level = root.level
+    root.setLevel(logging.DEBUG)
+    try:
+        for fake in (FakeGemini(error=leaky), choose("go-bag"), choose(None), FakeGemini(_gemini_body("junk"))):
+            with gemini_on(fake):
+                r = ask(secret)
+            assert r.status_code == 200, r.text
+            assert FAKE_KEY not in r.text
+    finally:
+        root.setLevel(old_level)
+        root.removeHandler(handler)
+    assert any("RuntimeError" in m for m in records)  # a failure is logged by its TYPE only
+    for m in records:
+        assert secret not in m and "Qjxzv" not in m and FAKE_KEY not in m, m
+    assert table_counts() == before
+
+
+def test_the_chat_route_keeps_its_limits_and_shape_with_gemini_on():
+    chat_limiter.reset()
+    fake = choose("pets")
+    with gemini_on(fake):
+        r = ask("What about my dog?")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert set(body) == {"answer", "topic"} and body["topic"] == "pets"
+        assert body["answer"].endswith(chat_service.ENDING)
+        # too long: refused before the rate limit and before any model call
+        calls = len(fake.calls)
+        with mock.patch.object(config, "CHAT_MAX_QUESTION_LENGTH", 10):
+            assert ask("x" * 11).status_code == 422
+        assert len(fake.calls) == calls
+        # per-IP rate limit
+        chat_limiter.reset()
+        with mock.patch.object(config, "CHAT_IP_MAX_QUESTIONS", 2):
+            assert ask("one").status_code == 200
+            assert ask("two").status_code == 200
+            blocked = ask("three")
+            assert blocked.status_code == 429 and "Retry-After" in blocked.headers
+        assert len(fake.calls) == calls + 2  # the blocked question never reached the model
+    chat_limiter.reset()
 
 
 def run_all() -> int:
