@@ -11,6 +11,7 @@ User / AuthSession / AuditLog: Admin accounts, their
     sign-in sessions, and the trail of admin actions (see accounts.py, audit.py).
 Report / BlockedPhone: help requests and hazard reports from the public, and
     the phones blocked after too many false reports (see report_service.py).
+HazardGoneFlag: a phone saying "It is gone" about an open hazard, so Admins look again (see report_service.py).
 Advisory / AdvisorySource / EmergencyNumber: advisories posted by hand, the list of sources that
     count as official, and the emergency numbers (see content_service.py).
 AppSetting: the contact settings an Admin edits (see settings_service.py).
@@ -19,7 +20,7 @@ CachedResponse: generic key/value cache. Today it holds the last good weather fo
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, Integer, String, Float, Text, DateTime, ForeignKey, Index
+from sqlalchemy import Boolean, Column, Integer, String, Float, Text, DateTime, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.sql import func
 
 from .database import Base
@@ -206,6 +207,23 @@ class Report(Base):
     verified_at = Column(DateTime, nullable=True)
 
     __table_args__ = (Index("ix_reports_kind_status", "kind", "status"),)
+
+
+class HazardGoneFlag(Base):
+    """
+    One phone saying "It is gone" about one open hazard. It only asks an Admin to look again: it never hides
+    or changes the hazard. group_id is the hazard group (see Report), a plain number and not a foreign key,
+    so purging old reports never breaks it; the purge deletes the flags of groups that no longer exist.
+    One phone flags one hazard once (the pair is unique). The position the phone sent is never stored here.
+    """
+    __tablename__ = "hazard_gone_flags"
+
+    id = Column(Integer, primary_key=True)
+    group_id = Column(Integer, nullable=False, index=True)
+    phone_hash = Column(String, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
+    __table_args__ = (UniqueConstraint("group_id", "phone_hash", name="uq_hazard_gone_flags_group_phone"),)
 
 
 class BlockedPhone(Base):

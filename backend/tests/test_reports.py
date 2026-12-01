@@ -26,11 +26,12 @@ os.environ["REPORT_READ_MAX"] = "1000"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.exc import IntegrityError  # noqa: E402
 
 from app import accounts, config, report_service  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import AuditLog, BlockedPhone, Report  # noqa: E402
+from app.models import AuditLog, BlockedPhone, HazardGoneFlag, Report  # noqa: E402
 from app.rate_limit import read_limiter, report_limiter  # noqa: E402
 
 client = TestClient(app)
@@ -706,6 +707,285 @@ def test_cancel_has_the_same_read_limit_as_mine():
     finally:
         config.REPORT_READ_MAX = old
         read_limiter.reset()
+
+
+# --------------------------------------------------------------------------- "It is gone"
+
+GONE_POSITION = (13.7587654, 121.0576543)  # a person's position near HOME; no report is ever sent from here
+
+
+def gone(phone, hazard_id, where=GONE_POSITION, **extra):
+    body = {"latitude": where[0], "longitude": where[1], **extra}
+    return client.post(f"/api/hazards/{hazard_id}/gone", headers={"X-Phone-Id": phone}, json=body)
+
+
+def make_hazard(where=HOME, phones=3, verify=False):
+    """Sends hazard reports from `phones` different phones about one spot; returns the public hazard id."""
+    for _ in range(phones):
+        assert send(new_phone(), "hazard", where=where).status_code == 201
+    hid = next(i["id"] for i in staff_list(kind="hazard")["items"] if (i["latitude"], i["longitude"]) == where)
+    if verify:
+        assert admin_post(hid, "verify").status_code == 200
+    return hid
+
+
+def flag_rows(hazard_id=None):
+    db = db_session()
+    try:
+        q = db.query(HazardGoneFlag)
+        if hazard_id is not None:
+            q = q.filter(HazardGoneFlag.group_id == hazard_id)
+        return q.count()
+    finally:
+        db.close()
+
+
+def admin_line(hazard_id, **params):
+    return next(i for i in staff_list(**params)["items"] if i["id"] == hazard_id)
+
+
+def test_gone_from_too_far_away_is_refused_with_a_plain_message():
+    _clean_slate_hazards()
+    hid = make_hazard()
+    r = gone(new_phone(), hid, where=FAR)
+    assert r.status_code == 403 and r.json()["detail"] == "You need to be near this hazard to say it is gone."
+    assert flag_rows(hid) == 0
+    # the distance is measured to the APPROXIMATE spot, like /api/hazards/nearby: the two always agree
+    a = report_service.approximate(*HOME)
+    for where in (NEAR, FAR, (13.7700, 121.0583), (13.7650, 121.0583)):
+        in_range = any(h["id"] == hid for h in nearby(where))
+        assert (gone(new_phone(), hid, where=where).status_code == 200) == in_range, where
+    assert a != HOME
+
+
+def test_gone_works_near_an_unconfirmed_and_a_verified_hazard_and_changes_nothing_public():
+    _clean_slate_hazards()
+    unconfirmed = make_hazard(HOME)
+    verified = make_hazard((13.7600, 121.0583), verify=True)
+    before_nearby, before_verified = nearby(HOME), client.get("/api/hazards/verified").json()
+    assert {h["status"] for h in before_nearby} == {"unconfirmed", "verified"}
+    for hid in (unconfirmed, verified):
+        r = gone(new_phone(), hid)
+        assert r.status_code == 200 and r.json() == {"ok": True}
+    # the hazards stay on the public map exactly as before (same spot, status, report_count, last_reported_at)
+    assert nearby(HOME) == before_nearby
+    assert client.get("/api/hazards/verified").json() == before_verified
+    # and nothing about them changed for the Admins either: still open, same state
+    assert admin_line(unconfirmed)["status"] == "new" and admin_line(unconfirmed)["hazard_state"] == "unconfirmed"
+    assert admin_line(verified)["verified"] is True
+
+
+def test_the_position_of_a_gone_flag_is_not_stored_anywhere():
+    import sqlite3
+    _clean_slate_hazards()
+    hid = make_hazard()
+    assert gone(new_phone(), hid).status_code == 200
+    assert {c.name for c in HazardGoneFlag.__table__.columns} == {"id", "group_id", "phone_hash", "created_at"}
+    con = sqlite3.connect(Path(_tmp) / "test.db")
+    try:
+        cols = {row[1] for row in con.execute("PRAGMA table_info(hazard_gone_flags)")}
+        assert cols == {"id", "group_id", "phone_hash", "created_at"}, cols
+        dump = "\n".join(con.iterdump())
+    finally:
+        con.close()
+    assert str(GONE_POSITION[0]) not in dump and str(GONE_POSITION[1]) not in dump
+    assert "13.75876" not in dump and "121.05765" not in dump
+
+
+def test_one_phone_flagging_twice_counts_once_and_two_phones_make_may_be_gone():
+    _clean_slate_hazards()
+    assert config.GONE_FLAGS_TO_REVIEW == 2
+    hid = make_hazard()
+    assert admin_line(hid)["gone_reports"] == 0 and admin_line(hid)["may_be_gone"] is False
+    p1, p2 = new_phone(), new_phone()
+    assert gone(p1, hid).status_code == 200
+    assert gone(p1, hid).status_code == 200 and gone(p1, hid).json() == {"ok": True}  # again is safe, no change
+    assert flag_rows(hid) == 1
+    line = admin_line(hid)
+    assert line["gone_reports"] == 1 and line["may_be_gone"] is False
+    assert gone(p2, hid).status_code == 200
+    line = admin_line(hid)
+    assert line["gone_reports"] == 2 and line["may_be_gone"] is True
+    # the setting decides
+    old = config.GONE_FLAGS_TO_REVIEW
+    config.GONE_FLAGS_TO_REVIEW = 3
+    try:
+        assert admin_line(hid)["may_be_gone"] is False
+    finally:
+        config.GONE_FLAGS_TO_REVIEW = old
+    # the same pair is unique in the table itself
+    db = db_session()
+    try:
+        db.add(HazardGoneFlag(group_id=hid, phone_hash=report_service.hash_phone_id(p1)))
+        try:
+            db.commit()
+            raise AssertionError("a second flag of the same phone for the same hazard was accepted")
+        except IntegrityError:
+            db.rollback()
+    finally:
+        db.close()
+    # action answers carry the fields too
+    assert admin_post(hid, "take").json()["gone_reports"] == 2
+
+
+def test_a_new_gone_flag_shows_up_in_an_admin_poll_with_since():
+    _clean_slate_hazards()
+    hid = make_hazard()
+    first = staff_list()
+    since = first["server_time"]
+    assert [i["id"] for i in staff_list(since=since)["items"]] == []  # nothing changed yet
+    before = _db_row(hid).updated_at
+    assert gone(new_phone(), hid).status_code == 200
+    assert _db_row(hid).updated_at == before  # the sender's own report is not touched by a flag
+    got = staff_list(since=since)["items"]
+    assert [(i["id"], i["gone_reports"]) for i in got] == [(hid, 1)]
+
+
+def test_help_requests_have_no_gone_reports_and_a_closed_hazard_flags_no_longer_matter():
+    _clean_slate_hazards()
+    help_id = send(new_phone(), "help").json()["id"]
+    assert admin_line(help_id)["gone_reports"] == 0 and admin_line(help_id)["may_be_gone"] is False
+    hid = make_hazard()
+    gone(new_phone(), hid)
+    gone(new_phone(), hid)
+    assert admin_line(hid)["may_be_gone"] is True
+    assert admin_post(hid, "resolve", what_was_done="Cleared").status_code == 200
+    closed = admin_line(hid, status="resolved")
+    assert closed["gone_reports"] == 0 and closed["may_be_gone"] is False
+    assert gone(new_phone(), hid).status_code == 404  # closed: nothing more to flag
+
+
+def test_gone_gives_the_same_404_for_anything_that_cannot_be_flagged():
+    _clean_slate_hazards()
+    help_id = send(new_phone(), "help", where=HOME).json()["id"]
+    pending = make_hazard((13.7620, 121.0583), phones=1)
+    resolved = make_hazard((13.7500, 121.0583))
+    assert admin_post(resolved, "resolve", what_was_done="Cleared").status_code == 200
+    cancelled_phones = [new_phone() for _ in range(3)]
+    ids = [send(p, "hazard", where=(13.7540, 121.0540)).json()["id"] for p in cancelled_phones]
+    for p, rid in zip(cancelled_phones, ids):
+        assert cancel(p, rid).status_code == 200
+    marked_false = make_hazard((13.7580, 121.0600))
+    assert admin_post(marked_false, "mark-false", reason="Not real").status_code == 200
+    answers = [gone(new_phone(), i, where=(13.7560, 121.0580)) for i in (help_id, pending, resolved, ids[0], marked_false, 99999999)]
+    assert {r.status_code for r in answers} == {404}, [r.status_code for r in answers]
+    assert len({json.dumps(r.json()) for r in answers}) == 1
+    for i in (help_id, pending, resolved, ids[0], marked_false):
+        assert flag_rows(i) == 0
+
+
+def test_gone_checks_its_body_and_needs_a_phone_id():
+    _clean_slate_hazards()
+    hid = make_hazard()
+    p = new_phone()
+    assert client.post(f"/api/hazards/{hid}/gone", json={"latitude": HOME[0], "longitude": HOME[1]}).status_code == 400
+    assert client.post(f"/api/hazards/{hid}/gone", headers={"X-Phone-Id": "short"}, json={"latitude": HOME[0], "longitude": HOME[1]}).status_code == 400
+    for body in ({}, {"latitude": HOME[0]}, {"latitude": 91, "longitude": 121.0}, {"latitude": 13.7, "longitude": 181},
+                 {"latitude": "x", "longitude": 121.0}, {"latitude": HOME[0], "longitude": HOME[1], "note": "hi"}):
+        assert client.post(f"/api/hazards/{hid}/gone", headers={"X-Phone-Id": p}, json=body).status_code == 422, body
+    assert flag_rows(hid) == 0
+
+
+def test_the_gone_answer_says_nothing_about_counts():
+    _clean_slate_hazards()
+    hid = make_hazard()
+    answers = [gone(new_phone(), hid) for _ in range(3)]
+    for r in answers:
+        assert r.status_code == 200 and r.json() == {"ok": True}
+        assert not any(ch.isdigit() for ch in r.text)  # no count, no id, no position
+    # the public routes do not say it either
+    assert all("gone" not in json.dumps(h) for h in nearby(HOME))
+
+
+def test_the_purge_removes_the_gone_flags_of_deleted_hazards_and_keeps_the_others():
+    _clean_slate_hazards()
+    old_hid = make_hazard((13.7500, 121.0500))
+    keep_hid = make_hazard((13.7640, 121.0600))
+    for hid, where in ((old_hid, (13.7500, 121.0500)), (keep_hid, (13.7640, 121.0600))):
+        gone(new_phone(), hid, where=where)
+        gone(new_phone(), hid, where=where)
+    assert flag_rows(old_hid) == 2 and flag_rows(keep_hid) == 2
+    db = db_session()
+    try:
+        old_rows = [r.id for r in db.query(Report).filter(Report.group_id == old_hid).all()]
+    finally:
+        db.close()
+    for rid in old_rows:
+        set_created_at(rid, config.REPORTS_KEEP_DAYS + 1)
+    db = db_session()
+    try:
+        assert report_service.purge_old_reports(db) >= len(old_rows)
+    finally:
+        db.close()
+    assert flag_rows(old_hid) == 0 and flag_rows(keep_hid) == 2
+
+
+def test_gone_has_the_same_read_limit_as_the_other_public_routes():
+    _clean_slate_hazards()
+    hid = make_hazard()
+    old = config.REPORT_READ_MAX
+    config.REPORT_READ_MAX = 3
+    read_limiter.reset()
+    try:
+        p = new_phone()
+        codes = [gone(p, hid).status_code for _ in range(4)]
+        assert codes == [200, 200, 200, 429], codes
+        assert gone(p, hid).headers.get("retry-after")
+    finally:
+        config.REPORT_READ_MAX = old
+        read_limiter.reset()
+
+
+def test_gone_does_not_touch_strikes_blocks_or_the_near_me_range():
+    _clean_slate_hazards()
+    hid = make_hazard()
+    db = db_session()
+    try:
+        blocked_before = db.query(BlockedPhone).count()
+    finally:
+        db.close()
+    for _ in range(5):
+        gone(new_phone(), hid)
+    db = db_session()
+    try:
+        assert db.query(BlockedPhone).count() == blocked_before
+    finally:
+        db.close()
+    assert config.NEAR_ME_KM == 1
+
+
+def test_an_older_database_without_the_flags_table_still_starts():
+    """A database made before "It is gone" (no hazard_gone_flags table) gets the table on start and keeps its reports."""
+    import sqlite3
+    import subprocess
+    old_db = Path(_tmp) / "old-before-gone.db"
+    con = sqlite3.connect(old_db)
+    con.executescript("""
+        CREATE TABLE reports (
+            id INTEGER PRIMARY KEY, kind VARCHAR NOT NULL, status VARCHAR NOT NULL, phone_hash VARCHAR NOT NULL,
+            ip_hash VARCHAR NOT NULL, latitude FLOAT NOT NULL, longitude FLOAT NOT NULL, contact VARCHAR,
+            note VARCHAR(140), category VARCHAR(40), people INTEGER, can_move VARCHAR, group_id INTEGER,
+            created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, taken_by VARCHAR, taken_at DATETIME,
+            closed_by VARCHAR, closed_at DATETIME, resolution_note TEXT, false_reason TEXT, verified_by VARCHAR, verified_at DATETIME);
+        INSERT INTO reports (kind, status, phone_hash, ip_hash, latitude, longitude, category, group_id, created_at, updated_at)
+            VALUES ('hazard', 'new', 'oldphone', 'x', 13.75, 121.05, 'Flooded road', 1, datetime('now'), datetime('now'));
+    """)
+    con.commit()
+    con.close()
+    code = (
+        "import sys; sys.path.insert(0, %r)\n"
+        "from app.main import app\n"
+        "from app.database import SessionLocal\n"
+        "from app.models import Report, HazardGoneFlag\n"
+        "db = SessionLocal(); print(db.query(Report).count(), db.query(HazardGoneFlag).count())\n"
+    ) % str(Path(__file__).resolve().parent.parent)
+    env = dict(os.environ, DATABASE_URL=f"sqlite:///{old_db}")
+    for _ in range(2):  # a second start changes nothing
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+        assert out.returncode == 0, out.stderr
+        assert "1 0" in out.stdout
+    cols = {row[1] for row in sqlite3.connect(old_db).execute("PRAGMA table_info(hazard_gone_flags)")}
+    assert cols == {"id", "group_id", "phone_hash", "created_at"}
 
 
 # --------------------------------------------------------------------------- Admin actions

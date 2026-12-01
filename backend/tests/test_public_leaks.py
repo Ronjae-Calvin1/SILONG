@@ -479,6 +479,16 @@ def test_answers_to_writes_by_the_public_have_no_hash_or_admin_name():
     assert set(r.json()) == {"id", "kind", "status", "label", "message"}
     assert "0955" not in r.text and PHONES["bystander"] not in r.text and "13.77123" not in r.text
     assert problems("POST cancel", r) == []
+    # "It is gone": the answer is only {"ok": true}; a refusal (404 and 403) carries no hash, no coordinate, no count
+    h = client.get("/api/hazards/nearby", params={"latitude": HAZARD_SPOT[0], "longitude": HAZARD_SPOT[1]}).json()[0]
+    gone_body = {"latitude": HAZARD_SPOT[0], "longitude": HAZARD_SPOT[1]}
+    r = client.post(f"/api/hazards/{h['id']}/gone", headers={"X-Phone-Id": PHONES["bystander"]}, json=gone_body)
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    assert problems("POST gone", r) == []
+    missing = client.post("/api/hazards/99999999/gone", headers={"X-Phone-Id": PHONES["bystander"]}, json=gone_body)
+    far = client.post(f"/api/hazards/{h['id']}/gone", headers={"X-Phone-Id": PHONES["bystander"]}, json={"latitude": 13.9, "longitude": 121.3})
+    assert missing.status_code == 404 and far.status_code == 403
+    assert problems("POST gone, no such hazard", missing) == [] and problems("POST gone, too far", far) == []
     r = client.post("/api/evacuation-centers", headers={"X-Phone-Id": PHONES["bystander"]}, json={
         "name": "Leak Echo Gym", "center_type": "permanent", "max_capacity": 50, "latitude": 13.6700, "longitude": 121.0500})
     assert r.status_code == 201

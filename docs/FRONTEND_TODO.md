@@ -535,7 +535,7 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 - [ ] Admin console and user site, following the phone mockup.
 
 ### Later (not planned yet)
-- [ ] "It is gone" button for hazards: needs a new backend endpoint.
+- [ ] "It is gone" button for hazards: the backend route `POST /api/hazards/{hazard_id}/gone` now exists (public, X-Phone-Id; the body needs the person's position, `latitude` and `longitude`, which is not stored). The user site is NOT switched to it yet.
 - [ ] Cancel a report: the backend route `POST /api/reports/{report_id}/cancel` now exists (public, X-Phone-Id; only while the report is New). The user site is not switched to it yet.
 - [ ] Street or barangay names for report locations (address lookup): to discuss.
 - [ ] README: the admin tab is now "Facilities"; describe the Live map (filters, map box, hazard Resolve).

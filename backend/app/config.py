@@ -161,6 +161,10 @@ FALSE_REPORTS_BEFORE_BLOCK = int(_number("FALSE_REPORTS_BEFORE_BLOCK", 3))
 # "Near me" range for hazard reports, in kilometres.
 NEAR_ME_KM = _number("NEAR_ME_KM", 1)
 
+# A hazard line in the Admin list is marked "may be gone" once this many DIFFERENT phones
+# said "It is gone" about it. Only a hint for the Admins: the hazard stays on the public map.
+GONE_FLAGS_TO_REVIEW = int(_number("GONE_FLAGS_TO_REVIEW", 2))
+
 # The Admin screens poll about this often (seconds). Sent to the screen with every list.
 # (The name RESPONDER_REFRESH_SECONDS is kept so existing .env files keep working.)
 RESPONDER_REFRESH_SECONDS = int(_number("RESPONDER_REFRESH_SECONDS", 10))
