@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 36 — Backend: checked chat guide file and loader
+Added `backend/app/chat_guide.json`, a guide of 15 short typhoon-safety entries (`id`, `title`, `text`, `source`), and `load_guide()` and `NOT_IN_GUIDE_TEXT` in `chat_service.py`. The guide is read once and kept in memory; a missing or invalid file gives a clear error. No AI is connected and nothing calls the guide yet: there is no change to the route or to the answers. Added tests (entry count, ids, fields, length, no links or phone numbers, placeholder unchanged) and one README paragraph.
+Backend owner: please read `chat_guide.json`: it is safety advice and must be checked by a person.
+
 ## Update 35 — Backend: "It is gone" for hazards
 New public route `POST /api/hazards/{hazard_id}/gone` (X-Phone-Id required; body: the person's `latitude` and `longitude`, checked like `/api/hazards/nearby` and never stored). It only asks an Admin to check again: it never hides or changes the hazard. Only an open Unconfirmed or Verified hazard can be flagged (anything else gives the same 404), the person must be within `NEAR_ME_KM` of the hazard's approximate spot (else 403), one phone counts once, and the answer is only `{"ok": true}`. New table `hazard_gone_flags` (created on start, also for older databases; the purge deletes the flags of hazards that no longer exist) and new setting `GONE_FLAGS_TO_REVIEW` (default 2). Admin hazard lines get `gone_reports` and `may_be_gone`. A new flag also makes the hazard line show up in an Admin poll with `?since`, without touching any report's `updated_at`. Hazards on the map are unchanged. The user site and the admin console still have to be switched to it. Added tests and regenerated `docs/API.md`.
 Backend owner: please review `report_service.py`, `report_routes.py`, `models.py` and the new tests.
