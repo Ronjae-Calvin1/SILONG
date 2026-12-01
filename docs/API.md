@@ -418,7 +418,7 @@ Let this phone send reports again. Its count of false reports starts from zero, 
 | Method | Path | Who can call it | What it does |
 | --- | --- | --- | --- |
 | `POST` | `/api/reports` | Public (X-Phone-Id required) | Send a help request ("kind": "help") or a hazard report ("kind": "hazard"). Both need a `category`; a help request also needs a `contact` and may have `people` and `can_move` (not allowed on a hazard). Field rules are in ReportIn. |
-| `GET` | `/api/reports/mine` | Public (X-Phone-Id required) | This phone's own reports, newest first, with a status: New, Being handled or Resolved. |
+| `GET` | `/api/reports/mine` | Public (X-Phone-Id required) | This phone's own reports, newest first, with a status: New, Being handled or Resolved. A report an Admin marked false also shows as Resolved: the sender is never told it was marked false, or why. |
 | `GET` | `/api/hazards/nearby` | Public (X-Phone-Id optional) | Hazards within the near-me range (config.NEAR_ME_KM) that are Unconfirmed or Verified, as an approximate spot with a status and no details. The position you send is used for this answer only and is not stored. |
 | `GET` | `/api/admin/reports` | Admin | Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. |
 | `POST` | `/api/admin/reports/{report_id}/take` | Admin | Take it: New -> Being handled. If another Admin has it, you take it over (it is reassigned to you). 409 only if it is closed. Safe to call twice. |
@@ -462,7 +462,7 @@ Send a help request ("kind": "help") or a hazard report ("kind": "hazard"). Both
 
 **Who:** Public (X-Phone-Id required)
 
-This phone's own reports, newest first, with a status: New, Being handled or Resolved.
+This phone's own reports, newest first, with a status: New, Being handled or Resolved. A report an Admin marked false also shows as Resolved: the sender is never told it was marked false, or why.
 
 **Request fields**
 
@@ -1220,7 +1220,7 @@ Ask
 | Method | Path | Who can call it | What it does |
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/summary` | Admin | The numbers for the tab and chip badges, in one call (a few COUNT queries, no lists): new reports, being handled, mine, places waiting for approval, removed centers. Poll it with the report list. |
-| `GET` | `/api/admin/me/activity` | Admin | The signed-in Admin's own recent actions from the audit log (newest first, sign-ins left out) and how many different reports they handled today. Only your own actions are ever returned. |
+| `GET` | `/api/admin/me/activity` | Admin | The signed-in Admin's own recent actions from the audit log (newest first) and how many different reports they handled today. Sign-ins, sign-outs, automatic locks and password changes (every `auth.*` entry) are left out. Only your own actions are ever returned. |
 
 ### `GET /api/admin/summary`
 
@@ -1247,7 +1247,7 @@ None.
 
 **Who:** Admin
 
-The signed-in Admin's own recent actions from the audit log (newest first, sign-ins left out) and how many different reports they handled today. Only your own actions are ever returned.
+The signed-in Admin's own recent actions from the audit log (newest first) and how many different reports they handled today. Sign-ins, sign-outs, automatic locks and password changes (every `auth.*` entry) are left out. Only your own actions are ever returned.
 
 **Request fields**
 

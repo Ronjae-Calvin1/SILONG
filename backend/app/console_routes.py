@@ -35,8 +35,9 @@ def my_activity(
     user: User = Depends(require_admin), db: Session = Depends(get_db),
 ):
     """
-    The signed-in Admin's own recent actions from the audit log (newest first, sign-ins left out) and how many
-    different reports they handled today. Only your own actions are ever returned.
+    The signed-in Admin's own recent actions from the audit log (newest first) and how many different reports
+    they handled today. Sign-ins, sign-outs, automatic locks and password changes (every `auth.*` entry) are left
+    out. Only your own actions are ever returned.
     """
     data = console_service.my_activity(db, user, limit)
     return MyActivityOut(

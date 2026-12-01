@@ -110,7 +110,7 @@ def send_report(
 
 @router.get("/api/reports/mine", response_model=List[MyReportOut])
 def my_reports(request: Request, phone: str = Depends(required_phone), db: Session = Depends(get_db)):
-    """This phone's own reports, newest first, with a status: New, Being handled or Resolved."""
+    """This phone's own reports, newest first, with a status: New, Being handled or Resolved. A report an Admin marked false also shows as Resolved: the sender is never told it was marked false, or why."""
     _read_limit(request, phone)
     return [my_report_out(d) for d in report_service.reports_of_phone(db, phone)]
 
