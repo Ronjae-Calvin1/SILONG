@@ -4,6 +4,7 @@ Help requests and hazard reports.
     POST /api/reports                          public, X-Phone-Id   send a help request or a hazard
     GET  /api/reports/mine                     public, X-Phone-Id   this phone's own reports and their status
     GET  /api/hazards/nearby                   public               hazards within the near-me range (approximate spot)
+    GET  /api/hazards/verified                 public               every Verified hazard in the city (approximate spot, no position needed)
     GET  /api/admin/reports                    admin                list for the Admin screens (poll ~10 s; ?status, ?mine, ?latitude&longitude, ?since)
     POST /api/admin/reports/{id}/take          admin                also takes over a report another Admin is handling
     POST /api/admin/reports/{id}/release       admin                give any open report back to New (yours or another Admin's)
@@ -130,6 +131,13 @@ def nearby_hazards(
     """
     _read_limit(request, phone)
     return [nearby_hazard_out(h) for h in report_service.nearby_hazards(db, latitude, longitude)]
+
+
+@router.get("/api/hazards/verified", response_model=List[NearbyHazardOut])
+def verified_hazards(request: Request, phone: Optional[str] = Depends(optional_phone), db: Session = Depends(get_db)):
+    """Every open hazard that an Admin has verified, anywhere in the city, as an approximate spot with a status and no details. Needs no position. Use it to draw all Verified hazards on the map; GET /api/hazards/nearby is the one for "near me"."""
+    _read_limit(request, phone)
+    return [nearby_hazard_out(h) for h in report_service.verified_hazards(db)]
 
 
 # ---- Admins ----

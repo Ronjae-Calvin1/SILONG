@@ -327,6 +327,8 @@ def variants(path):
     """Query strings and path values to call a public GET with, aimed at the demo data. Unknown route: None."""
     if path == "/api/hazards/nearby":
         return [{"params": {"latitude": lat, "longitude": lon}} for lat, lon in EXACT_SPOTS]
+    if path == "/api/hazards/verified":
+        return [{}]
     if path == "/api/advisories":
         return [{}, {"params": {"official": "true"}}, {"params": {"limit": 100}}]
     if path == "/api/emergency-numbers":

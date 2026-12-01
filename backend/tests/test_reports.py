@@ -369,6 +369,74 @@ def test_a_resolved_hazard_leaves_the_public_view_and_a_new_report_starts_a_new_
     assert nearby(HOME) == []  # one phone again
 
 
+def test_verified_hazards_route_lists_every_verified_hazard_anywhere_in_the_city():
+    _clean_slate_hazards()
+    spot_a = HOME                 # Verified
+    spot_b = (13.8100, 121.0583)  # Verified, about 6 km north of A, still inside Batangas City
+    spot_u = (13.7000, 121.0583)  # Unconfirmed (3 different phones)
+    spot_p = (13.8300, 121.1000)  # Pending (1 phone, not verified)
+    spot_r = (13.6500, 121.1000)  # Verified, then resolved by an Admin
+    assert report_service.distance_m(spot_a[0], spot_a[1], spot_b[0], spot_b[1]) > 5000
+
+    def hazard_id_at(where):
+        return next(i["id"] for i in staff_list(kind="hazard")["items"] if i["latitude"] == where[0] and i["longitude"] == where[1])
+
+    for where in (spot_a, spot_b, spot_p, spot_r):
+        assert send(new_phone(), "hazard", where=where, note="Tree HIDDENDETAIL", contact="0917 HIDDENCONTACT").status_code == 201
+    for _ in range(3):
+        assert send(new_phone(), "hazard", where=spot_u).status_code == 201
+    id_a, id_b, id_r = hazard_id_at(spot_a), hazard_id_at(spot_b), hazard_id_at(spot_r)
+    for hid in (id_a, id_b, id_r):
+        assert client.post(f"/api/admin/reports/{hid}/verify", headers=H_ADMIN_B).status_code == 200
+    assert client.post(f"/api/admin/reports/{id_r}/resolve", headers=H_ADMIN_B, json={"what_was_done": "Cleared"}).status_code == 200
+
+    r = client.get("/api/hazards/verified")
+    assert r.status_code == 200, r.text
+    spots = r.json()
+    assert [h["id"] for h in spots] == sorted([id_a, id_b])  # exactly the two Verified ones, by id
+    assert id_r not in [h["id"] for h in spots]
+
+    # The ids are the ones /api/hazards/nearby gives.
+    assert [h["id"] for h in nearby(spot_a)] == [id_a]
+    assert [h["id"] for h in nearby(spot_b)] == [id_b]
+    assert nearby(spot_a)[0]["id"] == next(h for h in spots if h["id"] == id_a)["id"]
+    assert nearby(spot_b)[0]["id"] == next(h for h in spots if h["id"] == id_b)["id"]
+
+    by_id = {h["id"]: h for h in spots}
+    assert all(h["status"] == "verified" and h["label"] == "Verified" for h in spots)
+    # The approximate spot, not the real coordinates (the same as nearby gives).
+    for hid, real in ((id_a, spot_a), (id_b, spot_b)):
+        h = by_id[hid]
+        assert (h["latitude"], h["longitude"]) != real
+        assert (h["latitude"], h["longitude"]) == report_service.approximate(*real)
+        assert abs(h["latitude"] - real[0]) < 0.003 and abs(h["longitude"] - real[1]) < 0.003
+    assert [h for h in nearby(spot_a)] == [by_id[id_a]]
+    assert all(set(h) == {"id", "latitude", "longitude", "status", "label", "category", "report_count", "last_reported_at"} for h in spots)
+    assert "HIDDENDETAIL" not in json.dumps(spots) and "HIDDENCONTACT" not in json.dumps(spots)
+
+    # The same answer with no header and with a valid phone ID.
+    assert client.get("/api/hazards/verified", headers={"X-Phone-Id": new_phone()}).json() == spots
+
+    # /api/hazards/nearby is unchanged: still the 1 km range, still Unconfirmed and Verified.
+    assert config.NEAR_ME_KM == 1
+    assert nearby(spot_a) != [] and nearby(FAR) == []
+    assert [h["status"] for h in nearby(spot_u)] == ["unconfirmed"]
+    assert nearby(spot_p) == [] and nearby(spot_r) == []
+
+
+def test_verified_hazards_route_has_the_same_read_limit_as_nearby():
+    old = config.REPORT_READ_MAX
+    config.REPORT_READ_MAX = 3
+    read_limiter.reset()
+    try:
+        p = new_phone()
+        codes = [client.get("/api/hazards/verified", headers={"X-Phone-Id": p}).status_code for _ in range(4)]
+        assert codes == [200, 200, 200, 429], codes
+    finally:
+        config.REPORT_READ_MAX = old
+        read_limiter.reset()
+
+
 # --------------------------------------------------------------------------- Admin actions
 
 def test_take_resolve_and_the_sender_sees_the_status_change():

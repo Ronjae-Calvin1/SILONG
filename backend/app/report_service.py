@@ -283,6 +283,15 @@ def reports_of_phone(db: Session, phone_hash: str, limit: int = 100) -> List[dic
     return out
 
 
+def _public_hazard(rows: List[Report], state: str, a_lat: float, a_lng: float) -> dict:
+    """One open hazard as the public sees it: the approximate spot, a status, nothing else."""
+    return dict(
+        id=rows[0].id, latitude=a_lat, longitude=a_lng, category=rows[0].category,
+        status=state, label="Verified" if state == "verified" else "Unconfirmed",
+        report_count=len(rows), last_reported_at=max(r.created_at for r in rows),
+    )
+
+
 def nearby_hazards(db: Session, lat: float, lng: float) -> List[dict]:
     """
     Open hazards that are Unconfirmed or Verified, within NEAR_ME_KM, as an
@@ -299,11 +308,23 @@ def nearby_hazards(db: Session, lat: float, lng: float) -> List[dict]:
         a_lat, a_lng = approximate(rows[0].latitude, rows[0].longitude)
         if distance_m(lat, lng, a_lat, a_lng) > radius_m:
             continue
-        out.append(dict(
-            id=rows[0].id, latitude=a_lat, longitude=a_lng, category=rows[0].category,
-            status=state, label="Verified" if state == "verified" else "Unconfirmed",
-            report_count=len(rows), last_reported_at=max(r.created_at for r in rows),
-        ))
+        out.append(_public_hazard(rows, state, a_lat, a_lng))
+    out.sort(key=lambda h: h["id"])
+    return out
+
+
+def verified_hazards(db: Session) -> List[dict]:
+    """
+    Every open hazard that an Admin verified, anywhere, in the same shape as
+    nearby_hazards: an approximate spot and a status. No position and no distance.
+    Unconfirmed, Pending, Resolved and False hazards are not included.
+    """
+    out = []
+    for rows in _open_hazard_groups(db).values():
+        if hazard_state(rows) != "verified":
+            continue
+        a_lat, a_lng = approximate(rows[0].latitude, rows[0].longitude)
+        out.append(_public_hazard(rows, "verified", a_lat, a_lng))
     out.sort(key=lambda h: h["id"])
     return out
 

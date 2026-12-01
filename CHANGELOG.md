@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 33 — New public route: all Verified hazards
+New public route `GET /api/hazards/verified`: every open hazard that an Admin verified, anywhere in the city, as an approximate spot with a status and no details; it needs no position and has the same read limit as the near-me route. `GET /api/hazards/nearby` and `NEAR_ME_KM` are unchanged. The user site still has to switch to the new route. Added a test, a read-limit test and the leak-sweep entry; added one line to `docs/FRONTEND_TODO.md` (4.14) and regenerated `docs/API.md`.
+Backend owner: please review `report_service.py`, `report_routes.py` and the new test.
+
 ## Update 32 — Audit target privacy and wording
 Blocked-phone audit targets now use the Blocked phones row id instead of a phone hash fragment; older audit rows keep their old target. Updated the test and the my-activity and my-reports wording in the docs.
 Backend owner: please review `report_service.py` (the audit target) and its test.
