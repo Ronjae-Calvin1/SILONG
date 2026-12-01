@@ -40,7 +40,7 @@ Admin frontend developer: [`docs/ADMIN_FRONTEND_HANDOFF.md`](docs/ADMIN_FRONTEND
 | Emergency contacts | Red phone button that opens numbers to call with one tap. An Admin edits the numbers; 911 and 143 Philippine Red Cross are filled in until the Batangas City CDRRMO confirms the others. | Working on the server (`GET /api/emergency-numbers`, Admin edit endpoints). The user site reads the server list and keeps a fixed 911 and 143 list only as a fallback |
 | Early warning alerts | Bottom panel with weather, official warnings and updates. Advisories are posted by hand by an Admin and can be pinned; only sources on the official list count as official. Nothing is fetched automatically. | Working on the server (`GET /api/advisories`, Admin endpoints). The user site reads it |
 | Incident report | Report an incident with a location from GPS or a point on the map. | Working. The form sends the report to the server (`POST /api/reports`, see the next rows). Only an unfinished form is kept on the phone |
-| AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder, AI not connected.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). No AI, no key, no cost. The checked guide and its editor are not built |
+| AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder by default; Gemini provider built but OFF.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). With `CHAT_PROVIDER=gemini` and a key, the model only picks a guide entry and the answer is that entry's own text. No key or AI is needed for the default or the tests. The guide editor is not built |
 | Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working. The user site sends reports, shows My Reports and your own report pins, shows nearby Verified hazards on the map and has a "Hazards near me" button. The admin console Live map lists reports and has the actions |
 | Admin side | Reports list, map, places and a resolve step. Phone and computer layouts. | The endpoints work on the server: reports (list, take, resolve, mark false, verify), places (approve, reject, remove, restore) and status corrections (override, capacity). The admin console has the screens for these: the Live map (reports) and Facilities (places and status corrections), on computer and phone (the phone has fewer place actions) |
 | Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | The admin console has sign in, session handling, idle sign-out, the Accounts screens for Admins and Blocked phones, and Change password on desktop and phone |
@@ -630,6 +630,10 @@ environment variable of the same name):
 | `RESPONDER_REFRESH_SECONDS` | 10 |
 | `HAZARD_MERGE_METERS` | 100 |
 | `HAZARD_APPROX_METERS` | 250 |
+| `CHAT_PROVIDER` | `placeholder` (or `gemini`: the model only picks a guide entry) |
+| `GEMINI_API_KEY` | empty (only used when `CHAT_PROVIDER=gemini`; never commit it) |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` |
+| `CHAT_TIMEOUT_SECONDS` | 15 (the Gemini call gives up after this long) |
 | `REPORT_PHONE_COOLDOWN_SECONDS` / `REPORT_PHONE_MAX` / `REPORT_IP_MAX` / `REPORT_WINDOW_SECONDS` | 30 / 6 / 30 / 3600 |
 | `REPORT_READ_MAX` / `REPORT_READ_WINDOW_SECONDS` | 60 / 60 |
 
@@ -716,7 +720,7 @@ link (the Updates tab needs a link to the original on every card).
 **Emergency numbers.** Stored in the database. 911 ("National Emergency") and 143 ("Philippine Red Cross") are
 filled in for a new database; an existing database does not get 143 by itself. The user site reads this list (`CHANGELOG.md`, Update 11 and Update 18).
 
-**Chatbot (placeholder, AI not connected).** One question in, one answer out. Nothing
+**Chatbot (placeholder by default; Gemini optional).** One question in, one answer out. Nothing
 is stored about who asked or what they asked: no database row, no phone ID, no log
 of the question. The only memory is a per-IP counter for the rate limit, kept in
 memory with the IP hashed. The answer ends with "AI-generated. Follow official
@@ -724,7 +728,11 @@ advisories first." The default answer says Silo is not available yet, to call 91
 an emergency and to follow the official advisories. Settings (`config.py`, all with
 environment overrides): `CHAT_PROVIDER` (`placeholder`), `CHAT_MAX_QUESTION_LENGTH`
 (200, the same as the chat box), `CHAT_IP_MAX_QUESTIONS` / `CHAT_IP_WINDOW_SECONDS`
-(15 per 10 minutes per IP), `CHAT_TIMEOUT_SECONDS` (15, for the future provider call).
+(15 per 10 minutes per IP), `CHAT_TIMEOUT_SECONDS` (15, for the provider call),
+`GEMINI_API_KEY` (empty, read from the environment or `backend/.env` only) and `GEMINI_MODEL`
+(`gemini-3.1-flash-lite`). With `CHAT_PROVIDER=gemini` the model only CHOOSES one entry of the
+checked guide (or none); the server answers with that entry's own text. The model never writes
+an answer.
 
 **Checked guide.** The text Silo may answer from is `backend/app/chat_guide.json`: a list of
 entries with four fields each. `id` is a short unique name (lowercase letters, digits and
@@ -732,29 +740,35 @@ hyphens), `title` is the topic, `text` is the full answer in plain English (unde
 characters), and `source` names the source family (PAGASA, NDRRMC, DOH or Philippine Red Cross).
 An owner must read and check every entry before an AI is connected: it is safety advice.
 `chat_service.load_guide()` reads the file once, and `NOT_IN_GUIDE_TEXT` is the answer for a
-question the guide does not cover. Nothing uses them yet, so the answers have not changed.
+question the guide does not cover. They are used only by the Gemini provider; with the default
+placeholder the answers have not changed.
 
 ### Plugging in an AI later
 
-- **File and function to edit:** `backend/app/chat_service.py`, the `GeminiProvider.answer`
-  method (the marked empty slot). Then add `"gemini": GeminiProvider` to `_PROVIDERS`
-  in the same file. `chat_routes.py` and `POST /api/chat` do not change: the route only
-  calls `chat_service.answer(question)`.
-- **Settings:** `CHAT_PROVIDER=gemini` and `GEMINI_API_KEY=...` in `backend/.env`
-  (see `backend/.env.example`). The key is read from the environment only. Never write
-  it in the code and never commit it. Add the provider's package to `requirements.txt`
-  when you build it (none is needed today). Use `config.CHAT_TIMEOUT_SECONDS` for the call.
-- **Return** `ChatAnswer(answer=<text without the ending>, topic=<guide entry or None>)`.
-  The ending line is added in one place (`_with_ending`) for every provider, so a
-  provider cannot forget it. A provider that is not built, fails or answers with
-  nothing falls back to the placeholder and never crashes the screen (an unknown
-  `CHAT_PROVIDER` also logs one warning).
-- **Rules the provider must keep:** answer only from checked guide content; say it does
-  not know when unsure (`topic: null`); no live place status; no map links; the ending
-  line "AI-generated. Follow official advisories first." on every answer; keep storing
-  and logging nothing about the question or the person asking.
-- **Cost:** real AI calls can cost money. Keep the per-IP rate limit and the question
-  length limit, and check them before connecting a key.
+The Gemini provider is built (`GeminiProvider` in `backend/app/chat_service.py`) but **off by default**.
+
+- **How it works:** the question is sent to Gemini together with the checked guide. The model must
+  reply with `{"topic": "<guide id>"}` or `{"topic": null}`. The server checks that the topic is
+  exactly one guide id (anything else counts as null) and answers with that entry's own text, or
+  with `NOT_IN_GUIDE_TEXT` for null. **The model only chooses a guide entry and never writes text**:
+  nothing it says is shown. Questions about now (weather, roads, a place, whether a shelter is
+  open) and questions that are not about typhoon safety are meant to get null.
+- **Turn it on:** put `GEMINI_API_KEY=...` and `CHAT_PROVIDER=gemini` in `backend/.env` (see
+  `backend/.env.example`), then restart the backend. `GEMINI_MODEL` is optional (default
+  `gemini-3.1-flash-lite`). The key is read from the environment only. Never write it in code and
+  never commit it. No key, or any failure (HTTP error, timeout, bad reply): the placeholder answer.
+- **Test it by hand:** `cd backend` then `py scripts/try_chat.py "What should I put in a go-bag?"`.
+  It prints the provider, the topic and the answer, using the real provider from `.env`, and never
+  prints the key. The automated tests use a fake and need no key or network.
+- **Privacy:** free-tier Gemini data may be used by Google to improve its products, so people must
+  not type personal details. Only the question is sent (never the phone ID, the IP or a header),
+  and nothing about the question, the key or the reply is stored or logged (only the error type).
+- **Return** `ChatAnswer(answer=<text without the ending>, topic=<guide entry or None>)` from any
+  other provider you add. The ending line is added in one place (`_with_ending`), so a provider
+  cannot forget it. A provider that is not built, fails or answers with nothing falls back to the
+  placeholder and never crashes the screen (an unknown `CHAT_PROVIDER` also logs one warning).
+- **Cost:** real AI calls can cost money. Keep the per-IP rate limit and the question length
+  limit, and check them before connecting a key.
 
 **Older databases.** The new tables (`advisories`, `advisory_sources`,
 `emergency_numbers`) are created on the next start. No existing table gets a new
@@ -773,7 +787,7 @@ It uses its own temporary database and never calls Open-Meteo (the network call 
 replaced). It checks the last-good-forecast fallback and the plain error, that only
 an Admin can change advisories, sources and numbers, that public reads work and
 pinned comes first, the chat shape and ending line, that the chat code makes no
-network call, the fallback from an unbuilt provider, the length limit, the rate limit,
+network call, the fallback from an unbuilt provider, the Gemini provider with a fake model (it only picks a guide entry; no key or network), the length limit, the rate limit,
 that nothing about the asker is stored, the audit entries, and an older database.
 All four test files: `py tests/run_all.py`.
 
@@ -889,7 +903,7 @@ SILONG/
 │       ├── content_schemas.py  # Request/response shapes for the above and the chat
 │       ├── content_service.py  # Advisory, source and emergency number rules, starting rows, audit
 │       ├── chat_routes.py      # POST /api/chat (only calls chat_service.answer)
-│       ├── chat_service.py     # Chatbot placeholder and the slot for a future AI provider
+│       ├── chat_service.py     # Chatbot: placeholder (default) and the Gemini provider (off by default)
 │       ├── evac_routes.py      # Add a place (public, starts pending); remove / restore / removed list (Admin)
 │       ├── evac_service.py     # Center keys, duplicate check, what is hidden from whom, action log
 │       ├── place_routes.py     # Admin: pending list, approve, reject, delete for good, status override, capacity correction

@@ -225,17 +225,22 @@ SETTING_EMAIL_MAX = 120  # support email
 # no daylight saving, so a fixed offset from UTC is enough (and needs no time zone database on Windows).
 ADMIN_DAY_UTC_OFFSET_HOURS = _number("ADMIN_DAY_UTC_OFFSET_HOURS", 8)
 
-# ---- Chatbot (redesign part 4: placeholder, no AI connected) ----
-# Which provider answers. "placeholder" is the only one built. An unknown name falls back to
-# the placeholder with one warning in the log (see chat_service.py).
+# ---- Chatbot (placeholder by default; the Gemini provider is OFF unless CHAT_PROVIDER=gemini) ----
+# Which provider answers: "placeholder" (the default, no AI, no network) or "gemini" (needs
+# GEMINI_API_KEY; the model only CHOOSES a guide entry). An unknown name falls back to the
+# placeholder with one warning in the log (see chat_service.py).
 CHAT_PROVIDER = (os.getenv("CHAT_PROVIDER") or "placeholder").strip().lower()
 # Longest question accepted (characters). The chat box on the site counts to 200 too.
 CHAT_MAX_QUESTION_LENGTH = int(_number("CHAT_MAX_QUESTION_LENGTH", 200))
 # Per-IP limit on POST /api/chat: at most this many questions in the window.
 CHAT_IP_MAX_QUESTIONS = int(_number("CHAT_IP_MAX_QUESTIONS", 15))
 CHAT_IP_WINDOW_SECONDS = int(_number("CHAT_IP_WINDOW_SECONDS", 600))
-# For the future provider call: give up after this many seconds. Not used by the placeholder.
+# The provider call gives up after this many seconds. Not used by the placeholder.
 CHAT_TIMEOUT_SECONDS = _number("CHAT_TIMEOUT_SECONDS", 15)
+# Gemini provider (only used when CHAT_PROVIDER=gemini). The key is read from the environment or
+# backend/.env ONLY and must never be written in code, logged, stored or sent in any answer.
+GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
+GEMINI_MODEL = (os.getenv("GEMINI_MODEL") or "gemini-3.1-flash-lite").strip()
 # After a failed weather call, wait this many seconds before asking Open-Meteo again.
 WEATHER_RETRY_SECONDS = _number("WEATHER_RETRY_SECONDS", 30)
 

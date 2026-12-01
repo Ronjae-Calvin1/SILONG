@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 37 — Backend: Gemini provider (built, OFF by default)
+Built `GeminiProvider` in `chat_service.py` (standard library only, no new package) and registered it as `gemini`. It is used only when `CHAT_PROVIDER=gemini` and `GEMINI_API_KEY` is set; the default stays the placeholder. The model only picks which guide entry matches the question (or none): it never writes text. The server checks the pick is exactly a guide id and answers with that entry's own text (`NOT_IN_GUIDE_TEXT` for none); a bad reply, HTTP error, timeout or missing key falls back to the placeholder. Only the question is sent; the question, the key and the reply are never logged or stored. New settings `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`), commented lines in `.env.example` (with the free-tier privacy note), and `backend/scripts/try_chat.py` to try it by hand. No key is needed for the tests or the default. The model call allows 512 output tokens, so a model that thinks before it answers cannot run out before it writes the choice. The route, its limits and the frontend are unchanged. The "provider not built" test now uses `not-built-provider`, and the provider-list assertion now includes `gemini`. Added tests with a fake model and updated the README.
+Backend owner: please review `chat_service.py` and the new tests.
+
 ## Update 36 — Backend: checked chat guide file and loader
 Added `backend/app/chat_guide.json`, a guide of 15 short typhoon-safety entries (`id`, `title`, `text`, `source`), and `load_guide()` and `NOT_IN_GUIDE_TEXT` in `chat_service.py`. The guide is read once and kept in memory; a missing or invalid file gives a clear error. No AI is connected and nothing calls the guide yet: there is no change to the route or to the answers. Added tests (entry count, ids, fields, length, no links or phone numbers, placeholder unchanged) and one README paragraph.
 Backend owner: please read `chat_guide.json`: it is safety advice and must be checked by a person.
