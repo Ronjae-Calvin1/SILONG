@@ -437,11 +437,16 @@ def test_false_reports_block_a_phone_after_three():
     # The blocked phone can still read its own reports; another phone is not affected.
     assert len(mine(bad)) == 4
     assert send(good, "help").status_code == 201
-    assert ("Rey Admin", "report.phone_blocked", f"phone:{report_service.hash_phone_id(bad)[:8]}") in audit_actions()
-    # The audit log never holds the phone ID itself.
     db = db_session()
     try:
-        assert not any(bad in (a.detail or "") or bad in (a.target or "") for a in db.query(AuditLog).all())
+        block = db.query(BlockedPhone).filter(BlockedPhone.phone_hash == report_service.hash_phone_id(bad)).one()
+        audit_rows = db.query(AuditLog).all()
+        blocked_entries = [a for a in audit_rows if a.actor_name == "Rey Admin" and a.action == "report.phone_blocked"]
+        assert any(a.target == f"blocked_phone:{block.id}" for a in blocked_entries)
+        fragment = report_service.hash_phone_id(bad)[:8]
+        assert not any(fragment in (a.target or "") or fragment in (a.detail or "") for a in audit_rows)
+        # The audit log never holds the phone ID itself.
+        assert not any(bad in (a.detail or "") or bad in (a.target or "") for a in audit_rows)
     finally:
         db.close()
 

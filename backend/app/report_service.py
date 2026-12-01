@@ -544,8 +544,10 @@ def mark_false(db: Session, user: User, report_id: int, reason: str, request: Op
             q = q.filter(Report.closed_at >= forgiven.since)
         strikes = q.count()
         if strikes >= config.FALSE_REPORTS_BEFORE_BLOCK and not is_blocked(db, phone):
-            db.add(BlockedPhone(phone_hash=phone, false_reports=strikes))
-            audit.record(db, user, "report.phone_blocked", target=f"phone:{phone[:8]}",
+            block = BlockedPhone(phone_hash=phone, false_reports=strikes)
+            db.add(block)
+            db.flush()
+            audit.record(db, user, "report.phone_blocked", target=f"blocked_phone:{block.id}",
                          detail={"false_reports": strikes, "after_report": rows[0].id}, request=request)
     db.commit()
     return _item(rows, user.name)

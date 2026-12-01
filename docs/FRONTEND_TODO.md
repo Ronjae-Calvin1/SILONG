@@ -374,7 +374,7 @@ Audit log and blocked phones (computer):
 Me (phone; the same data is useful on a computer):
 
 - [x] Name from `GET /api/me`. Change password (5.1). "Signs out by itself after 30 minutes without use" (`idle_timeout_minutes`).
-- [x] My recent actions: `GET /api/admin/me/activity` (`limit` 1 to 100, default 20): `handled_today`, `today_starts_at`, `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`). Your own actions only; sign-ins are left out. The phone Me screen keeps Sign out above this list.
+- [x] My recent actions: `GET /api/admin/me/activity` (`limit` 1 to 100, default 20): `handled_today`, `today_starts_at`, `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`). Your own actions only; every `auth.*` entry (sign-ins, sign-outs, automatic locks and password changes) is left out. The phone Me screen keeps Sign out above this list.
 - [x] Call the control room: `control_room_number` from `GET /api/admin/contact-settings`; `null` means not set.
 
 ### 5.3 What the backend does NOT have (do not look for it)

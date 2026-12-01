@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 32 — Audit target privacy and wording
+Blocked-phone audit targets now use the Blocked phones row id instead of a phone hash fragment; older audit rows keep their old target. Updated the test and the my-activity and my-reports wording in the docs.
+Backend owner: please review `report_service.py` (the audit target) and its test.
+
 ## Update 31 — Admin console: audit log and activity
 Added the desktop Audit log under Accounts with filters, paging and redacted detail, plus personal recent actions in the name menu and phone Me screen. Added Change password to phone Me. Updated the admin docs and status rows.
 
