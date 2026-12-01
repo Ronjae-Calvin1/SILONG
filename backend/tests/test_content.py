@@ -15,6 +15,7 @@ NEVER called: the one network function of the weather module is replaced in ever
 import json
 import logging
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -658,6 +659,64 @@ def test_the_old_stub_files_and_routes_are_gone_and_existing_endpoints_work():
     assert client.get("/api/health").status_code == 200
     assert len(client.get("/api/facilities").json()) > 0
     assert client.post("/api/auth/sign-in", json={"name": ADMIN_NAME, "password": PASSWORD}).status_code == 200
+
+
+# ---------------------------------------------------------------- chat guide
+
+def test_the_chat_guide_loads_with_12_to_16_entries_and_the_loader_caches_it():
+    guide = chat_service.load_guide()
+    assert isinstance(guide, list) and 12 <= len(guide) <= 16, len(guide)
+    assert chat_service.load_guide() is guide  # read once, then kept
+
+
+def test_every_guide_entry_has_exactly_the_four_fields_a_unique_id_and_a_short_text():
+    guide = chat_service.load_guide()
+    ids = [entry["id"] for entry in guide]
+    assert len(ids) == len(set(ids)), "ids must be unique"
+    for entry in guide:
+        assert set(entry) == {"id", "title", "text", "source"}, entry.get("id")
+        for field, value in entry.items():
+            assert isinstance(value, str) and value.strip(), (entry["id"], field)
+        assert re.fullmatch(r"[a-z0-9-]+", entry["id"]), entry["id"]
+        assert len(entry["text"]) < 450, (entry["id"], len(entry["text"]))
+
+
+def test_no_guide_entry_has_a_link_an_address_or_a_phone_number():
+    for entry in chat_service.load_guide():
+        for field, value in entry.items():
+            lowered = value.lower()
+            for bad in ("http", "www.", "@"):
+                assert bad not in lowered, (entry["id"], field, bad)
+            for digits in re.findall(r"\d{3,}", value):
+                assert digits in ("911", "143"), (entry["id"], field, digits)
+
+
+def test_the_guide_loader_fails_clearly_when_the_file_is_missing_or_invalid():
+    bad = Path(_tmp) / "bad_guide.json"
+    for content in (None, "not json", "[]", '[{"id": "x"}]',
+                    '[{"id": "x", "title": "t", "text": " ", "source": "s"}]'):
+        if content is not None:
+            bad.write_text(content, encoding="utf-8")
+        with mock.patch.object(chat_service, "GUIDE_PATH", bad if content is not None else Path(_tmp) / "none.json"):
+            with mock.patch.object(chat_service, "_guide_cache", None):
+                try:
+                    chat_service.load_guide()
+                except chat_service.GuideError as e:
+                    assert "guide" in str(e).lower(), str(e)
+                else:
+                    raise AssertionError(f"load_guide accepted {content!r}")
+
+
+def test_the_guide_changes_nothing_about_the_placeholder_answers():
+    assert chat_service.NOT_IN_GUIDE_TEXT == (
+        "I don't have that in my guide. If you are in danger, call 911. "
+        "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
+    )
+    assert set(chat_service._PROVIDERS) == {"placeholder"}
+    chat_limiter.reset()
+    r = ask("What should I put in a go-bag?")
+    assert r.status_code == 200, r.text
+    assert r.json() == {"answer": chat_service.PLACEHOLDER_TEXT + "\n\n" + chat_service.ENDING, "topic": None}
 
 
 def run_all() -> int:

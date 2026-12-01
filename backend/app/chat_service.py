@@ -16,8 +16,10 @@ Rules that hold for EVERY provider, enforced here so a provider cannot forget th
 Rules a real provider must also keep (they cannot be checked from here): answer only from the
 checked guide content, say it does not know when unsure, no live place status, no map links.
 """
+import json
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 
 from . import config
@@ -31,6 +33,46 @@ PLACEHOLDER_TEXT = (
     "Silo is not available yet. If you are in danger, call 911. "
     "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
 )
+
+# What a future provider says when the checked guide does not cover the question. Not used yet.
+NOT_IN_GUIDE_TEXT = (
+    "I don't have that in my guide. If you are in danger, call 911. "
+    "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
+)
+
+# The checked guide (README: "Chatbot"). Nothing calls it yet: no answer is built from it.
+GUIDE_PATH = Path(__file__).resolve().parent / "chat_guide.json"
+_GUIDE_FIELDS = ("id", "title", "text", "source")
+_guide_cache = None
+
+
+class GuideError(RuntimeError):
+    """The checked guide file is missing or is not a valid guide."""
+
+
+def load_guide() -> list:
+    """The checked guide: a list of {id, title, text, source}. Read once, then kept in memory."""
+    global _guide_cache
+    if _guide_cache is not None:
+        return _guide_cache
+    try:
+        raw = GUIDE_PATH.read_text(encoding="utf-8")
+    except OSError as e:
+        raise GuideError(f"The chat guide file could not be read: {GUIDE_PATH} ({type(e).__name__}).") from e
+    try:
+        entries = json.loads(raw)
+    except ValueError as e:
+        raise GuideError(f"The chat guide file is not valid JSON: {GUIDE_PATH} ({e}).") from e
+    if not isinstance(entries, list) or not entries:
+        raise GuideError(f"The chat guide file must hold a non-empty JSON list: {GUIDE_PATH}.")
+    for position, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict) or set(entry) != set(_GUIDE_FIELDS):
+            raise GuideError(f"Guide entry {position} must have exactly these fields: {', '.join(_GUIDE_FIELDS)}.")
+        for field in _GUIDE_FIELDS:
+            if not isinstance(entry[field], str) or not entry[field].strip():
+                raise GuideError(f"Guide entry {position} has an empty or non-text '{field}'.")
+    _guide_cache = entries
+    return _guide_cache
 
 
 @dataclass(frozen=True)

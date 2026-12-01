@@ -726,6 +726,14 @@ environment overrides): `CHAT_PROVIDER` (`placeholder`), `CHAT_MAX_QUESTION_LENG
 (200, the same as the chat box), `CHAT_IP_MAX_QUESTIONS` / `CHAT_IP_WINDOW_SECONDS`
 (15 per 10 minutes per IP), `CHAT_TIMEOUT_SECONDS` (15, for the future provider call).
 
+**Checked guide.** The text Silo may answer from is `backend/app/chat_guide.json`: a list of
+entries with four fields each. `id` is a short unique name (lowercase letters, digits and
+hyphens), `title` is the topic, `text` is the full answer in plain English (under 450
+characters), and `source` names the source family (PAGASA, NDRRMC, DOH or Philippine Red Cross).
+An owner must read and check every entry before an AI is connected: it is safety advice.
+`chat_service.load_guide()` reads the file once, and `NOT_IN_GUIDE_TEXT` is the answer for a
+question the guide does not cover. Nothing uses them yet, so the answers have not changed.
+
 ### Plugging in an AI later
 
 - **File and function to edit:** `backend/app/chat_service.py`, the `GeminiProvider.answer`
