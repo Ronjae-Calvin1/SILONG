@@ -437,6 +437,277 @@ def test_verified_hazards_route_has_the_same_read_limit_as_nearby():
         read_limiter.reset()
 
 
+# --------------------------------------------------------------------------- the sender cancels
+
+def cancel(phone, report_id):
+    return client.post(f"/api/reports/{report_id}/cancel", headers={"X-Phone-Id": phone})
+
+
+def admin_post(report_id, action, **body):
+    return client.post(f"/api/admin/reports/{report_id}/{action}", headers=H_ADMIN_B, json=body or None)
+
+
+def _close_everything_open():
+    for item in staff_list()["items"]:
+        admin_post(item["id"], "resolve", what_was_done="test clean-up")
+    assert staff_list()["items"] == []
+
+
+def _db_row(report_id):
+    db = db_session()
+    try:
+        row = db.get(Report, report_id)
+        db.expunge(row)
+        return row
+    finally:
+        db.close()
+
+
+def test_a_sender_cancels_their_own_new_help_request():
+    _close_everything_open()
+    phone = new_phone()
+    rid = send(phone, "help").json()["id"]
+    assert staff_list()["has_new_help"] is True
+    r = cancel(phone, rid)
+    assert r.status_code == 200, r.text
+    assert r.json()["id"] == rid and r.json()["status"] == "cancelled" and r.json()["label"] == "Cancelled"
+    assert set(r.json()) == {"id", "kind", "status", "label", "message"}  # no hash, no spot, no Admin name
+    row = _db_row(rid)
+    assert row.status == "cancelled" and row.closed_by == "sender" and row.closed_at is not None
+    assert row.false_reason is None and row.resolution_note is None
+    queue = staff_list()
+    assert queue["has_new_help"] is False and queue["new_help_count"] == 0 and queue["items"] == []  # left the New queue
+    assert [i["id"] for i in staff_list(status="new")["items"]] == []
+    mine_now = mine(phone)
+    assert mine_now[0]["id"] == rid and mine_now[0]["status"] == "cancelled" and mine_now[0]["label"] == "Cancelled"
+    assert mine_now[0]["hazard_id"] is None
+    summary = client.get("/api/admin/summary", headers=H_ADMIN_B).json()
+    assert summary["new_reports"] == 0 and summary["being_handled"] == 0
+
+
+def test_a_sender_cancels_their_own_new_hazard_and_it_is_not_a_false_report():
+    _clean_slate_hazards()
+    phone = new_phone()
+    rid = send(phone, "hazard").json()["id"]
+    r = cancel(phone, rid)
+    assert r.status_code == 200 and r.json()["status"] == "cancelled" and r.json()["kind"] == "hazard"
+    assert mine(phone)[0]["status"] == "cancelled" and mine(phone)[0]["hazard_id"] is None
+    assert staff_list(kind="hazard")["items"] == []
+    # Never a false report: no strike, and cancelling again and again never blocks the phone.
+    db = db_session()
+    try:
+        assert db.query(Report).filter(Report.phone_hash == report_service.hash_phone_id(phone), Report.status == "false").count() == 0
+    finally:
+        db.close()
+    for _ in range(report_service.config.FALSE_REPORTS_BEFORE_BLOCK + 1):
+        again = send(phone, "help")
+        assert again.status_code == 201, again.text
+        assert cancel(phone, again.json()["id"]).status_code == 200
+    assert not _blocked(phone)
+    assert send(phone, "help").status_code == 201
+
+
+def test_someone_elses_or_a_missing_report_gives_the_same_404():
+    mine_phone, other = new_phone(), new_phone()
+    rid = send(mine_phone, "help").json()["id"]
+    theirs = cancel(other, rid)
+    missing = cancel(other, 99_999_999)
+    assert theirs.status_code == missing.status_code == 404
+    assert theirs.json() == missing.json() and theirs.headers["content-type"] == missing.headers["content-type"]
+    assert cancel(mine_phone, 99_999_999).json() == theirs.json()  # the same words for the owner's own missing ID
+    assert _db_row(rid).status == "new"  # nothing changed
+    assert mine(mine_phone)[0]["status"] == "new"
+    # A phone ID is required, like /mine.
+    assert client.post(f"/api/reports/{rid}/cancel").status_code == 400
+    assert client.post(f"/api/reports/{rid}/cancel", headers={"X-Phone-Id": "short"}).status_code == 400
+    # An Admin token is not a phone ID.
+    assert client.post(f"/api/reports/{rid}/cancel", headers=H_ADMIN_B).status_code == 400
+
+
+def test_cancel_is_refused_while_being_handled_when_verified_and_when_closed():
+    _clean_slate_hazards()
+    phone = new_phone()
+    rid = send(phone, "help").json()["id"]
+    assert admin_post(rid, "take").status_code == 200
+    r = cancel(phone, rid)
+    assert r.status_code == 409 and r.json()["detail"] == "An Admin is already handling this. If you still need help, call 911."
+    assert _db_row(rid).status == "being_handled" and mine(phone)[0]["status"] == "being_handled"
+    assert admin_post(rid, "release").status_code == 200  # given back: New again, so it can be cancelled
+    assert cancel(phone, rid).status_code == 200
+
+    # A Verified hazard.
+    a, b = new_phone(), new_phone()
+    ha = send(a, "hazard").json()["id"]
+    send(b, "hazard")
+    assert admin_post(ha, "verify").status_code == 200
+    for p, report in ((a, ha), (b, mine(b)[0]["id"])):  # both senders, the first and the one that joined
+        r = cancel(p, report)
+        assert r.status_code == 409 and r.json()["detail"] == 'This hazard is already verified. Use "It is gone" if it has been cleared.'
+    assert [h["id"] for h in client.get("/api/hazards/verified").json()] == [ha]
+    assert mine(a)[0]["verified"] is True and mine(a)[0]["status"] == "new"
+
+    # Already closed: resolved, and marked false.
+    assert admin_post(ha, "resolve", what_was_done="Cleared").status_code == 200
+    r = cancel(a, ha)
+    assert r.status_code == 409 and "already closed" in r.json()["detail"]
+    c = new_phone()
+    hid = send(c, "help").json()["id"]
+    assert admin_post(hid, "mark-false", reason="Not real").status_code == 200
+    r = cancel(c, hid)
+    assert r.status_code == 409 and "already closed" in r.json()["detail"]
+    assert mine(c)[0]["status"] == "resolved"  # still told only "Resolved"
+
+
+def test_cancelling_twice_is_safe():
+    phone = new_phone()
+    rid = send(phone, "help").json()["id"]
+    first = cancel(phone, rid)
+    before = _db_row(rid)
+    second = cancel(phone, rid)
+    assert first.status_code == second.status_code == 200 and first.json() == second.json()
+    after = _db_row(rid)
+    assert (after.status, after.closed_at, after.closed_by, after.updated_at) == (before.status, before.closed_at, before.closed_by, before.updated_at)
+
+
+def test_a_cancelled_hazard_report_stops_counting_toward_the_three_phones():
+    _clean_slate_hazards()
+    a, b, c = new_phone(), new_phone(), new_phone()
+    ra = send(a, "hazard").json()["id"]
+    send(b, "hazard")
+    send(c, "hazard")
+    assert len(nearby(HOME)) == 1  # three phones: Unconfirmed
+    assert cancel(b, mine(b)[0]["id"]).status_code == 200
+    assert nearby(HOME) == []  # two phones left: not public any more
+    item = staff_list(kind="hazard")["items"][0]
+    assert item["phones"] == 2 and item["report_count"] == 2 and item["hazard_state"] == "pending"
+    d = new_phone()
+    send(d, "hazard")  # a new phone joins the same hazard: three live phones again
+    spots = nearby(HOME)
+    assert len(spots) == 1 and spots[0]["id"] == ra and spots[0]["report_count"] == 3
+    # The phone that cancelled can report the same hazard again: a new report, not the cancelled one.
+    again = send(b, "hazard")
+    assert again.status_code == 201 and again.json()["id"] != mine(b)[-1]["id"]
+    assert nearby(HOME)[0]["report_count"] == 4
+
+
+def test_cancelling_the_first_report_of_a_hazard_keeps_the_public_id_the_spot_and_the_verified_mark():
+    _clean_slate_hazards()
+    a, b, c, d = new_phone(), new_phone(), new_phone(), new_phone()
+    ra = send(a, "hazard", where=HOME, note="first").json()["id"]
+    for p in (b, c, d):
+        send(p, "hazard", where=(HOME[0] + 0.0004, HOME[1]))  # about 45 m away: joins the same hazard
+    before = nearby(HOME)
+    assert len(before) == 1 and before[0]["id"] == ra
+    assert cancel(a, ra).status_code == 200  # the FIRST report; its row id is the group id
+    after = nearby(HOME)
+    assert len(after) == 1
+    assert after[0]["id"] == before[0]["id"] == ra  # the same hazard
+    assert (after[0]["latitude"], after[0]["longitude"], after[0]["category"]) == (before[0]["latitude"], before[0]["longitude"], before[0]["category"])
+    assert after[0]["report_count"] == 3 and after[0]["status"] == "unconfirmed"
+    # ids agree everywhere: nearby, /mine of every live sender, the Admin list.
+    assert {mine(p)[0]["hazard_id"] for p in (b, c, d)} == {ra}
+    assert mine(a)[0]["status"] == "cancelled" and mine(a)[0]["hazard_id"] is None
+    items = staff_list(kind="hazard")["items"]
+    assert [i["id"] for i in items] == [ra] and items[0]["phones"] == 3 and items[0]["report_count"] == 3
+    assert "first" not in items[0]["notes"]  # the cancelled report's note is not shown any more
+    # No second line for the cancelled report, whichever status is asked for.
+    for params in ({"status": "resolved"}, {"include_closed": "true"}, {"status": "all"}):
+        got = [(i["id"], i["status"]) for i in staff_list(kind="hazard", **params)["items"] if i["id"] == ra]
+        assert got == ([] if params == {"status": "resolved"} else [(ra, "new")]), (params, got)
+    # An Admin verifies it by that id: the mark is on the live reports and the public sees Verified, same id.
+    assert admin_post(ra, "verify").status_code == 200
+    assert [(h["id"], h["status"]) for h in nearby(HOME)] == [(ra, "verified")]
+    assert [h["id"] for h in client.get("/api/hazards/verified").json()] == [ra]
+    assert _db_row(ra).verified_at is None and _db_row(ra).status == "cancelled"  # the cancelled row was not touched
+    assert mine(b)[0]["verified"] is True
+    # A later report joins it and carries the Verified mark; the id does not move.
+    e = new_phone()
+    send(e, "hazard", where=HOME)
+    assert [(h["id"], h["status"], h["report_count"]) for h in nearby(HOME)] == [(ra, "verified", 4)]
+    assert mine(e)[0]["hazard_id"] == ra and mine(e)[0]["verified"] is True
+    # Marking it false strikes only the live phones, never the sender who cancelled.
+    assert admin_post(ra, "mark-false", reason="Not a hazard").status_code == 200
+    db = db_session()
+    try:
+        assert db.query(Report).filter(Report.phone_hash == report_service.hash_phone_id(a), Report.status == "false").count() == 0
+        assert db.query(Report).filter(Report.phone_hash == report_service.hash_phone_id(b), Report.status == "false").count() == 1
+    finally:
+        db.close()
+    assert _db_row(ra).status == "cancelled" and nearby(HOME) == []
+
+
+def test_the_admin_list_shows_a_cancelled_report_only_when_closed_ones_are_asked_for():
+    _close_everything_open()
+    phone = new_phone()
+    rid = send(phone, "help").json()["id"]
+    hz = send(phone, "hazard", where=FAR).json()["id"]
+    cancel(phone, rid)
+    cancel(phone, hz)
+    assert staff_list()["items"] == []
+    for params in ({"include_closed": "true"}, {"status": "resolved"}, {"status": "all"}):
+        got = {i["id"]: i["status"] for i in staff_list(**params)["items"] if i["id"] in (rid, hz)}
+        assert got == {rid: "cancelled", hz: "cancelled"}, (params, got)
+    for params in ({"status": "new"}, {"status": "handling"}):
+        assert staff_list(**params)["items"] == [], params
+    item = next(i for i in staff_list(status="resolved")["items"] if i["id"] == rid)
+    assert item["closed_by"] == "sender" and item["is_new_help"] is False and item["taken_by"] is None
+    assert item["false_reason"] is None and item["resolution_note"] is None
+    # A polling screen sees the cancel as a change: it gets the item with its new status.
+    since = _db_row(rid).updated_at - timedelta(seconds=1)
+    got = {i["id"]: i["status"] for i in client.get("/api/admin/reports", headers=H_ADMIN_B, params={"since": since.isoformat()}).json()["items"]}
+    assert got.get(rid) == "cancelled"
+    # Handled today and the badge numbers ignore it.
+    assert client.get("/api/admin/summary", headers=H_ADMIN_B).json()["new_reports"] == 0
+    assert client.get("/api/admin/me/activity", headers=H_ADMIN_B).status_code == 200
+
+
+def test_admin_actions_on_a_cancelled_report_give_409():
+    _clean_slate_hazards()
+    phone = new_phone()
+    help_id = send(phone, "help").json()["id"]
+    hazard_id = send(phone, "hazard").json()["id"]
+    cancel(phone, help_id)
+    cancel(phone, hazard_id)
+    for rid in (help_id, hazard_id):
+        for action, body in (("take", {}), ("release", {}), ("resolve", {"what_was_done": "done now"}),
+                             ("mark-false", {"reason": "not real"}), ("verify", {})):
+            r = client.post(f"/api/admin/reports/{rid}/{action}", headers=H_ADMIN_B, json=body or None)
+            expected = 422 if (action == "verify" and rid == help_id) else 409
+            assert r.status_code == expected, (rid, action, r.status_code, r.text)
+            if expected == 409:
+                assert "cancelled" in r.json()["detail"]
+    assert _db_row(help_id).status == "cancelled" and _db_row(hazard_id).status == "cancelled"
+    assert mine(phone)[0]["status"] == "cancelled"  # the sender still sees Cancelled
+
+
+def test_a_cancelled_report_is_purged_like_any_other():
+    phone = new_phone()
+    rid = send(phone, "help").json()["id"]
+    cancel(phone, rid)
+    set_created_at(rid, config.REPORTS_KEEP_DAYS + 1)
+    db = db_session()
+    try:
+        assert report_service.purge_old_reports(db) >= 1
+    finally:
+        db.close()
+    assert mine(phone) == [] and cancel(phone, rid).status_code == 404
+
+
+def test_cancel_has_the_same_read_limit_as_mine():
+    phone = new_phone()
+    ids = [send(phone, "help").json()["id"] for _ in range(4)]
+    old = config.REPORT_READ_MAX
+    config.REPORT_READ_MAX = 3
+    read_limiter.reset()
+    try:
+        codes = [cancel(phone, i).status_code for i in ids]
+        assert codes == [200, 200, 200, 429], codes
+        assert cancel(phone, ids[3]).headers.get("retry-after")
+    finally:
+        config.REPORT_READ_MAX = old
+        read_limiter.reset()
+
+
 # --------------------------------------------------------------------------- Admin actions
 
 def test_take_resolve_and_the_sender_sees_the_status_change():

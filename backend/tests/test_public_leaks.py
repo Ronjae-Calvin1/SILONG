@@ -468,6 +468,17 @@ def test_answers_to_writes_by_the_public_have_no_hash_or_admin_name():
     assert r.status_code == 201
     assert set(r.json()) == {"id", "kind", "status", "label", "created_at", "message"}
     assert "0955" not in r.text and PHONES["bystander"] not in r.text and "13.77123" not in r.text
+    # cancelling it: the answer names the report and says Cancelled, nothing else; a stranger and a missing ID get the same 404
+    sent_id = r.json()["id"]
+    stranger = client.post(f"/api/reports/{sent_id}/cancel", headers={"X-Phone-Id": PHONES["sender"]})
+    missing = client.post("/api/reports/99999999/cancel", headers={"X-Phone-Id": PHONES["sender"]})
+    assert stranger.status_code == missing.status_code == 404 and stranger.json() == missing.json()
+    assert problems("POST cancel by a stranger", stranger) == []
+    r = client.post(f"/api/reports/{sent_id}/cancel", headers={"X-Phone-Id": PHONES["bystander"]})
+    assert r.status_code == 200 and r.json()["status"] == "cancelled" and r.json()["label"] == "Cancelled"
+    assert set(r.json()) == {"id", "kind", "status", "label", "message"}
+    assert "0955" not in r.text and PHONES["bystander"] not in r.text and "13.77123" not in r.text
+    assert problems("POST cancel", r) == []
     r = client.post("/api/evacuation-centers", headers={"X-Phone-Id": PHONES["bystander"]}, json={
         "name": "Leak Echo Gym", "center_type": "permanent", "max_capacity": 50, "latitude": 13.6700, "longitude": 121.0500})
     assert r.status_code == 201

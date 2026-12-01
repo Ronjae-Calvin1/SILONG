@@ -80,7 +80,7 @@ body is a list of `{type, loc, msg}`). Show `detail` to the person when it is a 
 3. An Admin signs in, `GET /api/admin/places` (the queue; `possible_duplicate` is set when a same-name center is within 30 m), then `POST /api/admin/places/{id}/approve` (or `.../reject` with an optional `reason`).
 4. An Admin can fix details later with `PATCH /api/admin/places/{id}`.
 
-This reference lists **61 endpoints** in 10 areas.
+This reference lists **62 endpoints** in 10 areas.
 
 
 ---
@@ -419,6 +419,7 @@ Let this phone send reports again. Its count of false reports starts from zero, 
 | --- | --- | --- | --- |
 | `POST` | `/api/reports` | Public (X-Phone-Id required) | Send a help request ("kind": "help") or a hazard report ("kind": "hazard"). Both need a `category`; a help request also needs a `contact` and may have `people` and `can_move` (not allowed on a hazard). Field rules are in ReportIn. |
 | `GET` | `/api/reports/mine` | Public (X-Phone-Id required) | This phone's own reports, newest first, with a status: New, Being handled or Resolved. A report an Admin marked false also shows as Resolved: the sender is never told it was marked false, or why. |
+| `POST` | `/api/reports/{report_id}/cancel` | Public (X-Phone-Id required) | Cancel a report you sent, if no Admin has taken it yet and, for a hazard, it is not verified. Only the phone that sent it can cancel it. Cancelling it again is safe. Otherwise you get a 409 that says why. |
 | `GET` | `/api/hazards/nearby` | Public (X-Phone-Id optional) | Hazards within the near-me range (config.NEAR_ME_KM) that are Unconfirmed or Verified, as an approximate spot with a status and no details. The position you send is used for this answer only and is not stored. |
 | `GET` | `/api/hazards/verified` | Public (X-Phone-Id optional) | Every open hazard that an Admin has verified, anywhere in the city, as an approximate spot with a status and no details. Needs no position. Use it to draw all Verified hazards on the map; GET /api/hazards/nearby is the one for "near me". |
 | `GET` | `/api/admin/reports` | Admin | Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. |
@@ -479,7 +480,7 @@ A list of `MyReportOut`.
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `cancelled` | required |  |
 | `label` | string | required |  |
 | `category` | string or null | optional |  |
 | `latitude` | number | required |  |
@@ -489,6 +490,29 @@ A list of `MyReportOut`.
 | `updated_at` | string (date and time, UTC) | required |  |
 | `verified` | boolean | optional | default `False` |
 | `hazard_id` | integer or null | optional |  |
+
+### `POST /api/reports/{report_id}/cancel`
+
+**Who:** Public (X-Phone-Id required)
+
+Cancel a report you sent, if no Admin has taken it yet and, for a hazard, it is not verified. Only the phone that sent it can cancel it. Cancelling it again is safe. Otherwise you get a 409 that says why.
+
+**Request fields**
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `X-Phone-Id` | string (16 to 64 letters, digits, - or _) | required | in header |
+| `report_id` | integer | required | in path |
+
+**Response** `200`
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | integer | required |  |
+| `kind` | one of `help`, `hazard` | required |  |
+| `status` | string | required |  |
+| `label` | string | required |  |
+| `message` | string | required |  |
 
 ### `GET /api/hazards/nearby`
 
@@ -550,14 +574,14 @@ A list of `NearbyHazardOut`.
 
 **Who:** Admin
 
-Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. `status` (new, handling, resolved, all) lists only that status; `resolved` includes reports marked false and `all` includes closed ones. Not given, you get the open reports (or everything with `include_closed`). When `status` is given it decides, and `include_closed` adds nothing. It combines with `mine`, `kind`, `since` and the distance. `mine=true` keeps only the reports you took. Send `latitude` and `longitude` together to get `distance_m` on every item (the order stays most urgent first). For polling, send the last answer's `server_time` as `since`: you get only the items that changed since, and that includes reports that were just resolved or marked false, so you can drop them from your list. `new_help_count`, `has_new_help` and `latest_report_id` always cover everything.
+Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. `status` (new, handling, resolved, all) lists only that status; `resolved` includes reports marked false and reports the sender cancelled (status `cancelled`), and `all` includes closed ones. Not given, you get the open reports (or everything with `include_closed`). When `status` is given it decides, and `include_closed` adds nothing. It combines with `mine`, `kind`, `since` and the distance. `mine=true` keeps only the reports you took. Send `latitude` and `longitude` together to get `distance_m` on every item (the order stays most urgent first). For polling, send the last answer's `server_time` as `since`: you get only the items that changed since, and that includes reports that were just resolved or marked false, so you can drop them from your list. `new_help_count`, `has_new_help` and `latest_report_id` always cover everything.
 
 **Request fields**
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `include_closed` | boolean | optional | in query; Also list resolved and false reports |
-| `status` | one of `new`, `handling`, `resolved`, `all` or null | optional | in query; Only this status: new, handling, resolved (closed: resolved and false) or all (open and closed). Not given: open reports |
+| `include_closed` | boolean | optional | in query; Also list resolved, false and cancelled reports |
+| `status` | one of `new`, `handling`, `resolved`, `all` or null | optional | in query; Only this status: new, handling, resolved (closed: resolved, false and cancelled) or all (open and closed). Not given: open reports |
 | `kind` | one of `help`, `hazard` or null | optional | in query |
 | `mine` | boolean | optional | in query; Only reports you took (the Mine filter) |
 | `latitude` | number or null | optional | in query; With longitude: add distance_m to each item |
@@ -594,7 +618,7 @@ Take it: New -> Being handled. If another Admin has it, you take it over (it is 
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved`, `false` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `false`, `cancelled` | required |  |
 | `is_new_help` | boolean | required |  |
 | `category` | string or null | optional |  |
 | `categories` | array of string | optional | default `[]` |
@@ -636,7 +660,7 @@ Give a report back: Being handled -> New, nobody assigned. Any Admin can, also f
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved`, `false` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `false`, `cancelled` | required |  |
 | `is_new_help` | boolean | required |  |
 | `category` | string or null | optional |  |
 | `categories` | array of string | optional | default `[]` |
@@ -679,7 +703,7 @@ Resolve. Needs `what_was_done`. The sender then sees Resolved.
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved`, `false` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `false`, `cancelled` | required |  |
 | `is_new_help` | boolean | required |  |
 | `category` | string or null | optional |  |
 | `categories` | array of string | optional | default `[]` |
@@ -722,7 +746,7 @@ Mark false. Needs a `reason`. A phone with 3 false reports is blocked from sendi
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved`, `false` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `false`, `cancelled` | required |  |
 | `is_new_help` | boolean | required |  |
 | `category` | string or null | optional |  |
 | `categories` | array of string | optional | default `[]` |
@@ -764,7 +788,7 @@ Verify a hazard: the public then sees it as Verified. Hazards only. Safe to call
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved`, `false` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `false`, `cancelled` | required |  |
 | `is_new_help` | boolean | required |  |
 | `category` | string or null | optional |  |
 | `categories` | array of string | optional | default `[]` |
@@ -1928,7 +1952,7 @@ No body.
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved`, `false` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `false`, `cancelled` | required |  |
 | `is_new_help` | boolean | required |  |
 | `category` | string or null | optional |  |
 | `categories` | array of string | optional | default `[]` |
@@ -2201,7 +2225,7 @@ No body.
 | --- | --- | --- | --- |
 | `id` | integer | required |  |
 | `kind` | one of `help`, `hazard` | required |  |
-| `status` | one of `new`, `being_handled`, `resolved` | required |  |
+| `status` | one of `new`, `being_handled`, `resolved`, `cancelled` | required |  |
 | `label` | string | required |  |
 | `category` | string or null | optional |  |
 | `latitude` | number | required |  |
@@ -2277,6 +2301,16 @@ No body.
 | `removed_by` | string or null | optional |  |
 | `delete_after` | string (date and time, UTC) or null | optional |  |
 | `days_left` | integer or null | optional |  |
+
+### ReportCancelledOut
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | integer | required |  |
+| `kind` | one of `help`, `hazard` | required |  |
+| `status` | string | required |  |
+| `label` | string | required |  |
+| `message` | string | required |  |
 
 ### ReportIn
 

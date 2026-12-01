@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 34 — Backend: a sender can cancel their own report
+New public route `POST /api/reports/{report_id}/cancel` (X-Phone-Id required, no body). Only the phone that sent the report can cancel it, and only while it is New (for a hazard, also not yet Verified); a report of another phone or one that does not exist gives the same 404, and a report that is being handled, Verified or already closed gives a 409 with a plain message. Cancelling twice is safe. New report status `cancelled`: closed, not a false report, left out of the open counts, the New queue and the public hazard routes; the sender sees "Cancelled" in `GET /api/reports/mine`, and Admins see it with `include_closed` or `status=resolved` / `all`. A cancelled hazard report leaves its group without changing the hazard the public sees. Hazards on the map are otherwise unchanged. The user site and the admin console still have to be switched to it. Added tests and regenerated `docs/API.md`.
+Backend owner: please review `report_service.py`, `report_routes.py` and the new tests.
+
 ## Update 33 — New public route: all Verified hazards
 New public route `GET /api/hazards/verified`: every open hazard that an Admin verified, anywhere in the city, as an approximate spot with a status and no details; it needs no position and has the same read limit as the near-me route. `GET /api/hazards/nearby` and `NEAR_ME_KM` are unchanged. The user site still has to switch to the new route. Added a test, a read-limit test and the leak-sweep entry; added one line to `docs/FRONTEND_TODO.md` (4.14) and regenerated `docs/API.md`.
 Backend owner: please review `report_service.py`, `report_routes.py` and the new test.

@@ -116,6 +116,17 @@ def test_the_admin_route_list_is_complete():
         assert needle in routes, needle
 
 
+def test_the_cancel_route_is_public_and_not_among_the_admin_routes():
+    """A sender cancels their own report with a phone ID, no sign-in: it must not be an admin route, and it must be on the route table."""
+    found = {(m, p): r for m, p, r in route_helpers.all_routes(app)}
+    route = found[("POST", "/api/reports/{report_id}/cancel")]
+    assert route_helpers.kind_of(route) == "public"
+    assert ("POST", "/api/reports/{report_id}/cancel") not in {(m, p) for m, p, _ in admin_routes()}
+    assert ("POST", "/api/reports/{report_id}/cancel") in route_helpers.openapi_operations(app)
+    # no phone ID: 400 (the same as /api/reports/mine), and never a 401 or a 5xx
+    assert client.post(fill("/api/reports/{report_id}/cancel")).status_code == 400
+
+
 def test_the_route_table_is_complete():
     """The sweeps below can only check routes they can see: the route finder must agree with the app's own OpenAPI list."""
     found = {(m, p) for m, p, _ in route_helpers.all_routes(app)}
