@@ -2,6 +2,9 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 31 — Admin console: audit log and activity
+Added the desktop Audit log under Accounts with filters, paging and redacted detail, plus personal recent actions in the name menu and phone Me screen. Added Change password to phone Me. Updated the admin docs and status rows.
+
 ## Update 30 — Admin console: Accounts
 Added the desktop Accounts tab with two sub-tabs. Admins: list, new account, lock, unlock, reset password, remove (a password is shown once, with a Copy button; a "Make one" button makes a strong one in the browser). Blocked phones: list and Unblock. Added Change password under the Admin's name in the top bar. Only `/admin`, docs and this file changed; the phone console is unchanged. The Audit log sub-tab is the next part.
 

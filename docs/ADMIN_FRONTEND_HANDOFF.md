@@ -214,7 +214,7 @@ Emergency numbers, advisories, official sources. **SUPPORTED** (add/reorder/sour
 
 ### 2.6 Accounts
 
-**SUPPORTED** (everything except Reset password and Lock is **NOT DESIGNED**).
+**SUPPORTED AND BUILT** in the desktop Accounts tab.
 
 - `GET /api/admin/users` -> `id`, `name`, `role` (always `admin`), `status` (`active`, `locked_by_admin`, `locked_for_wrong_tries`), `locked_until`, `created_at`, `created_by`, `last_sign_in_at` ("Today 21:40"; null if never). Show no role column, or one ADMIN label.
 - New account: `POST /api/admin/users` `{"name": ..., "password": ...}` (name 2 to 50 characters and not used by another account, password 8 to 200 characters). Leave `role` out (accepted and ignored for one release, then refused). 201.
@@ -224,22 +224,22 @@ Emergency numbers, advisories, official sources. **SUPPORTED** (add/reorder/sour
 
 ### 2.7 Audit log
 
-**SUPPORTED, NOT DESIGNED** (the mockup has no screen; where it sits on the desktop is undecided: a sub-view of Accounts is one option).
+**SUPPORTED AND BUILT** as a sub-tab of desktop Accounts.
 
 - `GET /api/admin/audit-log` query: `limit` (1 to 200, default 50), `offset`, `before_id`, `action` (exact, for example `report.resolve`), `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC, whole days). A bad date or `from` after `to` is 422.
 - Newest first. **Total in the `X-Total-Count` response header** (matches before `limit`/`offset`): use it for paging.
-- Item: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target` (for example `report:12`), `detail` (JSON: reasons and notes typed by Admins, never passwords, tokens or phone IDs). Actions in use: `auth.sign_in`, `auth.sign_out`, `auth.auto_lock`, `auth.change_password`, `user.create`, `user.lock`, `user.unlock`, `user.reset_password`, `user.remove`, `user.role_migrated`, `report.take` (detail may hold `taken_over_from`), `report.release`, `report.resolve`, `report.mark_false`, `report.verify`, `report.phone_blocked`, `report.phone_unblocked`, `report.block_expired`, `report.purge`, `place.approve`, `place.edit`, `place.reject`, `place.remove`, `place.restore`, `place.delete`, `place.purge`, `status.update` (an Admin's normal status update), `status.override`, `capacity.correct`, `advisory.create`, `advisory.update`, `advisory.pin`, `advisory.unpin`, `advisory.delete`, `advisory_source.add`, `advisory_source.update`, `advisory_source.remove`, `emergency_number.add`, `emergency_number.update`, `emergency_number.remove`, `emergency_number.reorder`, `settings.contact_update` (read from the code; show an unknown action as plain text). Old entries keep the role they had at the time (`admin`, `responder`, `super_admin`).
+- Item: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target`, `detail`. The UI shows newest first, redacts secret-like values and phone hash fragments, and summarizes detail before the expandable raw JSON. `report.phone_blocked` targets are displayed as "A phone".
 
 ### 2.8 Blocked phones
 
-**SUPPORTED, NOT DESIGNED** (the design lists "Blocked phones with Unblock" as missing).
+**SUPPORTED AND BUILT** as a desktop Accounts sub-tab.
 
 - `GET /api/admin/blocked-phones` -> `id`, `blocked_at`, `false_reports`, `expires_at` (null = never ends by itself). **No phone ID and no hash, on purpose**: show the row number and the date.
 - `POST /api/admin/blocked-phones/{id}/unblock` (no body) -> `{"message": "The phone can send reports again."}`; its false-report count starts again. 404 "That blocked phone was not found. It may already have been unblocked."
 
 ### 2.9 Change password
 
-**SUPPORTED, NOT DESIGNED on desktop** (design page 11 has it only on the phone Me screen; put it under the Admin's name).
+**SUPPORTED AND BUILT** in the Admin's desktop name menu and phone Me screen.
 
 - `POST /api/auth/change-password` `{"current_password": ..., "new_password": ...}` (each max 200; new at least 8 characters, different from the current one). Answer `{"message": "Your password was changed. You were signed out on N other device(s)."}`; your other sign-ins end, this one stays.
 - Errors: 403 "The current password is wrong." (counted: 5 per person and 20 per IP per 10 minutes); 429 "Too many wrong passwords. Please try again in about N minute(s)." (read N from the text); 422 "The password must be at least 8 characters." / "The new password must be different from the current one."; 401.
@@ -273,7 +273,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 
 - Name: `GET /api/me` (or the sign-in answer). The mockup shows "Responder · jsantos": there is **one** `name` field (also the sign-in name); show the name only, no role, no separate username.
 - **Change password** -> 2.9. **Signs out by itself after 30 minutes without use**: `idle_timeout_minutes` (1.1).
-- **My recent actions**: `GET /api/admin/me/activity?limit=20` (1 to 100) -> `handled_today` ("Handled 6 reports today": different reports you took and kept, resolved, marked false or verified since local midnight, `today_starts_at`), `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`; your own actions only, sign-ins left out). "Today" uses the server setting `ADMIN_DAY_UTC_OFFSET_HOURS` (default 8).
+- **My recent actions**: `GET /api/admin/me/activity?limit=20` (1 to 100) -> `handled_today` ("Handled 6 reports today": different reports you took and kept, resolved, marked false or verified since local midnight, `today_starts_at`), `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`; your own actions only, sign-ins left out). "Today" uses the server setting `ADMIN_DAY_UTC_OFFSET_HOURS` (default 8). The name menu says "My recent actions (sign-ins are not listed)". Sign out is above the activity list on phone Me.
 - **Call the control room**: `control_room_number` from `GET /api/admin/contact-settings`; `null` = not set: show "Number not set yet" and no call button; else a `tel:` link. The mockup says "Number set by the Super admin": say "set by an Admin". (There is no designed screen to set it: 2.4.)
 - **Sign out**: `POST /api/auth/sign-out`.
 - Footnote in the mockup ("managed by a Super admin on a computer"): say "managed by an Admin on a computer".
@@ -337,29 +337,17 @@ Mobile hazard detail; desktop red alert; Place edit form, reject reason, Compare
 
 ## 5. Leftovers in the user site
 
-The user site must not mention the admin console or the old roles. These places still do (do not edit them as part of the docs work; each is a change for the user site's developer):
+Checked `frontend/src` (including parked `_later`) and `docs/FRONTEND_TODO.md` items 4.13 and 4.15. The active user site has no admin sign-in link or route, and no role wording from the old staff mockup. Item 4.13 is complete. The Contact support page already reads `GET /api/support-contact` (`MenuPages.tsx`). Do not treat parked `_later` code as part of the live site.
 
-| File | What it has | Change |
-| --- | --- | --- |
-| `frontend/src/components/HamburgerMenu.tsx` (about line 219, the `<footer className="hm-footer">`) | the row "Admin sign in" with `navigate("/admin")` | delete the row and the footer (4.13 in FRONTEND_TODO) |
-| `frontend/src/components/HamburgerMenu.css` (the "Footer: Admin sign in" block, `.hm-footer`) | styles for that footer | delete with the row |
-| `frontend/src/App.tsx` | `import { AdminSignInPage }`, the comment about `/admin`, `<Route path="/admin" ...>` | delete the import, the comment and the route; build the real sign-in in the admin console |
-| `frontend/src/pages/AdminSignInPage.tsx` and `AdminSignInPage.css` | placeholder "Staff sign in ... for Responders and Super admins ... is not available yet", with a link back to `/map` | delete both files |
-| `frontend/src/components/TopBarNav.css` | `.topbar-admin` rules ("Admin sign in" on the right of the bar) and a comment; nothing in `TopBar.tsx` uses the class | delete the rules and the comment |
-| `frontend/src/components/MenuPages.tsx` (line 10 comment, line 137) | "Contact details are set by the Super admin" and a comment about staff accounts | say "set by an Admin" (or remove the line); read the values from `GET /api/support-contact` (FRONTEND_TODO 4.15) |
-| `frontend/src/components/MenuPages.tsx` (FAQ answer, line 66) | "It is meant for responders only" | "It is meant for Admins only" |
-| `frontend/src/components/IncidentPanel.tsx` (lines 13, 20 comments; messages at 234, 321, 442, 553) | "responders" in "Please enter a phone number so responders can reach you.", "Goes to responders only...", "(required, only responders see it)", "This report goes to responders only..." | "Admins". The server's own answer text already says "Admins" |
-| `frontend/src/pages/MapPage.tsx` (line 85 comment) | lists "Admin sign in" among the menu items | update the comment |
-| `frontend/src/_later/` | parked code | not checked; it is not used |
+## 6. Decisions for the admin frontend
 
-Also: the mockup pages for the user site (12, 30, 31, 32, 35) say "responders", "Admin sign in" and "Super admin": when those screens are built, use "Admins" and leave the menu row out. The user site's calls to `/api/responder/*`, if any exist in a branch, are `/api/admin/*` now; the user site makes **no** admin calls at all.
+Recorded decisions:
 
-## 6. Open decisions for the admin frontend
+- The only role is **Admin**. The token stays in this site's `sessionStorage` and goes only in the Authorization header.
+- Taking over a report asks for confirmation first. The server takes it over when the action is confirmed.
+- Status-filtered report lists re-read the full list on every poll so entries leaving a filter disappear promptly.
+- The former Places tab is **Facilities**.
+- Content, Accounts, Audit log and Blocked phones are computer-only. Phone Me includes Change password and recent actions.
+- Audit log is a sub-tab of Accounts; Change password and personal recent actions are in the name menu.
 
-- Where the admin token is kept (note (b)). Fixed rules: never reachable from the user site, never in a URL.
-- How the console signs out on real inactivity (1.1).
-- Which maps app **Navigate** opens.
-- What "All" means on the Live map (2.2).
-- Where Audit log, Blocked phones, Change password and Contact settings sit on the desktop.
-- The reasons in the "Mark as false" list (1.4).
-- How place names are shown on a report (2.2).
+Still open: which maps app **Navigate** opens; how place names are shown on a report; and any future changes to the false-report reasons (1.4).

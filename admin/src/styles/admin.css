@@ -65,9 +65,26 @@ button, select, textarea, input { font-family: inherit; }
 .user-menu-btn:hover, .user-menu-btn[aria-expanded="true"] { background: rgb(255 255 255 / 0.15); }
 .user-menu-name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-menu-arrow { flex: none; font-size: 0.8rem; }
-.user-menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 180px; background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); box-shadow: 0 6px 20px rgb(15 47 72 / 0.2); padding: 4px; }
+.user-menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; width: min(360px, calc(100vw - 24px)); max-height: min(75vh, 640px); overflow: auto; background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); box-shadow: 0 6px 20px rgb(15 47 72 / 0.2); padding: 4px; }
 .user-menu-list button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px var(--space-3); border-radius: var(--radius-sm); font: inherit; color: var(--admin-ink); cursor: pointer; }
 .user-menu-list button:hover { background: #eef4f9; }
+.user-menu-activity { padding: 10px; }
+.activity-panel { min-width: 0; }
+.activity-handled { margin: 8px 0; }
+.activity-list, .audit-list { list-style: none; padding: 0; margin: 0; }
+.activity-list li, .audit-list li { border-top: 1px solid var(--admin-line); padding: 10px 0; overflow-wrap: anywhere; }
+.activity-list time, .audit-meta { display: block; color: #4a6479; font-size: .82rem; margin-top: 3px; }
+.activity-list details, .audit-list details { margin-top: 6px; }
+.activity-list pre, .audit-list pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; background: #f3f6f9; padding: 8px; border-radius: var(--radius-sm); font-size: .78rem; }
+.audit-panel { max-width: 1100px; margin: 0 auto; }
+.audit-filters { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)) auto; align-items: end; gap: var(--space-2); margin-bottom: var(--space-3); }
+.audit-filters .field { min-width: 0; }
+.audit-filters input { width: 100%; min-width: 0; }
+.audit-count { font-weight: 700; margin: 12px 0; }
+.audit-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.audit-paging { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; }
+@media (max-width: 900px) { .audit-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .audit-filters { grid-template-columns: 1fr; } }
 .shell-main { flex: 1; min-height: 0; }
 .coming { padding: var(--space-6); }
 .coming h1 { font-family: var(--font-heading); margin: 0 0 var(--space-2); }
@@ -363,3 +380,10 @@ button, select, textarea, input { font-family: inherit; }
 .dialog .pw-shown { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.02em; background: #f3f7fa; }
 .field-note { color: #4a6479; font-size: 0.8rem; }
 .pw-note { margin: 0 !important; }
+
+/* ---------- Audit log and name menu fixes ---------- */
+.user-menu-list { color: var(--admin-ink); }
+.user-menu-list .link-btn { display: inline; width: auto; padding: 0; }
+.audit-filters, .audit-count, .audit-list, .audit-paging { padding-left: var(--space-5); padding-right: var(--space-5); }
+.audit-panel > .notice-error, .audit-panel > .empty { margin-left: var(--space-5); margin-right: var(--space-5); }
+.audit-filters input { box-sizing: border-box; height: 40px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-2); font-size: 0.95rem; background: #fff; color: inherit; }

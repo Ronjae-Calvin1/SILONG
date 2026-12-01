@@ -85,10 +85,10 @@ Every call goes through `request()` in `src/api/client.ts`: JSON in and out, `X-
 
 ### 3.4 Admin token (admin console only)
 
-- [ ] Keep it in memory (API.md, flow 1: "Keep the token in memory"). A reload means sign in again. Other places are a decision, see 7. Whatever is chosen: the token is never reachable from the user site (the two sites are two origins) and is never put in a URL, a query string or the `#` part of a link.
-- [ ] Idle sign-out is 30 minutes without any request; each request restarts it. `user.idle_timeout_minutes` in the sign-in answer says the number.
-- [ ] Any `401` on an Admin call: clear the token and go to the sign-in screen with the "You were signed out" message. A `403` on an Admin call (account locked or removed while the sign-in was alive) is handled the same way.
-- [ ] Sign out: `POST /api/auth/sign-out` (sends the token), then drop it. Safe to call twice.
+- [x] Keep the token in this site's `sessionStorage`; send it only in the `Authorization` header. A reload rechecks the token with `GET /api/me`. It is never put in a URL or shared with the user site.
+- [x] Idle sign-out uses `user.idle_timeout_minutes` from sign-in; each request restarts the timer.
+- [x] Any `401` or `403` on an Admin call clears the token and shows "You were signed out" with the sign-in screen.
+- [x] Sign out: `POST /api/auth/sign-out` (sends the token), then drop it. Safe to call twice.
 
 ### 3.5 Times and ids
 
@@ -368,13 +368,13 @@ Accounts (computer):
 
 Audit log and blocked phones (computer):
 
-- [ ] `GET /api/admin/audit-log`, newest first. Query: `limit`, `offset`, `before_id`, `action`, `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC; a bad date is 422). Read the total from the `X-Total-Count` response header for paging. Item fields: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target`, `detail`.
+- [x] `GET /api/admin/audit-log`, newest first. Filters: `action`, `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC). Pages use `limit=50`, `offset` and `X-Total-Count`. Detail has a readable summary and expandable redacted JSON; a blocked-phone target is shown as "A phone".
 - [x] `GET /api/admin/blocked-phones` (`id`, `blocked_at`, `false_reports`, `expires_at`; never the phone ID). `POST /api/admin/blocked-phones/{block_id}/unblock`. The phone's false-report count starts again.
 
 Me (phone; the same data is useful on a computer):
 
-- [ ] Name from `GET /api/me`. Change password (5.1). "Signs out by itself after 30 minutes without use" (`idle_timeout_minutes`).
-- [ ] My recent actions: `GET /api/admin/me/activity` (`limit` 1 to 100, default 20): `handled_today`, `today_starts_at`, `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`). Your own actions only; sign-ins are left out.
+- [x] Name from `GET /api/me`. Change password (5.1). "Signs out by itself after 30 minutes without use" (`idle_timeout_minutes`).
+- [x] My recent actions: `GET /api/admin/me/activity` (`limit` 1 to 100, default 20): `handled_today`, `today_starts_at`, `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`). Your own actions only; sign-ins are left out. The phone Me screen keeps Sign out above this list.
 - [x] Call the control room: `control_room_number` from `GET /api/admin/contact-settings`; `null` means not set.
 
 ### 5.3 What the backend does NOT have (do not look for it)
@@ -450,7 +450,7 @@ Done when (sign in as "Demo Admin"):
 - [ ] Advisories and sources (5.2): M
 - [ ] Emergency numbers with order, contact settings (5.2): M
 - [x] Accounts (5.2): M
-- [ ] Audit log with filters and paging (5.2): M
+- [x] Audit log with filters and paging (5.2): M
 - [x] Blocked phones, delete for good (5.2): S
 
 Done when (sign in as "Demo Admin", on a computer):

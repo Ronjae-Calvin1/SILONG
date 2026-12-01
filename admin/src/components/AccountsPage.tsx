@@ -5,8 +5,9 @@ import { useAuth } from "../auth";
 import { dateTime } from "./format";
 import BlockedPhonesPanel from "./BlockedPhonesPanel";
 import { CreateAccountDialog, LockAccountDialog, PasswordShownDialog, RemoveAccountDialog, ResetPasswordDialog } from "./AccountDialogs";
+import AuditLogPanel from "./AuditLogPanel";
 
-type Tab = "admins" | "blocked";
+type Tab = "admins" | "blocked" | "audit";
 type Open =
   | { kind: "create" }
   | { kind: "lock"; account: Account }
@@ -28,11 +29,11 @@ export default function AccountsPage() {
         </div>
       </header>
       <nav className="content-sections" aria-label="Accounts sections">
-        {([["admins", "Admins"], ["blocked", "Blocked phones"]] as [Tab, string][]).map(([id, label]) => (
+        {([["admins", "Admins"], ["blocked", "Blocked phones"], ["audit", "Audit log"]] as [Tab, string][]).map(([id, label]) => (
           <button key={id} className={`pill ${tab === id ? "pill-on" : ""}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
         ))}
       </nav>
-      {tab === "admins" ? <AdminsPanel /> : <BlockedPhonesPanel />}
+      {tab === "admins" ? <AdminsPanel /> : tab === "blocked" ? <BlockedPhonesPanel /> : <AuditLogPanel />}
     </div>
   );
 }
