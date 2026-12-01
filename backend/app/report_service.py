@@ -42,12 +42,13 @@ from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException, Request
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import audit, config
 from .database import SessionLocal
 from .evac_service import distance_m, hash_ip
-from .models import BlockedPhone, ForgivenPhone, Report, User
+from .models import BlockedPhone, ForgivenPhone, HazardGoneFlag, Report, User
 
 HELP, HAZARD = "help", "hazard"
 NEW, BEING_HANDLED, RESOLVED, FALSE, CANCELLED = "new", "being_handled", "resolved", "false", "cancelled"
@@ -369,14 +370,43 @@ def verified_hazards(db: Session) -> List[dict]:
     return out
 
 
+def flag_gone(db: Session, phone_hash: str, hazard_id: int, lat: float, lng: float) -> None:
+    """
+    A phone near an open hazard says "It is gone". This only records one flag for the Admins (see
+    _item: gone_reports, may_be_gone); nothing the public sees changes. `hazard_id` is the public id
+    (the same one nearby_hazards gives). Only an open hazard that is Unconfirmed or Verified can be
+    flagged: anything else gives the same 404. The position must be within NEAR_ME_KM of the hazard's
+    APPROXIMATE spot (the same measure as nearby_hazards), else 403. The position is used here only
+    and is never stored. A phone flags a hazard once; again is safe and changes nothing.
+    """
+    groups = _open_hazard_groups(db)
+    anchors = _anchors(db, groups)
+    key = next((k for k in groups if anchors[k].id == hazard_id), None)
+    if key is None or hazard_state(groups[key]) == "pending":
+        raise ReportError(404, "Hazard not found.")
+    a_lat, a_lng = approximate(anchors[key].latitude, anchors[key].longitude)
+    if distance_m(lat, lng, a_lat, a_lng) > config.NEAR_ME_KM * 1000:
+        raise ReportError(403, "You need to be near this hazard to say it is gone.")
+    if db.query(HazardGoneFlag.id).filter(HazardGoneFlag.group_id == key, HazardGoneFlag.phone_hash == phone_hash).first():
+        return
+    db.add(HazardGoneFlag(group_id=key, phone_hash=phone_hash, created_at=_now()))
+    try:
+        db.commit()
+    except IntegrityError:  # the same phone sent it twice at once: the flag is already there
+        db.rollback()
+
+
 # ------------------------------------------------------------ what Admins see
 
-def _item(rows: List[Report], viewer: Optional[str] = None, anchor: Optional[Report] = None) -> dict:
+def _item(rows: List[Report], viewer: Optional[str] = None, anchor: Optional[Report] = None,
+          gone: Optional[Dict[int, int]] = None) -> dict:
     """
     One line of the Admin list: a help request, or a whole hazard group. `viewer` is the signed-in Admin's name (for is_mine).
     `rows` are the reports that still count (a cancelled report in a hazard group is left out; a group that is
     cancelled all through has only cancelled rows). `anchor` is the first report of the hazard group: its id is
     the item's id, so the id stays the same when that report was cancelled and matches the public hazard id.
+    `gone` is {hazard group: number of phones that said "It is gone"} (see _gone_counts); only an OPEN hazard
+    uses it, so a help request and a closed hazard always get 0 and False.
     """
     first = rows[0]
     is_hazard = first.kind == HAZARD
@@ -391,6 +421,7 @@ def _item(rows: List[Report], viewer: Optional[str] = None, anchor: Optional[Rep
             contacts.append(r.contact)
         if r.note and r.note not in notes:
             notes.append(r.note)
+    gone_reports = (gone or {}).get(_group_key(first), 0) if is_hazard and first.status in OPEN else 0
     return dict(
         id=anchor.id if anchor is not None else first.id, kind=first.kind, status=first.status,
         is_new_help=first.kind == HELP and first.status == NEW,
@@ -407,7 +438,18 @@ def _item(rows: List[Report], viewer: Optional[str] = None, anchor: Optional[Rep
         verified=verified is not None, verified_by=verified.verified_by if verified else None,
         hazard_state=state,
         phones=len({r.phone_hash for r in rows}), report_count=len(rows),
+        gone_reports=gone_reports, may_be_gone=gone_reports >= config.GONE_FLAGS_TO_REVIEW,
     )
+
+
+def _gone_counts(db: Session, keys) -> Dict[int, int]:
+    """{hazard group: number of different phones that said \"It is gone\"} for the given groups (one query)."""
+    keys = list(keys)
+    if not keys:
+        return {}
+    rows = (db.query(HazardGoneFlag.group_id, func.count(HazardGoneFlag.id))
+            .filter(HazardGoneFlag.group_id.in_(keys)).group_by(HazardGoneFlag.group_id).all())
+    return {k: n for k, n in rows}
 
 
 def admin_list(
@@ -434,6 +476,9 @@ def admin_list(
     if since is not None:
         changed = q.filter(Report.updated_at >= since).all()
         groups = {r.group_id if r.group_id is not None else r.id for r in changed if r.kind == HAZARD}
+        # A new "It is gone" flag is a change too: the Admin screen must see gone_reports go up. (The flag does not
+        # touch updated_at, so the sender's own report does not change either.)
+        groups |= {g for (g,) in db.query(HazardGoneFlag.group_id).filter(HazardGoneFlag.created_at >= since).all()}
         rows = [r for r in changed if r.kind == HELP]
         if groups:
             rows += db.query(Report).filter(Report.kind == HAZARD, Report.group_id.in_(groups)).all()
@@ -458,7 +503,8 @@ def admin_list(
         for (k,) in alive:
             groups.pop(k, None)
     anchors = _anchors(db, groups)
-    items += [_item(_live(g), viewer, anchors[k]) for k, g in groups.items()]
+    gone = _gone_counts(db, groups)
+    items += [_item(_live(g), viewer, anchors[k], gone) for k, g in groups.items()]
     if wanted is not None:  # also narrows the `since` list (a group is always in one state)
         items = [i for i in items if i["status"] in wanted]
     if mine:
@@ -544,7 +590,10 @@ def _target(rows: List[Report]) -> str:
 
 def _answer(db: Session, rows: List[Report], viewer: str) -> dict:
     """The Admin item for what an action just changed."""
-    return _item(rows, viewer, _anchors(db, {_group_key(rows[0]): rows})[_group_key(rows[0])] if rows[0].kind == HAZARD else None)
+    if rows[0].kind != HAZARD:
+        return _item(rows, viewer)
+    key = _group_key(rows[0])
+    return _item(rows, viewer, _anchors(db, {key: rows})[key], _gone_counts(db, [key]))
 
 
 def take(db: Session, user: User, report_id: int, request: Optional[Request]) -> dict:
@@ -729,6 +778,9 @@ def purge_old_reports(db: Session, now: Optional[datetime] = None) -> int:
     """
     cutoff = (now or _now()) - timedelta(days=config.REPORTS_KEEP_DAYS)
     deleted = db.query(Report).filter(Report.created_at < cutoff).delete(synchronize_session=False)
+    # "It is gone" flags of hazard groups that no longer have any report.
+    alive = db.query(func.coalesce(Report.group_id, Report.id)).filter(Report.kind == HAZARD)
+    db.query(HazardGoneFlag).filter(~HazardGoneFlag.group_id.in_(alive)).delete(synchronize_session=False)
     if deleted:
         audit.record(db, None, "report.purge", detail={"deleted": deleted, "older_than_days": config.REPORTS_KEEP_DAYS})
     db.commit()

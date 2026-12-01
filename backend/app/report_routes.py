@@ -6,6 +6,7 @@ Help requests and hazard reports.
     POST /api/reports/{id}/cancel              public, X-Phone-Id   the sender cancels their own report (only while it is New)
     GET  /api/hazards/nearby                   public               hazards within the near-me range (approximate spot)
     GET  /api/hazards/verified                 public               every Verified hazard in the city (approximate spot, no position needed)
+    POST /api/hazards/{hazard_id}/gone         public, X-Phone-Id   "It is gone": asks an Admin to check a hazard again (body: your position)
     GET  /api/admin/reports                    admin                list for the Admin screens (poll ~10 s; ?status, ?mine, ?latitude&longitude, ?since)
     POST /api/admin/reports/{id}/take          admin                also takes over a report another Admin is handling
     POST /api/admin/reports/{id}/release       admin                give any open report back to New (yours or another Admin's)
@@ -29,7 +30,7 @@ from .database import get_db
 from .models import User
 from .rate_limit import read_limiter, report_limiter
 from .report_schemas import (
-    MarkFalseIn, MyReportOut, NearbyHazardOut, ReportCancelledOut, ReportIn, ReportSentOut, ResolveIn,
+    GoneIn, GoneOut, MarkFalseIn, MyReportOut, NearbyHazardOut, ReportCancelledOut, ReportIn, ReportSentOut, ResolveIn,
     AdminListOut, AdminReportOut, admin_item_out, admin_list_out, my_report_out, nearby_hazard_out, nearby_hazard_out, nearby_hazard_out,
 )
 
@@ -152,6 +153,22 @@ def verified_hazards(request: Request, phone: Optional[str] = Depends(optional_p
     return [nearby_hazard_out(h) for h in report_service.verified_hazards(db)]
 
 
+@router.post("/api/hazards/{hazard_id}/gone", response_model=GoneOut)
+def hazard_gone(
+    hazard_id: int, payload: GoneIn, request: Request,
+    phone: str = Depends(required_phone), db: Session = Depends(get_db),
+):
+    """
+    Say that a hazard near you is gone. `hazard_id` is the id that /api/hazards/nearby and /api/hazards/verified give; send your
+    position as `latitude` and `longitude` (used for this answer only, never stored). It only asks an Admin to check again: the hazard
+    stays on the map. Only an open Unconfirmed or Verified hazard can be flagged (any other id gives 404), you must be within the
+    near-me range of its approximate spot (otherwise 403), and one phone counts once, so sending it again is safe.
+    """
+    _read_limit(request, phone)
+    report_service.flag_gone(db, phone, hazard_id, payload.latitude, payload.longitude)
+    return GoneOut(ok=True)
+
+
 # ---- Admins ----
 
 @router.get("/api/admin/reports", response_model=AdminListOut)
@@ -180,7 +197,7 @@ def admin_reports(
     `mine=true` keeps only the reports you took. Send `latitude` and `longitude` together to get
     `distance_m` on every item (the order stays most urgent first). For polling, send the last answer's
     `server_time` as `since`: you get only the items that changed since, and that includes reports that were
-    just resolved or marked false, so you can drop them from your list. `new_help_count`, `has_new_help`
+    just resolved or marked false, so you can drop them from your list, and a hazard that just got a new "It is gone" flag (its `gone_reports` went up). `new_help_count`, `has_new_help`
     and `latest_report_id` always cover everything.
     """
     if (latitude is None) != (longitude is None):

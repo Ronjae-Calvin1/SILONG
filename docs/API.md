@@ -80,7 +80,7 @@ body is a list of `{type, loc, msg}`). Show `detail` to the person when it is a 
 3. An Admin signs in, `GET /api/admin/places` (the queue; `possible_duplicate` is set when a same-name center is within 30 m), then `POST /api/admin/places/{id}/approve` (or `.../reject` with an optional `reason`).
 4. An Admin can fix details later with `PATCH /api/admin/places/{id}`.
 
-This reference lists **62 endpoints** in 10 areas.
+This reference lists **63 endpoints** in 10 areas.
 
 
 ---
@@ -422,6 +422,7 @@ Let this phone send reports again. Its count of false reports starts from zero, 
 | `POST` | `/api/reports/{report_id}/cancel` | Public (X-Phone-Id required) | Cancel a report you sent, if no Admin has taken it yet and, for a hazard, it is not verified. Only the phone that sent it can cancel it. Cancelling it again is safe. Otherwise you get a 409 that says why. |
 | `GET` | `/api/hazards/nearby` | Public (X-Phone-Id optional) | Hazards within the near-me range (config.NEAR_ME_KM) that are Unconfirmed or Verified, as an approximate spot with a status and no details. The position you send is used for this answer only and is not stored. |
 | `GET` | `/api/hazards/verified` | Public (X-Phone-Id optional) | Every open hazard that an Admin has verified, anywhere in the city, as an approximate spot with a status and no details. Needs no position. Use it to draw all Verified hazards on the map; GET /api/hazards/nearby is the one for "near me". |
+| `POST` | `/api/hazards/{hazard_id}/gone` | Public (X-Phone-Id required) | Say that a hazard near you is gone. `hazard_id` is the id that /api/hazards/nearby and /api/hazards/verified give; send your position as `latitude` and `longitude` (used for this answer only, never stored). It only asks an Admin to check again: the hazard stays on the map. Only an open Unconfirmed or Verified hazard can be flagged (any other id gives 404), you must be within the near-me range of its approximate spot (otherwise 403), and one phone counts once, so sending it again is safe. |
 | `GET` | `/api/admin/reports` | Admin | Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. |
 | `POST` | `/api/admin/reports/{report_id}/take` | Admin | Take it: New -> Being handled. If another Admin has it, you take it over (it is reassigned to you). 409 only if it is closed. Safe to call twice. |
 | `POST` | `/api/admin/reports/{report_id}/release` | Admin | Give a report back: Being handled -> New, nobody assigned. Any Admin can, also for one another Admin took. 409 only if it is closed. Safe to call twice. |
@@ -570,11 +571,32 @@ A list of `NearbyHazardOut`.
 | `report_count` | integer | required |  |
 | `last_reported_at` | string (date and time, UTC) | required |  |
 
+### `POST /api/hazards/{hazard_id}/gone`
+
+**Who:** Public (X-Phone-Id required)
+
+Say that a hazard near you is gone. `hazard_id` is the id that /api/hazards/nearby and /api/hazards/verified give; send your position as `latitude` and `longitude` (used for this answer only, never stored). It only asks an Admin to check again: the hazard stays on the map. Only an open Unconfirmed or Verified hazard can be flagged (any other id gives 404), you must be within the near-me range of its approximate spot (otherwise 403), and one phone counts once, so sending it again is safe.
+
+**Request fields**
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `X-Phone-Id` | string (16 to 64 letters, digits, - or _) | required | in header |
+| `hazard_id` | integer | required | in path |
+| `latitude` | number | required | in body; min -90.0; max 90.0 |
+| `longitude` | number | required | in body; min -180.0; max 180.0 |
+
+**Response** `200`
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `ok` | boolean | optional | default `True` |
+
 ### `GET /api/admin/reports`
 
 **Who:** Admin
 
-Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. `status` (new, handling, resolved, all) lists only that status; `resolved` includes reports marked false and reports the sender cancelled (status `cancelled`), and `all` includes closed ones. Not given, you get the open reports (or everything with `include_closed`). When `status` is given it decides, and `include_closed` adds nothing. It combines with `mine`, `kind`, `since` and the distance. `mine=true` keeps only the reports you took. Send `latitude` and `longitude` together to get `distance_m` on every item (the order stays most urgent first). For polling, send the last answer's `server_time` as `since`: you get only the items that changed since, and that includes reports that were just resolved or marked false, so you can drop them from your list. `new_help_count`, `has_new_help` and `latest_report_id` always cover everything.
+Poll this about every `refresh_seconds` (10). `has_new_help` is true while any help request is still New: show the red "Needs help" alert. Open reports only, unless include_closed is set. A hazard is one line for all reports about the same place. `status` (new, handling, resolved, all) lists only that status; `resolved` includes reports marked false and reports the sender cancelled (status `cancelled`), and `all` includes closed ones. Not given, you get the open reports (or everything with `include_closed`). When `status` is given it decides, and `include_closed` adds nothing. It combines with `mine`, `kind`, `since` and the distance. `mine=true` keeps only the reports you took. Send `latitude` and `longitude` together to get `distance_m` on every item (the order stays most urgent first). For polling, send the last answer's `server_time` as `since`: you get only the items that changed since, and that includes reports that were just resolved or marked false, so you can drop them from your list, and a hazard that just got a new "It is gone" flag (its `gone_reports` went up). `new_help_count`, `has_new_help` and `latest_report_id` always cover everything.
 
 **Request fields**
 
@@ -641,6 +663,8 @@ Take it: New -> Being handled. If another Admin has it, you take it over (it is 
 | `hazard_state` | one of `pending`, `unconfirmed`, `verified` or null | optional |  |
 | `phones` | integer | required |  |
 | `report_count` | integer | required |  |
+| `gone_reports` | integer | optional | How many different phones said "It is gone" about this open hazard. Help requests and closed hazards always show 0; default `0` |
+| `may_be_gone` | boolean | optional | True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show "may be gone: please check again". The hazard stays on the public map until an Admin resolves it; default `False` |
 
 ### `POST /api/admin/reports/{report_id}/release`
 
@@ -683,6 +707,8 @@ Give a report back: Being handled -> New, nobody assigned. Any Admin can, also f
 | `hazard_state` | one of `pending`, `unconfirmed`, `verified` or null | optional |  |
 | `phones` | integer | required |  |
 | `report_count` | integer | required |  |
+| `gone_reports` | integer | optional | How many different phones said "It is gone" about this open hazard. Help requests and closed hazards always show 0; default `0` |
+| `may_be_gone` | boolean | optional | True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show "may be gone: please check again". The hazard stays on the public map until an Admin resolves it; default `False` |
 
 ### `POST /api/admin/reports/{report_id}/resolve`
 
@@ -726,6 +752,8 @@ Resolve. Needs `what_was_done`. The sender then sees Resolved.
 | `hazard_state` | one of `pending`, `unconfirmed`, `verified` or null | optional |  |
 | `phones` | integer | required |  |
 | `report_count` | integer | required |  |
+| `gone_reports` | integer | optional | How many different phones said "It is gone" about this open hazard. Help requests and closed hazards always show 0; default `0` |
+| `may_be_gone` | boolean | optional | True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show "may be gone: please check again". The hazard stays on the public map until an Admin resolves it; default `False` |
 
 ### `POST /api/admin/reports/{report_id}/mark-false`
 
@@ -769,6 +797,8 @@ Mark false. Needs a `reason`. A phone with 3 false reports is blocked from sendi
 | `hazard_state` | one of `pending`, `unconfirmed`, `verified` or null | optional |  |
 | `phones` | integer | required |  |
 | `report_count` | integer | required |  |
+| `gone_reports` | integer | optional | How many different phones said "It is gone" about this open hazard. Help requests and closed hazards always show 0; default `0` |
+| `may_be_gone` | boolean | optional | True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show "may be gone: please check again". The hazard stays on the public map until an Admin resolves it; default `False` |
 
 ### `POST /api/admin/reports/{report_id}/verify`
 
@@ -811,6 +841,8 @@ Verify a hazard: the public then sees it as Verified. Hazards only. Safe to call
 | `hazard_state` | one of `pending`, `unconfirmed`, `verified` or null | optional |  |
 | `phones` | integer | required |  |
 | `report_count` | integer | required |  |
+| `gone_reports` | integer | optional | How many different phones said "It is gone" about this open hazard. Help requests and closed hazards always show 0; default `0` |
+| `may_be_gone` | boolean | optional | True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show "may be gone: please check again". The hazard stays on the public map until an Admin resolves it; default `False` |
 
 ---
 
@@ -1975,6 +2007,8 @@ No body.
 | `hazard_state` | one of `pending`, `unconfirmed`, `verified` or null | optional |  |
 | `phones` | integer | required |  |
 | `report_count` | integer | required |  |
+| `gone_reports` | integer | optional | How many different phones said "It is gone" about this open hazard. Help requests and closed hazards always show 0; default `0` |
+| `may_be_gone` | boolean | optional | True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show "may be gone: please check again". The hazard stays on the public map until an Admin resolves it; default `False` |
 
 ### AdminStatusOut
 
@@ -2188,6 +2222,19 @@ No body.
 | `spaces_left` | integer or null | optional |  |
 | `percent_full` | number or null | optional |  |
 | `is_outdated` | boolean or null | optional |  |
+
+### GoneIn
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `latitude` | number | required | min -90.0; max 90.0 |
+| `longitude` | number | required | min -180.0; max 180.0 |
+
+### GoneOut
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `ok` | boolean | optional | default `True` |
 
 ### MarkFalseIn
 

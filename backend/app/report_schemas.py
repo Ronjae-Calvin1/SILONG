@@ -130,6 +130,19 @@ class ResolveIn(BaseModel):
         return v
 
 
+class GoneIn(BaseModel):
+    """The position of the person who says a hazard is gone. Used for this answer only, never stored. Nothing else is accepted."""
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+class GoneOut(BaseModel):
+    """The answer to "It is gone". It never says how many phones flagged the hazard."""
+    ok: bool = True
+
+
 class MarkFalseIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: str
@@ -170,6 +183,8 @@ class AdminReportOut(BaseModel):
     hazard_state: Optional[Literal["pending", "unconfirmed", "verified"]] = None  # hazards only
     phones: int  # different phones that sent it
     report_count: int
+    gone_reports: int = Field(default=0, description="How many different phones said \"It is gone\" about this open hazard. Help requests and closed hazards always show 0")
+    may_be_gone: bool = Field(default=False, description="True when gone_reports reaches GONE_FLAGS_TO_REVIEW (default 2): show \"may be gone: please check again\". The hazard stays on the public map until an Admin resolves it")
 
 
 class AdminListOut(BaseModel):
