@@ -34,6 +34,11 @@ os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp) / 'test.db'}"
 os.environ["SIGNIN_IP_MAX_ATTEMPTS"] = "1000"
 os.environ["WEATHER_RETRY_SECONDS"] = "0"
 os.environ["CHAT_IP_MAX_QUESTIONS"] = "1000"
+# The owner's real backend/.env may hold a Gemini key and CHAT_PROVIDER=gemini. The tests must never use
+# them (no real call, no quota used): a variable that is already set always wins over backend/.env.
+os.environ["CHAT_PROVIDER"] = "placeholder"
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["GEMINI_MODEL"] = "gemini-3.1-flash-lite"
 BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
