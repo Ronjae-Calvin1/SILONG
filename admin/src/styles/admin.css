@@ -314,6 +314,20 @@ button, select, textarea, input { font-family: inherit; }
 @keyframes legend-up { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .phone-legend-body { animation: none; } }
 .map-card { position: absolute; z-index: 3; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); background: #fff; border-radius: var(--radius-lg); padding: var(--space-3); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: var(--space-2); }
+/* Phone map card: info rows, then the buttons in two columns; at most about two thirds of the map, scrolling inside */
+.map-card { max-height: 68%; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+.map-card .card-top { align-items: flex-start; }
+.map-card-top-right { display: inline-flex; align-items: center; gap: var(--space-1); }
+.map-card-close { display: grid; place-items: center; flex: none; width: var(--tap-min); height: var(--tap-min); margin: -4px -4px 0 0; border: 0; border-radius: 50%; background: #eef3f8; color: var(--admin-ink); cursor: pointer; }
+.map-card-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.map-card-close:hover, .map-card-close:active { background: #dce6ef; }
+.map-card .card-title { font-family: var(--font-heading); font-weight: 600; }
+.map-card-info { margin: 0; display: grid; gap: 4px; padding: var(--space-2) var(--space-3); background: rgb(15 47 72 / 0.05); border-radius: var(--radius-md); }
+.map-card-info div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.map-card-info dt { color: #4a6479; flex: none; }
+.map-card-info dd { margin: 0; text-align: right; font-weight: 600; color: var(--admin-ink); overflow-wrap: anywhere; }
+.actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.actions-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .phone-me { padding: var(--ui-gutter); display: flex; flex-direction: column; gap: var(--space-3); }
 .me-card { background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .me-signout { width: 100%; }
@@ -519,6 +533,8 @@ button, select, textarea, input { font-family: inherit; }
   .page-bar-title { font-size: var(--ph-title); }
   .phone-legend-toggle, .phone-legend ul { font-size: var(--ph-sm); }
   .phone-legend-title { font-size: var(--ph-sm); }
+  .map-card .card-title { font-size: var(--ph-title); }
+  .map-card-info { font-size: var(--ph-sm); }
 
   /* More, Content, Accounts, Audit log, Facilities */
   .phone .more-row { font-size: var(--ph-body); }

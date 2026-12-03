@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client";
 import type { AdminReport } from "../api/types";
 import Dialog from "./Dialog";
@@ -16,10 +16,12 @@ interface Props {
   report: AdminReport;
   onDone: (item: AdminReport) => void; // the server's answer: replace the item with it
   onStale: () => void; // 404 or 409: the list is out of date, refresh it
-  bar?: boolean; // phone: the fixed bottom buttons
+  bar?: boolean; // phone report page: the buttons kept at the bottom of the screen
+  grid?: boolean; // phone map card: the buttons in two columns
+  extra?: ReactNode; // one more button at the end of the row (the map card's Open)
 }
 
-export default function ReportActions({ report: r, onDone, onStale, bar = false }: Props) {
+export default function ReportActions({ report: r, onDone, onStale, bar = false, grid = false, extra }: Props) {
   const [dialog, setDialog] = useState<DialogName>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -28,7 +30,7 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
   const [reason, setReason] = useState(FALSE_REASONS[0]);
   const [other, setOther] = useState("");
 
-  if (!isOpen(r)) return null;
+  if (!isOpen(r)) return extra ? <div className={grid ? "actions actions-grid" : "actions"}>{extra}</div> : null;
 
   async function run(fn: () => Promise<AdminReport>) {
     setBusy(true);
@@ -66,7 +68,7 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
 
   return (
     <>
-      <div className={bar ? "actions actions-bar" : "actions"}>
+      <div className={bar ? "actions actions-bar" : grid ? "actions actions-grid" : "actions"}>
         {r.kind === "help" ? (
           <>
             {!(r.status === "being_handled" && r.is_mine) && (
@@ -119,6 +121,7 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
         <button className="btn btn-danger" disabled={busy} onClick={() => (setError(""), setDialog("false"))}>
           Mark false
         </button>
+        {extra}
       </div>
       {error && !dialog && (
         <p className="action-error" role="alert">

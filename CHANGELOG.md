@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 61 — Admin phone: clearer map card
+Tapping a pin on the phone map still opens the floating card, now with more to read: the type with its icon, the chip, the title, then Location, Distance from you, Same area (other open reports within 200 m, counted on the phone from the reports already on the map; the server only groups hazards), Reports (hazard: how many from how many phones) and Contact (help request). The buttons are the same as on the report page (Take it or Release, Call, Verify, Navigate, Resolve, Mark false) plus Open, in two columns; an odd last button takes the whole row. The card is at most about two thirds of the map and scrolls inside, and a × button closes it (the Legend comes back).
+Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `ReportActions.tsx` and `admin.css`.
+
 ## Update 60 — Admin phone: map without zoom buttons, Legend that opens upward
 The phone map no longer shows the + and − buttons (people zoom with two fingers), so they no longer cover the Reports layer button. A **Legend** chip at the bottom left, just above the bottom bar, opens a small card upward: Help request and Hazard colors, and the Evacuation center, Hospital and Clinic pins (faded when the Facilities layer is off). It is folded when the console opens and hidden while a report card is open. On the computer, the + and − buttons stay, now at the top left of the map, beside the report list. `docs/FRONTEND_TODO.md` also lists the new desktop parts D1 to D3 and the user-site part U6.
 Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `PhoneConsole.tsx` and `admin.css`.
