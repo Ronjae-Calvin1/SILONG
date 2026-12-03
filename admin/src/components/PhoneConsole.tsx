@@ -272,8 +272,8 @@ export default function PhoneConsole() {
         </button>
         <button className={tab === "places" ? "on" : ""} aria-current={tab === "places" ? "page" : undefined} onClick={() => setTab("places")}>
           <PhoneNavIcon name="places" />
-          <span>Places</span>
-          {summary && summary.pending_places > 0 ? <em aria-label={`${summary.pending_places} places waiting for approval`}>{summary.pending_places}</em> : null}
+          <span>Facilities</span>
+          {summary && summary.pending_places > 0 ? <em aria-label={`${summary.pending_places} facilities waiting for approval`}>{summary.pending_places}</em> : null}
         </button>
         <button className={tab === "me" ? "on" : ""} aria-current={tab === "me" ? "page" : undefined} onClick={() => setTab("me")}>
           <PhoneNavIcon name="me" />
