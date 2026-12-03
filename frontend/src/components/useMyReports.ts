@@ -29,7 +29,9 @@ export function useMyMapReports() {
   const reports = useMemo(
     () =>
       all.filter(
-        (r) => r.status !== "resolved" || tick - new Date(r.updated_at).getTime() < RESOLVED_PIN_MINUTES * 60_000,
+        (r) =>
+          r.status !== "cancelled" &&
+          (r.status !== "resolved" || tick - new Date(r.updated_at).getTime() < RESOLVED_PIN_MINUTES * 60_000),
       ),
     [all, tick],
   );

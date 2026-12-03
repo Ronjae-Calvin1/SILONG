@@ -77,7 +77,7 @@ export interface SiloAnswer {
 
 export type ReportKind = "help" | "hazard";
 
-export type ReportStatus = "new" | "being_handled" | "resolved";
+export type ReportStatus = "new" | "being_handled" | "resolved" | "cancelled";
 export interface NewReport {
   kind: ReportKind;
   category: string; // 1 to 40 characters
@@ -96,6 +96,15 @@ export interface ReportSent {
   status: ReportStatus;
   label: string; // "New", "Being handled" or "Resolved"
   created_at: string; // ISO time, UTC
+  message: string;
+}
+
+// The answer to cancelling a report.
+export interface ReportCancelled {
+  id: number;
+  kind: ReportKind;
+  status: ReportStatus; // "cancelled"
+  label: string;
   message: string;
 }
 

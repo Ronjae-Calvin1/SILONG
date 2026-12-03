@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Facility, MyReportItem, NearbyHazard, ReportStatus } from "../types";
 import { distanceKm, formatDistance, nearestFacility } from "./geo";
 import { agoShort, lastReportedText, manilaTime } from "./hazardText";
@@ -71,14 +71,27 @@ type MineProps = Where & {
   report: MyReportItem;
   hazard: NearbyHazard | null; // the public hazard this report belongs to, when it is in the nearby answer
   onClose: () => void;
+  onCancel: (id: number) => Promise<void>;
 };
 
 // One card for your own pin: your tracker, and for a verified hazard also what everyone sees about it.
 // No "I see this too": you already reported it.
-export function MyReportCard({ report, hazard, origin, hasUserLocation, facilities, now, onClose }: MineProps) {
+export function MyReportCard({ report, hazard, origin, hasUserLocation, facilities, now, onClose, onCancel }: MineProps) {
   const help = report.kind === "help";
   const resolved = report.status === "resolved";
   const step = STEPS.findIndex((s) => s.status === report.status);
+  const [asking, setAsking] = useState(false);
+  const [working, setWorking] = useState(false);
+  const canCancel = report.status === "new" && !report.verified;
+  async function confirmCancel() {
+    setWorking(true);
+    try {
+      await onCancel(report.id);
+    } finally {
+      setWorking(false);
+      setAsking(false);
+    }
+  }
   return (
     <CardShell label={`Your report ${reportRef(report.id)}`} onClose={onClose}>
       <p className={`map-card-kicker ${help ? "map-card-kicker-help" : "map-card-kicker-hazard"}`}>
@@ -117,6 +130,22 @@ export function MyReportCard({ report, hazard, origin, hasUserLocation, faciliti
       ) : (
         <p className="map-card-note">Not shown to others yet. People nearby see it after an Admin checks it.</p>
       )}
+      {canCancel &&
+        (asking ? (
+          <>
+            <p className="map-card-note">Cancel this report?</p>
+            <button type="button" className="map-card-btn map-card-btn-danger" disabled={working} onClick={confirmCancel}>
+              Yes, cancel it
+            </button>
+            <button type="button" className="map-card-btn" disabled={working} onClick={() => setAsking(false)}>
+              No
+            </button>
+          </>
+        ) : (
+          <button type="button" className="map-card-btn" onClick={() => setAsking(true)}>
+            Cancel report
+          </button>
+        ))}
     </CardShell>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import type { Facility, FacilityStatus, FacilityType, MyReportItem, NearbyHazard } from "../types";
 import { TopBar } from "../components/TopBar";
 import { ActionRail } from "../components/ActionRail";
@@ -529,6 +529,21 @@ export function MapPage() {
   const selectHazard = (id: number) => openCard("hazard", id);
   const selectMine = (id: number) => openCard("mine", id);
 
+  // Cancel one of my own New reports. The pin leaves the map once the list refreshes.
+  async function handleCancel(id: number) {
+    try {
+      const done = await api.cancelReport(id);
+      setCard(null);
+      refreshMyReports();
+      showToast(done.message, "ok", 4000);
+    } catch (e) {
+      const text = e instanceof ApiError ? e.detail : "Could not cancel. Check your connection and try again.";
+      showToast(text, "notice", 6000);
+      // 409 or 404 means the status moved; read the list again.
+      if (e instanceof ApiError && (e.status === 409 || e.status === 404)) refreshMyReports();
+    }
+  }
+
   // "I see this too": a hazard report with the same category, starting at the hazard's approximate spot.
   function handleSeeToo(h: NearbyHazard) {
     closeOtherPanels("incident");
@@ -718,6 +733,7 @@ export function MapPage() {
           facilities={facilities}
           now={now}
           onClose={() => setCard(null)}
+          onCancel={handleCancel}
         />
       )}
 
