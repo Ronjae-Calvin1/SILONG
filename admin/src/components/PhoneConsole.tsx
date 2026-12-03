@@ -200,7 +200,7 @@ export default function PhoneConsole() {
                 <span>Number not set yet</span>
               )}
             </div>
-            <p className="live-sub">Accounts, emergency numbers, advisories and the chatbot guide are managed by an Admin on a computer.</p>
+            <p className="live-sub">Accounts, emergency numbers and advisories are managed by an Admin on a computer.</p>
             <button className="btn btn-outline" onClick={() => setPasswordDialog(true)}>Change password</button>
             <button className="btn btn-danger me-signout" onClick={signOut}>Sign out</button>
             <ActivityPanel />

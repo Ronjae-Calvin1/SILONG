@@ -8,10 +8,6 @@ import ContentPage from "./ContentPage";
 import AccountsPage from "./AccountsPage";
 import UserMenu from "./UserMenu";
 
-const COMING: { path: string; label: string; text: string }[] = [
-  { path: "chatbot", label: "Chatbot", text: "Planned" },
-];
-
 export default function DesktopConsole() {
   const { user, signOut } = useAuth();
   const { summary } = useSummary(); // polled for the whole console, so the badge shows on every tab
@@ -28,11 +24,6 @@ export default function DesktopConsole() {
             {pending > 0 && <em className="tab-badge">{pending}</em>}
           </NavLink>
           <NavLink to="/content">Content</NavLink>
-          {COMING.map((c) => (
-            <NavLink key={c.path} to={`/${c.path}`}>
-              {c.label}
-            </NavLink>
-          ))}
           <NavLink to="/accounts">Accounts</NavLink>
         </nav>
         <UserMenu name={user?.name ?? ""} />
@@ -49,18 +40,6 @@ export default function DesktopConsole() {
           <Route path="/accounts" element={<AccountsPage />} />
           {/* The tab was called Places before: an old link or bookmark still works. */}
           <Route path="/places" element={<Navigate to="/facilities" replace />} />
-          {COMING.map((c) => (
-            <Route
-              key={c.path}
-              path={`/${c.path}`}
-              element={
-                <div className="coming">
-                  <h1>{c.label}</h1>
-                  <p>{c.text}</p>
-                </div>
-              }
-            />
-          ))}
           <Route path="*" element={<Navigate to="/live-map" replace />} />
         </Routes>
       </main>
