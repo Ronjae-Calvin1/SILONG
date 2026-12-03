@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 44 — Admin console: "May be gone" and Cancelled reports
+A hazard that two or more different phones said "It is gone" now shows an amber "May be gone: please check again" chip in the admin console; with one phone it shows small text "1 said it is gone", and the details list how many phones said it. No phone id is shown. The hazard stays on the map until an Admin resolves it. A report cancelled by its sender shows a grey "Cancelled by sender" chip, has no action buttons, appears in the Resolved filter and as a grey pin on the live map. Frontend only; no route or field was added.
+Backend owner: no backend change; admin owner, please review the admin files listed.
+
 ## Update 43 — Frontend: "It is gone" button for hazards
 A hazard card of another person now has an "It is gone" button next to "I see this too". It sends the person's position once to `POST /api/hazards/{id}/gone` (not stored) and shows "Thanks. An Admin will check this again."; without location it shows "Turn on location to say a hazard is gone." and sends nothing. Server errors such as "You need to be near this hazard to say it is gone." are shown as written. The hazard is never hidden.
 Backend owner: no backend change; please review the frontend files listed.

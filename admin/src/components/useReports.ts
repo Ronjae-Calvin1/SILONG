@@ -24,7 +24,7 @@ export function matches(f: Filter, r: AdminReport, kind: KindFilter = "all"): bo
   if (f === "new") return r.status === "new";
   if (f === "handling") return r.status === "being_handled";
   if (f === "mine") return r.status === "being_handled" && r.is_mine;
-  if (f === "resolved") return r.status === "resolved" || r.status === "false";
+  if (f === "resolved") return r.status === "resolved" || r.status === "false" || r.status === "cancelled";
   return isOpen(r);
 }
 

@@ -58,6 +58,15 @@ export default function ReportDetails({ r, places }: { r: AdminReport; places: P
           </dd>
         </div>
       )}
+      {r.kind === "hazard" && r.gone_reports > 0 && (
+        <div>
+          <dt>Said it is gone</dt>
+          <dd>
+            {r.gone_reports} phone{r.gone_reports === 1 ? "" : "s"}
+            {r.may_be_gone ? " · please check this hazard again" : ""}
+          </dd>
+        </div>
+      )}
       {r.taken_by && r.status === "being_handled" && (
         <div>
           <dt>Handled by</dt>
@@ -68,6 +77,12 @@ export default function ReportDetails({ r, places }: { r: AdminReport; places: P
         <div>
           <dt>Resolved{r.closed_by ? ` by ${r.closed_by}` : ""}</dt>
           <dd>{r.resolution_note ?? "—"}</dd>
+        </div>
+      )}
+      {r.status === "cancelled" && (
+        <div>
+          <dt>Cancelled</dt>
+          <dd>The sender cancelled this report.</dd>
         </div>
       )}
       {r.status === "false" && (

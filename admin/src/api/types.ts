@@ -61,7 +61,7 @@ export interface SignInAnswer {
 }
 
 export type ReportKind = "help" | "hazard";
-export type ReportStatus = "new" | "being_handled" | "resolved" | "false";
+export type ReportStatus = "new" | "being_handled" | "resolved" | "false" | "cancelled";
 export type HazardState = "pending" | "unconfirmed" | "verified";
 
 export interface AdminReport {
@@ -90,6 +90,8 @@ export interface AdminReport {
   hazard_state: HazardState | null;
   phones: number;
   report_count: number;
+  gone_reports: number; // phones that said "It is gone" (hazards only; never a phone id)
+  may_be_gone: boolean; // gone_reports reached the server limit: ask an Admin to look again
 }
 
 export interface ReportsAnswer {
