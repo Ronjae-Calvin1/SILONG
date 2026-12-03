@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 68 — Frontend: Early Warning Alerts tabs as one segmented control
+The Weather, Warnings and Updates tabs in the Early Warning Alerts panel are now one segmented control, like the admin console's type tabs: a light track on the blue panel, white text and icons, and the chosen tab as a raised white segment with blue text. The icons stay beside the labels. Same on the computer and the phone; only `MapPage.css` changed (the phone sizes in `PanelUpdates.css` still apply).
+Backend owner: no backend change; please review `frontend/src/pages/MapPage.css`.
+
 ## Update 67 — Admin computer: selected card color
 The report you chose in the computer list is now filled with a light blue (stronger than the paler blue of a report not opened yet) and has a thin blue edge, instead of only a blue ring. The colored left edge (red help request, amber hazard) stays. A chosen report is always marked read, so the two blues never sit on the same card.
 Backend owner: no backend change; admin owner, please review `admin.css`.
