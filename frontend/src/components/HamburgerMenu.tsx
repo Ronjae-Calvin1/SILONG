@@ -12,6 +12,7 @@ interface Props {
   page: MenuPage | null; // the page being shown (null = the menu list). Kept by the map page so the desktop top bar can open pages too.
   onPage: (page: MenuPage | null) => void;
   onClose: () => void; // closes the whole menu and shows the map
+  onReportsChanged: () => void; // a report was cancelled here: the map reads its own reports again
 }
 
 // Desktop (1024px and wider): a page was opened from the top bar, so "back" simply closes it.
@@ -49,7 +50,7 @@ function Row({
   );
 }
 
-export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props) {
+export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose, onReportsChanged }: Props) {
   const [hiddenOpen, setHiddenOpen] = useState(true);
   
   const [reports, setReports] = useState<MyReportsState>({ kind: "loading" });
@@ -66,6 +67,11 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props
   function retryReports() {
     setReports({ kind: "loading" });
     fetchMyReports().then(setReports);
+  }
+  // After a cancel: refresh the list without the "Loading" flash, and tell the map.
+  function reportsChanged() {
+    fetchMyReports().then(setReports);
+    onReportsChanged();
   }
   // Suggested places: same idea as the reports, but the status comes from the facilities list.
   const [places, setPlaces] = useState<MyPlacesState>({ kind: "loading" });
@@ -150,12 +156,13 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props
     pageBody = <MyActivityPage
         reports={reports}
         onRetry={retryReports}
+        onChanged={reportsChanged}
         places={places}
         onRetryPlaces={retryPlaces}
         onBack={goBack}
       />;
   } else if (page === "reports") {
-    pageBody = <MyReportsPage reports={reports} onRetry={retryReports} onBack={goBack} />;
+    pageBody = <MyReportsPage reports={reports} onRetry={retryReports} onChanged={reportsChanged} onBack={goBack} />;
   } else if (page === "places") {
     pageBody = <MyPlacesPage places={places} onRetryPlaces={retryPlaces} onBack={goBack} />;
   } else if (page === "about") {

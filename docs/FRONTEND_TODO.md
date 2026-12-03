@@ -508,7 +508,7 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
   Why: there is no address lookup in the app; sending the location to an outside service is not wanted.
 - [x] Your own open reports (New or Being handled) on the main map, only for your phone: help = red circle "!", hazard = amber
   circle, both with a "You" tag. Tap: `SIL-0008`, New → Being handled → Resolved, "Seen by people nearby" (hazard),
-  Call 911 (help). Resolved reports leave the map. No Cancel (the server has no way to cancel).
+  Call 911 (help). Resolved reports leave the map.A New report can be cancelled.
 - [x] My Reports in the menu becomes History. **Reverted in Update 25: it is "My Reports" again.**
 - [x] "Hazards near me": its own row under the filter chips, with a count, closed at first. Open: a dashed 1 km circle,
   Verified hazard pins (✓), your own reports, and the "Hazards near you" list (tap one to move the map).
@@ -536,7 +536,7 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 
 ### Later (not planned yet)
 - [ ] "It is gone" button for hazards: the backend route `POST /api/hazards/{hazard_id}/gone` now exists (public, X-Phone-Id; the body needs the person's position, `latitude` and `longitude`, which is not stored). The user site is NOT switched to it yet.
-- [ ] Cancel a report: the backend route `POST /api/reports/{report_id}/cancel` now exists (public, X-Phone-Id; only while the report is New). The user site is not switched to it yet.
+- [x] Cancel a report: the user site has a "Cancel report" button (map card and My Reports) while the report is New. It asks first, shows the server's message, and takes the pin off the map.
 - [ ] Street or barangay names for report locations (address lookup): to discuss.
 - [ ] README: the admin tab is now "Facilities"; describe the Live map (filters, map box, hazard Resolve).
 - [ ] Admin report cards: "Needs help" (handoff wording) or "Help request" (filter wording).
