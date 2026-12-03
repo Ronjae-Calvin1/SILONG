@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 63 — Admin phone: Facilities tabs like the computer
+The phone Facilities screen now has the same four parts as the computer, as tabs: **Waiting** (for approval: Approve, Reject, Edit), **Removed** (Restore, and Delete now with the typed-name check), **Rejected** (Approve, Delete now) and **History**. History picks a facility on the map (one whose latest status was sent by a user comes first, as on the computer), shows its status now and its whole status history, and has Fix the status, Correct capacity and Remove (evacuation centers). This replaces the old "Fix a status" list. Editing the details of a facility already on the map stays on the computer.
+Backend owner: no backend change; admin owner, please review `PhonePlaces.tsx` and `admin.css`.
+
 ## Update 62 — Admin phone: My location, layer counts, alert to map
 The phone map has a round **My location** button (bottom right): it asks the browser for the position, moves the map there and shows a blue dot; with location off it says "Turn on location to see where you are." The dot is drawn only on this phone. The layer buttons now show how many open reports are on the map: **Help N** and **Hazards N** (the first button was called "Reports" but only showed help requests). The red "New: Needs help" alert has a new **Map** button that opens the map on that pin with its card; **Open** still opens the report page.
 Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `PhoneConsole.tsx` and `admin.css`.

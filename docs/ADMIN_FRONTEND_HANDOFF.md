@@ -276,6 +276,8 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 - "Looks wrong? Fix a status": a list of places with their latest status and a **Fix** button (Override latest and Correct capacity, 2.3). The server has **no list of suspicious statuses**; build it from `GET /api/facilities` (for example places whose `status.source` is `user`).
 - Removed on the phone, Restore: calls as in 2.3 (**NOT DESIGNED** on the phone).
 
+**Built (Update 63):** four tabs like the computer: **Waiting** (Approve, Reject, Edit), **Removed** (Restore, Delete now), **Rejected** (Approve, Delete now) and **History** (pick a facility on the map, a user-sent status first; Now line; Fix the status = Override latest, Correct capacity and Remove for evacuation centers; the full status history). "Fix a status" is gone: History does it. Editing a facility already on the map stays on the computer.
+
 ### 3.4 More (was "Me")
 
 The last tab is **More** (three dots). It shows the cards below, then a list: **Content**, **Accounts** (Admins, Blocked phones, Audit log) and **Audit log** (a short way to the same log). Each opens the desktop screen inside More with "← Back to More" at the top. Tapping More in the bottom bar again shows the list.

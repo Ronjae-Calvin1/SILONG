@@ -481,6 +481,14 @@ button, select, textarea, input { font-family: inherit; }
 .phone-places .notice-ok, .phone-places .phone-error { margin: 0 var(--ui-gutter) var(--space-2); }
 .pcard { background: #fff; border: 1px solid var(--admin-line); border-left: 5px solid var(--color-primary); border-radius: var(--radius-md); margin-bottom: var(--space-2); padding: var(--space-3); display: flex; flex-direction: column; gap: 6px; }
 .pcard a { color: var(--color-primary); font-weight: 700; }
+.pcard-grey { border-left-color: #8aa; }
+.pcard-red { border-left-color: #b94a48; }
+.pcard .actions { margin-top: var(--space-1); }
+/* Phone Facilities tabs: four equal parts (Waiting, Removed, Rejected, History) */
+.phone .places-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phone .places-tabs .report-tab { padding: 0 4px; gap: 4px; }
+.history-card { gap: var(--space-2); }
+.history-card .history-list { max-height: none; }
 
 /* ---------- Accounts (computer) ---------- */
 .accounts-table .row-actions .btn { white-space: nowrap; }
