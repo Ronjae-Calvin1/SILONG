@@ -93,6 +93,16 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
           </>
         ) : (
           <>
+            {!(r.status === "being_handled" && r.is_mine) && (
+              <button className="btn btn-primary" disabled={busy} onClick={take}>
+                Take it
+              </button>
+            )}
+            {r.status === "being_handled" && (
+              <button className="btn btn-outline" disabled={busy} onClick={() => run(() => api.release(r.id))}>
+                Release
+              </button>
+            )}
             {r.hazard_state !== "verified" && (
               <button className="btn btn-green" disabled={busy} onClick={() => run(() => api.verify(r.id))}>
                 Verify

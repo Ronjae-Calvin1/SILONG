@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { MyReportItem } from "../types";
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 20_000;
 
 export const RESOLVED_PIN_MINUTES = 1;
 

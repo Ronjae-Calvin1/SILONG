@@ -3,8 +3,7 @@ import type maplibregl from "maplibre-gl";
 import { api } from "../api/client";
 import type { NearbyHazard } from "../types";
 
-// Ask again every minute (the facility pins refresh at the same pace).
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 20_000;
 
 export type Point = { lat: number; lng: number };
 

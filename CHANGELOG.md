@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 42 — Take it for hazards, and faster refresh on the user site
+The hazard card in the admin console now has "Take it" and "Release", like a help request: taking a hazard marks its group as Being handled and the sender sees it in the tracker. The user site now reads its own reports and the Verified hazards every 20 seconds instead of every 60, so an Admin's Verify, Take it or Resolve shows up sooner (the server limit of 60 reads a minute per phone and per IP is not reached). No route or field changed.
+Backend owner: no backend change; admin owner, please review `admin/src/components/ReportActions.tsx`.
+
 ## Update 41 — Frontend: Cancel a New report from My Reports
 My Reports now has a "Cancel report" button on each report that is still New (and not verified). It asks "Cancel this report?" first, calls `POST /api/reports/{id}/cancel`, shows the server's message for 4 seconds, refreshes the list and takes the pin off the map. Server errors such as "An Admin is already handling this..." are shown as written, and the list is read again when the status moved.
 Backend owner: no backend change; please review the frontend files listed.
