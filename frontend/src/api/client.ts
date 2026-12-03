@@ -116,5 +116,7 @@ export const api = {
     request<NearbyHazard[]>(`/hazards/nearby?latitude=${latitude}&longitude=${longitude}`, { phone: true }),
   // Silo, the chatbot: one question in, one short answer out. Nothing is kept between questions.
   askSilo: (question: string) => request<SiloAnswer>("/chat", { method: "POST", body: { question } }),
+    // Every open Verified hazard in the city. No position is sent.
+  getVerifiedHazards: () => request<NearbyHazard[]>("/hazards/verified", { phone: true }),
 };
 

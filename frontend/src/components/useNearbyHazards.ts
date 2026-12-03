@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type RefObject } from "react";
 import type maplibregl from "maplibre-gl";
 import { api } from "../api/client";
 import type { NearbyHazard } from "../types";
-import { distanceKm } from "./geo";
 
 // Ask again every minute (the facility pins refresh at the same pace).
 const REFRESH_MS = 60_000;
-// When location is off we ask around the middle of the map, and only again once it moved this far.
-const MOVE_MIN_KM = 0.3;
 
 export type Point = { lat: number; lng: number };
 
@@ -16,12 +13,9 @@ export type NearbyState =
   | { kind: "error" }
   | { kind: "ready"; hazards: NearbyHazard[] };
 
-// Verified hazards within 1 km of the person (or of the middle of the map when location is off).
-// `origin` is the point the last answer was for.
 export function useNearbyHazards(mapRef: RefObject<maplibregl.Map | null>, mapReady: boolean, userPos: Point | null) {
   const [state, setState] = useState<NearbyState>({ kind: "loading" });
   const [origin, setOrigin] = useState<Point | null>(null);
-  const lastAskedRef = useRef<Point | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -29,15 +23,13 @@ export function useNearbyHazards(mapRef: RefObject<maplibregl.Map | null>, mapRe
     if (!mapReady || !map) return;
     let stillHere = true;
 
-    function ask(force: boolean) {
+    function ask() {
       if (!map) return;
+      // The server needs no position now. `origin` is only used to show a distance on the hazard card.
       const middle = map.getCenter();
       const at = userPos ?? { lat: middle.lat, lng: middle.lng };
-      const last = lastAskedRef.current;
-      if (!force && last && distanceKm(last.lat, last.lng, at.lat, at.lng) < MOVE_MIN_KM) return;
-      lastAskedRef.current = at;
       api
-        .getNearbyHazards(at.lat, at.lng)
+        .getVerifiedHazards()
         .then((list) => {
           if (!stillHere) return;
           // Only hazards an Admin has checked are shown to the public.
@@ -50,16 +42,10 @@ export function useNearbyHazards(mapRef: RefObject<maplibregl.Map | null>, mapRe
         });
     }
 
-    function onMoveEnd() {
-      if (!userPos) ask(false);
-    }
-
-    ask(true);
-    map.on("moveend", onMoveEnd);
-    const timer = window.setInterval(() => ask(true), REFRESH_MS);
+    ask();
+    const timer = window.setInterval(ask, REFRESH_MS);
     return () => {
       stillHere = false;
-      map.off("moveend", onMoveEnd);
       window.clearInterval(timer);
     };
   }, [mapRef, mapReady, userPos, retry]);

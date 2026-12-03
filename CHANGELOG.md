@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 39 — Frontend: the map reads all Verified hazards
+The user site map now asks `GET /api/hazards/verified` once at start and every 60 seconds, with no position and no new request when the map moves. "Hazards near me" is unchanged: a 1 km filter in the frontend with the dashed circle. A failed refresh keeps the hazards already on the map.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 38 — Frontend: Silo chat tidy-up
 The Ask Silo footer no longer repeats "AI-generated. Follow official advisories first.", because the server already ends every answer with it; the footer keeps only the offline line, and the "0 / 200" counter stays on the right. The suggested question "How do I report a flooded road?" (no guide entry) is now "Where do I get official updates?" (guide entry `official-updates`). No route or field changed.
 Backend owner: no backend change; please review the frontend files listed.
