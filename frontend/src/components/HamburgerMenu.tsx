@@ -13,6 +13,7 @@ interface Props {
   onPage: (page: MenuPage | null) => void;
   onClose: () => void; // closes the whole menu and shows the map
   onReportsChanged: () => void; // a report was cancelled here: the map reads its own reports again
+  closing: boolean;
 }
 
 // Desktop (1024px and wider): a page was opened from the top bar, so "back" simply closes it.
@@ -50,7 +51,7 @@ function Row({
   );
 }
 
-export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose, onReportsChanged }: Props) {
+export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose, onReportsChanged, closing }: Props) {
   const [hiddenOpen, setHiddenOpen] = useState(true);
   
   const [reports, setReports] = useState<MyReportsState>({ kind: "loading" });
@@ -89,6 +90,7 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose, onRepor
     fetchMyPlaces().then(setPlaces);
   }
   const rootRef = useRef<HTMLDivElement>(null);
+  const focusReturnRef = useRef<HTMLElement | null>(null);
 
   const [phone, setPhone] = useState(() => !isDesktop());
   useEffect(() => {
@@ -102,8 +104,13 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose, onRepor
   // button that opened it when the menu closes. Escape goes back one step. Tab stays inside.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    return () => before?.focus?.();
+    focusReturnRef.current = before;
+    return () => before?.focus?.({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    if (closing) focusReturnRef.current?.focus({ preventScroll: true });
+  }, [closing]);
 
   useEffect(() => {
     const items = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("[data-autofocus]") ?? []);
@@ -256,6 +263,9 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose, onRepor
       className="hm-root"
       ref={rootRef}
       data-page={page ? "open" : "none"}
+      data-closing={closing}
+      inert={closing}
+      aria-hidden={closing}
       onKeyDown={trapTab}
       role="dialog"
       aria-modal="true"
