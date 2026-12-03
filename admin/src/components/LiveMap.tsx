@@ -20,6 +20,7 @@ interface Props {
   selectedId: number | null;
   onSelect: (id: number) => void;
   compact?: boolean; // the small map on the phone's report detail
+  zoomButtons?: boolean; // + and - buttons (computer); a phone zooms with two fingers
 }
 
 const PULSE_WINDOW_MS = 5 * 60 * 1000;
@@ -62,7 +63,7 @@ function facilityBox(f: Place): HTMLElement {
   return box;
 }
 
-export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false }: Props) {
+export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false, zoomButtons = true }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markers = useRef(new Map<string, { marker: maplibregl.Marker; dot: HTMLElement }>());
@@ -99,7 +100,7 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
       interactive: !compact,
       attributionControl: compact ? false : { compact: true },
     });
-    if (!compact) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    if (!compact && zoomButtons) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
     mapRef.current = map;
     setReady(true);
     const pins = markers.current;
@@ -110,7 +111,7 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
       map.remove();
       mapRef.current = null;
     };
-  }, [compact]);
+  }, [compact, zoomButtons]);
 
   // Keep one marker per report and per place. Selecting a card and a pin select each other.
   useEffect(() => {

@@ -85,6 +85,7 @@ export default function PhoneConsole() {
   const [shownAlertId, setShownAlertId] = useState<number | null>(null); // the alert already opened or closed
   const [contact, setContact] = useState<ContactSettings | null>(null);
   const [passwordDialog, setPasswordDialog] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false); // folded at first, every time the console opens
   const [morePage, setMorePage] = useState<MorePage | null>(null); // null = the More list
 
   // The map tab always shows every open report; the Reports tab follows its type tab and status chip.
@@ -249,7 +250,41 @@ export default function PhoneConsole() {
                 </button>
               ))}
             </div>
-            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} />
+            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} zoomButtons={false} />
+            {/* Legend above the bottom bar: it opens upward, and it is hidden while a report card is open. */}
+            {!mapReport && (
+              <div className="phone-legend">
+                <button className="phone-legend-toggle" aria-expanded={legendOpen} aria-controls="phone-legend-body" onClick={() => setLegendOpen((v) => !v)}>
+                  Legend
+                  <span aria-hidden="true">{legendOpen ? "▾" : "▴"}</span>
+                </button>
+                {legendOpen && (
+                  <div className="phone-legend-body" id="phone-legend-body">
+                    <p className="phone-legend-title">Reports</p>
+                    <ul>
+                      <li>
+                        <span className="dot dot-help" /> Help request
+                      </li>
+                      <li>
+                        <span className="dot dot-hazard" /> Hazard
+                      </li>
+                    </ul>
+                    <p className="phone-legend-title">Facilities</p>
+                    <ul className={layers.places ? undefined : "is-off"}>
+                      <li>
+                        <span className="dot-letter dot-evacuation_center" data-letter="E" /> Evacuation center
+                      </li>
+                      <li>
+                        <span className="dot-letter dot-hospital" data-letter="H" /> Hospital
+                      </li>
+                      <li>
+                        <span className="dot-letter dot-clinic" data-letter="C" /> Clinic
+                      </li>
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
             {mapReport && (
               <div className="map-card">
                 <div className="card-top">
