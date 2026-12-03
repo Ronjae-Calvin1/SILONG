@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 45 — Admin console: Chatbot tab removed
+The admin console no longer has the "Planned" Chatbot tab or its route. The chatbot guide is a file in the repo (`backend/app/chat_guide.json`) that a person edits, so there is nothing to manage in the console. The phone Me tab text now says that accounts, emergency numbers and advisories are managed by an Admin on a computer. Frontend only.
+Backend owner: no backend change; admin owner, please review `DesktopConsole.tsx` and `PhoneConsole.tsx`.
+
 ## Update 44 — Admin console: "May be gone" and Cancelled reports
 A hazard that two or more different phones said "It is gone" now shows an amber "May be gone: please check again" chip in the admin console; with one phone it shows small text "1 said it is gone", and the details list how many phones said it. No phone id is shown. The hazard stays on the map until an Admin resolves it. A report cancelled by its sender shows a grey "Cancelled by sender" chip, has no action buttons, appears in the Resolved filter and as a grey pin on the live map. Frontend only; no route or field was added.
 Backend owner: no backend change; admin owner, please review the admin files listed.
