@@ -23,7 +23,6 @@ import type {
   StatusHistoryRow,
   StatusOverride,
   Summary,
-  MyActivity,
 } from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api";
@@ -171,8 +170,6 @@ export const api = {
     query.set("offset", String(filters.offset));
     return request<AuditEntry[]>(`/admin/audit-log?${query}`, { onResponse });
   },
-  getMyActivity: (limit = 20) => request<MyActivity>(`/admin/me/activity?limit=${limit}`),
-
   getReports: (q: ReportQuery = {}) => request<ReportsAnswer>(`/admin/reports${queryString(q)}`),
   getSummary: () => request<Summary>("/admin/summary"),
   // Approved places only; public, so no token is sent.

@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 53 — Admin: remove My recent actions
+Removed the My recent actions panel and its Handled today number from the desktop name menu and phone Me screen. Change password and Sign out remain. The backend activity endpoint remains available; the admin frontend no longer calls it. `activityUtils.ts` stays because the Audit log uses it.
+Backend owner: no backend change; admin owner, please review `UserMenu.tsx`, `PhoneConsole.tsx`, `admin.css` and `admin/README.md`.
+
 ## Update 52 — Admin: unread map-pin pulses
 New unread reports pulse on the admin map: help requests in red and hazards in softer amber. Pulsing stops when a report is opened or taken, or five minutes after it was created; reduced-motion users see a still ring. The original missing-pulse symptom was caused by reduced-motion settings: enabling Windows animation effects restored the pulse.
 Backend owner: no backend change; please review `LiveMap.tsx`, `LiveMapPage.tsx`, `PhoneConsole.tsx` and `admin.css`.
