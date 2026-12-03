@@ -75,7 +75,7 @@ The desktop Accounts tab has three sub-tabs.
 - **Change password**: click your name in the top bar. A wrong current password (403) is counted by the server and does not
   sign you out; a 429 disables the button with a "Wait N min" countdown. On success your other sign-ins end and this one stays.
 
-The name menu contains **Change password**; **Sign out** remains in the desktop top bar and the phone Me screen.
+The name menu contains **Change password**; **Sign out** remains in the desktop top bar and the phone More screen.
 The **My recent actions** panel and its **Handled today** number were removed from both the name menu and phone Me
 screen. The backend endpoint
 `GET /api/admin/me/activity` remains available, but the admin frontend no longer calls it. Accounts, Audit log and

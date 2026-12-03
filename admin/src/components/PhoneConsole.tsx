@@ -12,8 +12,18 @@ import { distanceText, placeText, reportTitle } from "./format";
 import PhonePlaces from "./PhonePlaces";
 import { useReports, type Filter } from "./useReports";
 import ChangePasswordDialog from "./ChangePasswordDialog";
+import ContentPage from "./ContentPage";
+import AccountsPage from "./AccountsPage";
+import AuditLogPanel from "./AuditLogPanel";
 
-type Tab = "reports" | "map" | "places" | "me";
+type Tab = "reports" | "map" | "places" | "more";
+// The pages under More: the same screens as the desktop Content and Accounts tabs.
+type MorePage = "content" | "accounts" | "audit";
+const MORE_PAGES: { id: MorePage; label: string; hint: string }[] = [
+  { id: "content", label: "Content", hint: "Advisories, sources, emergency numbers, contact settings" },
+  { id: "accounts", label: "Accounts", hint: "Admins and blocked phones" },
+  { id: "audit", label: "Audit log", hint: "What each Admin did" },
+];
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "new", label: "New" },
   { id: "mine", label: "Mine" },
@@ -42,10 +52,11 @@ function PhoneNavIcon({ name }: { name: Tab }) {
           <path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01" />
         </>
       )}
-      {name === "me" && (
+      {name === "more" && (
         <>
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 21v-1a7 7 0 0 1 14 0v1Z" />
+          <circle cx="5" cy="12" r="1.5" />
+          <circle cx="12" cy="12" r="1.5" />
+          <circle cx="19" cy="12" r="1.5" />
         </>
       )}
     </svg>
@@ -64,6 +75,7 @@ export default function PhoneConsole() {
   const [shownAlertId, setShownAlertId] = useState<number | null>(null); // the alert already opened or closed
   const [contact, setContact] = useState<ContactSettings | null>(null);
   const [passwordDialog, setPasswordDialog] = useState(false);
+  const [morePage, setMorePage] = useState<MorePage | null>(null); // null = the More list
 
   // The map tab always shows open reports.
   const listFilter: Filter = tab === "map" ? "all" : filter;
@@ -84,7 +96,7 @@ export default function PhoneConsole() {
   }, []);
 
   useEffect(() => {
-    if (tab !== "me") return;
+    if (tab !== "more") return;
     api.getContactSettings().then(setContact).catch(() => setContact(null));
   }, [tab]);
 
@@ -232,7 +244,22 @@ export default function PhoneConsole() {
 
         {tab === "places" && <PhonePlaces />}
 
-        {tab === "me" && (
+        {tab === "more" && morePage !== null && (
+          <section className="phone-more-page">
+            <button className="link-btn back" onClick={() => setMorePage(null)}>
+              ← Back to More
+            </button>
+            {morePage === "content" && <ContentPage />}
+            {morePage === "accounts" && <AccountsPage />}
+            {morePage === "audit" && (
+              <div className="content-page">
+                <AuditLogPanel />
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "more" && morePage === null && (
           <section className="phone-me">
             <div className="me-card">
               <strong>{user?.name}</strong>
@@ -253,7 +280,19 @@ export default function PhoneConsole() {
                 <span>Number not set yet</span>
               )}
             </div>
-            <p className="live-sub">Accounts, emergency numbers and advisories are managed by an Admin on a computer.</p>
+            <ul className="more-list" aria-label="More admin pages">
+              {MORE_PAGES.map((p) => (
+                <li key={p.id}>
+                  <button className="more-row" onClick={() => setMorePage(p.id)}>
+                    <span>
+                      <strong>{p.label}</strong>
+                      <small>{p.hint}</small>
+                    </span>
+                    <span aria-hidden="true">›</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
             <button className="btn btn-outline" onClick={() => setPasswordDialog(true)}>Change password</button>
             <button className="btn btn-danger me-signout" onClick={signOut}>Sign out</button>
           </section>
@@ -275,9 +314,9 @@ export default function PhoneConsole() {
           <span>Facilities</span>
           {summary && summary.pending_places > 0 ? <em aria-label={`${summary.pending_places} facilities waiting for approval`}>{summary.pending_places}</em> : null}
         </button>
-        <button className={tab === "me" ? "on" : ""} aria-current={tab === "me" ? "page" : undefined} onClick={() => setTab("me")}>
-          <PhoneNavIcon name="me" />
-          <span>Me</span>
+        <button className={tab === "more" ? "on" : ""} aria-current={tab === "more" ? "page" : undefined} onClick={() => (setTab("more"), setMorePage(null))}>
+          <PhoneNavIcon name="more" />
+          <span>More</span>
         </button>
       </nav>
       {passwordDialog && <ChangePasswordDialog onClose={() => setPasswordDialog(false)} />}

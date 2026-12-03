@@ -1,669 +1,361 @@
-# Change log
+# SILONG admin frontend handoff
 
-Short log of what changed in each update, newest first.
+For the developer of the **admin console**: a separate frontend with its own link, one backend, one role (**Admin**).
+Field-by-field shapes are in [`API.md`](API.md) and at `http://127.0.0.1:8000/docs`; rules are in [`REDESIGN.md`](REDESIGN.md); the user site checklist is [`FRONTEND_TODO.md`](FRONTEND_TODO.md). This file says, for each screen, **which calls to make, which fields to use, which errors to handle, and when to refresh**. "The admin console design" means the design notes and rules that came with the staff console mockup; "the mockup (page N)" means a page of the mockup. Neither is in this repository.
 
-## Update 55 — Admin phone: bottom bar icons and "Facilities" name
-The phone admin bottom bar now shows an icon above each label, a taller header, and new-item badges that screen readers can read (merged from `feature/fix-admins`). The third tab is now called **Facilities** instead of Places, the same name as the desktop tab and the user site. Also in `main` without a pull request: the All tab on the Live map no longer shows a count badge (`2d59373`), and the map zoom + and − buttons have a new look (`10f3eef`).
-Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `LiveMapPage.tsx`, `admin.css` and `docs/ADMIN_FRONTEND_HANDOFF.md`.
+Marks used below:
 
-## Update 54 — Admin: make the Audit log easier to read
-Audit entries now show plain-language sentences with colored action tags, concise readable detail summaries, day grouping, and `SIL-0008` report references. Sensitive values remain redacted; unknown actions keep a readable fallback. Filters, paging and total counts are unchanged.
-Backend owner: no backend change; admin owner, please review `AuditLogPanel.tsx`, `activityUtils.ts` and `admin.css`.
+- **SUPPORTED**: the server does it, as described.
+- **NOT SUPPORTED YET**: the server has no endpoint or field for it. Do not build a call; show the screen as planned or leave it out.
+- **NOT DESIGNED**: the server supports it but the design has no screen for it.
 
-## Update 53 — Admin: remove My recent actions
-Removed the My recent actions panel and its Handled today number from the desktop name menu and phone Me screen. Change password and Sign out remain. The backend activity endpoint remains available; the admin frontend no longer calls it. `activityUtils.ts` stays because the Audit log uses it.
-Backend owner: no backend change; admin owner, please review `UserMenu.tsx`, `PhoneConsole.tsx`, `admin.css` and `admin/README.md`.
+## 0. Setup and fixed rules
 
-## Update 52 — Admin: unread map-pin pulses
-New unread reports pulse on the admin map: help requests in red and hazards in softer amber. Pulsing stops when a report is opened or taken, or five minutes after it was created; reduced-motion users see a still ring. The original missing-pulse symptom was caused by reduced-motion settings: enabling Windows animation effects restored the pulse.
-Backend owner: no backend change; please review `LiveMap.tsx`, `LiveMapPage.tsx`, `PhoneConsole.tsx` and `admin.css`.
+| Part | Address |
+| --- | --- |
+| Backend | `http://127.0.0.1:8000` (API under `/api`) |
+| User site | `http://localhost:5173` |
+| Admin console | `http://localhost:5174` (your project; any free port works if it is in `CORS_ORIGINS`) |
 
-## Update 51 — Admin: unread report indicators
-Unread open reports are highlighted with a blue dot and stronger title. Opening a report marks it as read; unread counts appear on the Live map type tabs. Read ids are stored per browser in localStorage and pruned after reports leave the open list.
-Backend owner: no backend change; please review `LiveMapPage.tsx`, `PhoneConsole.tsx`, `ReportCard.tsx`, `useReports.ts` and `admin.css`.
+- Set `VITE_API_URL` like the user site does (default `http://127.0.0.1:8000/api`).
+- CORS: the backend answers a browser only for the origins in `CORS_ORIGINS` (`backend/.env`). Default: `localhost` and `127.0.0.1` on 5173 and 5174. **It does not allow every origin** (the admin console design says it does; that is out of date since Update 16). A phone on Wi-Fi needs its address added: README, "Testing on a phone over Wi-Fi". Allowed request headers: `Authorization`, `Content-Type` (and `X-Phone-Id`, which you never send). Only `X-Total-Count` can be read from a response, so **`Retry-After` cannot be read**: use the minutes or seconds written in `detail`.
+- First Admin: `cd backend`, `py scripts/create_admin.py`. Demo data: `py scripts/seed_demo.py --db demo.db --with-demo-staff` (Admins "Demo Admin" and "Demo Admin 2", passwords printed once).
+- Every admin call sends `Authorization: Bearer <token>`. The role is always `"admin"`: never branch on it, never show a role label, never lock a tab. One **ADMIN** badge.
+- Times are ISO strings in UTC (`...Z` or `+00:00`): convert with `new Date(iso)`. Ids are numbers. Error bodies are `{"detail": "<message>"}`; a 422 for a badly shaped body is a list of `{type, loc, msg}`. Show `detail` as written.
+- A report's reference like `SIL-0142` in the mockup is **not a server field**: the server has only the number `id`. Format it the same way as the user site (suggestion: `SIL-` plus the id with 4 digits) and use `id` in every call. A hazard line uses the id of its first report.
 
-## Update 50 — Admin: Live map report type tabs
-The Live map list now has All, Help requests and Hazards tabs with counts of open reports. A tab filters both the report list and map; the status chips and Show facilities control remain. Frontend only: `LiveMapPage.tsx`, `useReports.ts`, `admin.css`.
-Backend owner: no backend change; admin owner, please review the listed admin files.
+### Notes you must follow
 
-## Update 49 — Frontend: smooth menu exit
-On phones, closing the menu now slides it off screen while the backdrop fades away. The menu stays mounted until the 200 ms exit finishes; when reduced motion is enabled, it closes immediately. Dashboard action-panel exits are unchanged.
-Backend owner: no backend change; please review `HamburgerMenu.tsx`, `HamburgerMenu.css` and `MapPage.tsx`.
+**(a) Take-over confirmation.** `POST /api/admin/reports/{id}/take` takes a report over from another Admin without asking. So when an item's `taken_by` is **another** Admin (not you; `is_mine` is false and `status` is `being_handled`), the screen must first ask **"<name> is handling this. Take over?"** and call take only after "Take over". When `taken_by` is empty, or is you, call take straight away. The server returns 409 only when the report is already closed.
 
-## Update 48 — Frontend: compact map legend, "facilities" wording
-The map uses the same compact horizontal key on desktop and phones, above the weather strip. It labels the four facility status colors: Open, Almost Full, Full and Closed. It replaces the old color strip at the bottom of the map and in the side card (`StatusLegend.tsx` is removed). The two hazard colors are CSS variables (`--hazard-unconfirmed`, `--hazard-verified`) in `tokens.css`. Text a person reads now says "facilities" where it means hospitals, clinics and evacuation centers (the list count, the About text, two FAQ lines, one filter label). Frontend only: `MapLegend.tsx`, `MapLegend.css`, `MapPage.tsx`, `MapPage.css`, `FacilityList.tsx`, `FilterChips.tsx`, `MenuPages.tsx`, `NearbyHazards.css`, `tokens.css`; `StatusLegend.tsx` removed.
-Backend owner: no backend change; please review the frontend files listed.
+**(b) Where the admin token is kept is not decided** (memory only, or browser storage). Whatever is chosen: it must never be reachable from the user site (the two sites are two origins; keep it that way) and must **never be put in a URL**, a query string or the `#` part. It travels only in the `Authorization` header, only to the backend.
 
-## Update 47 — Frontend: small fixes (menu heading, no pulse ring, tap again to close)
-The menu header (logo and the SILONG meaning) has more space above and at the left. The pulsing ring behind the pin in "Add evacuation center" is removed (the hazard pulse on the map is not changed). On the map screen, tapping the Report button or the weather strip a second time now closes its panel, like the Emergency and Ask Silo buttons already did; the buttons and the strip also set `aria-expanded`. Frontend only: `HamburgerMenu.css`, `AddEvacCenter.css`, `AddEvacCenter.tsx`, `ActionRail.tsx`, `WeatherStrip.tsx`, `MapPage.tsx`.
-Backend owner: no backend change; please review the frontend files listed.
+**(c) The sign-in has no link back to the public map.** No link, button or text on any admin screen points to the user site, and the user site has no admin link. A user who opens the admin link sees only the sign-in.
 
-## Update 46 — Docs only: Chatbot tab and hazard buttons
-The admin docs no longer say the console has a Chatbot tab. The chatbot guide is the file `backend/app/chat_guide.json`, edited by a person in the repo. `docs/ADMIN_FRONTEND_HANDOFF.md` and `docs/FRONTEND_TODO.md` now say that hazards have Take it and Release, and that the map reads `GET /api/hazards/verified` every 20 seconds. Docs only; please review the wording.
-Backend owner: no backend change; please review the frontend files listed.
+## 1. Shared behaviour
 
-## Update 45 — Admin console: Chatbot tab removed
-The admin console no longer has the "Planned" Chatbot tab or its route. The chatbot guide is a file in the repo (`backend/app/chat_guide.json`) that a person edits, so there is nothing to manage in the console. The phone Me tab text now says that accounts, emergency numbers and advisories are managed by an Admin on a computer. Frontend only.
-Backend owner: no backend change; admin owner, please review `DesktopConsole.tsx` and `PhoneConsole.tsx`.
+### 1.1 "You were signed out" (401, 30 minutes idle, sliding)
 
-## Update 44 — Admin console: "May be gone" and Cancelled reports
-A hazard that two or more different phones said "It is gone" now shows an amber "May be gone: please check again" chip in the admin console; with one phone it shows small text "1 said it is gone", and the details list how many phones said it. No phone id is shown. The hazard stays on the map until an Admin resolves it. A report cancelled by its sender shows a grey "Cancelled by sender" chip, has no action buttons, appears in the Resolved filter and as a grey pin on the live map. Frontend only; no route or field was added.
-Backend owner: no backend change; admin owner, please review the admin files listed.
+- The server ends a sign-in after **30 minutes without any request** (`user.idle_timeout_minutes` in the sign-in answer, and in `GET /api/me`). **Every** successful call moves the timer, including your polling.
+- On the next call after that, the server answers **401**. Its `detail` is one of: "Please sign in." (no token sent), "Your sign-in is no longer valid. Please sign in again." (unknown token: already ended, locked out, password reset), "You were signed out after 30 minutes without use. Please sign in again." (idle). The idle session is deleted on the first such call, so a second call gets the "no longer valid" text. **Do not tell them apart.**
+- Rule: any 401 on an admin call while you hold a token: drop the token, stop all polling, show the full-screen **"You were signed out. Staff accounts sign out after 30 minutes without use. Sign in again to keep working."** (mockup page 36; say "Admin accounts") with a **Sign in** button. A 401 from `POST /api/auth/sign-in` itself is a wrong name or password, not this screen.
+- A 403 on an admin call ("This account is locked..." or "This account no longer exists.") means the account was locked or removed while the sign-in was alive: handle it the same way and show `detail`.
+- **Polling keeps the session alive.** The server cannot tell your 10-second poll from a person. Without help, an open console never signs out, which is not what "after 30 minutes without use" means. Decide and build one of: (1) the console tracks the person's own clicks and keystrokes, and after `idle_timeout_minutes` without any, calls `POST /api/auth/sign-out` and shows "You were signed out"; or (2) it stops polling while the tab is hidden, so the server's timer can run out. Option 1 is what the design describes.
 
-## Update 43 — Frontend: "It is gone" button for hazards
-A hazard card of another person now has an "It is gone" button next to "I see this too". It sends the person's position once to `POST /api/hazards/{id}/gone` (not stored) and shows "Thanks. An Admin will check this again."; without location it shows "Turn on location to say a hazard is gone." and sends nothing. Server errors such as "You need to be near this hazard to say it is gone." are shown as written. The hazard is never hidden.
-Backend owner: no backend change; please review the frontend files listed.
+### 1.2 Lock after 5 wrong tries (423)
 
-## Update 42 — Take it for hazards, and faster refresh on the user site
-The hazard card in the admin console now has "Take it" and "Release", like a help request: taking a hazard marks its group as Being handled and the sender sees it in the tracker. The user site now reads its own reports and the Verified hazards every 20 seconds instead of every 60, so an Admin's Verify, Take it or Resolve shows up sooner (the server limit of 60 reads a minute per phone and per IP is not reached). No route or field changed.
-Backend owner: no backend change; admin owner, please review `admin/src/components/ReportActions.tsx`.
+`POST /api/auth/sign-in` gives **423** in two cases: five wrong tries in a row (the fifth wrong try itself returns 423, "Too many wrong tries. This account is locked for 15 minutes."; later tries say "Try again in about N minute(s).", and even the right password is refused until then), and an account locked by an Admin ("This account is locked. Ask another Admin to unlock it."). Show `detail` under the form. The static line "After 5 wrong tries, sign in is locked for 15 minutes." stays on the screen. Another Admin unlocks an account in Accounts (2.6); that also clears a wrong-tries lock.
 
-## Update 41 — Frontend: Cancel a New report from My Reports
-My Reports now has a "Cancel report" button on each report that is still New (and not verified). It asks "Cancel this report?" first, calls `POST /api/reports/{id}/cancel`, shows the server's message for 4 seconds, refreshes the list and takes the pin off the map. Server errors such as "An Admin is already handling this..." are shown as written, and the list is read again when the status moved.
-Backend owner: no backend change; please review the frontend files listed.
+### 1.3 Sign-in rate limit (429)
 
-## Update 40 — Frontend: Cancel a New report from the map
-The card of your own pin now has a "Cancel report" button while the report is still New (and the hazard is not verified). It asks "Cancel this report?" first, then calls `POST /api/reports/{id}/cancel`, shows the server's message for 4 seconds and takes the pin off the map. A cancelled report shows as a grey "Cancelled" in My Reports, and server errors (for example "An Admin is already handling this...") are shown as written.
-Backend owner: no backend change; please review the frontend files listed.
+20 sign-in tries per IP per 10 minutes. `detail`: "Too many sign-in tries from your connection. Please try again in about N minute(s)." Show it and disable the button for that time (read N from the text; `Retry-After` is not readable). Change password has its own 429 (2.9). No other admin route is rate limited.
 
-## Update 39 — Frontend: the map reads all Verified hazards
-The user site map now asks `GET /api/hazards/verified` once at start and every 60 seconds, with no position and no new request when the map moves. "Hazards near me" is unchanged: a 1 km filter in the frontend with the dashed circle. A failed refresh keeps the hazards already on the map.
-Backend owner: no backend change; please review the frontend files listed.
+### 1.4 "Mark as false" dialog (reason required)
 
-## Update 38 — Frontend: Silo chat tidy-up
-The Ask Silo footer no longer repeats "AI-generated. Follow official advisories first.", because the server already ends every answer with it; the footer keeps only the offline line, and the "0 / 200" counter stays on the right. The suggested question "How do I report a flooded road?" (no guide entry) is now "Where do I get official updates?" (guide entry `official-updates`). No route or field changed.
-Backend owner: no backend change; please review the frontend files listed.
-The menu entry "My Suggested Places" is now "My Suggested Facilities" (menu row, page title, phone tab and the loading and empty texts). The to-do file has the finished user-site items ticked.
+Title "Mark <reference> as false?". Text: "The sender is not told. After 3 false reports from one phone, that phone is blocked from sending reports." A required **reason** (the mockup shows a drop-down with "Prank or test report"; the list of reasons is not defined: you choose, and add "Other" with a text box). Send `POST /api/admin/reports/{id}/mark-false` with `{"reason": "<text>"}`: 3 to 500 characters after extra spaces are removed (else 422 "Give a reason (3 to 500 characters)."). Buttons Cancel / Mark false; the button stays disabled until a reason is chosen. Written to the audit log (`report.mark_false`) with the Admin's name. A phone with 3 false reports is blocked (audit `report.phone_blocked`); that shows in Blocked phones (2.8).
 
-## Update 37 — Backend: Gemini provider (built, OFF by default)
-Built `GeminiProvider` in `chat_service.py` (standard library only, no new package) and registered it as `gemini`. It is used only when `CHAT_PROVIDER=gemini` and `GEMINI_API_KEY` is set; the default stays the placeholder. The model only picks which guide entry matches the question (or none): it never writes text. The server checks the pick is exactly a guide id and answers with that entry's own text (`NOT_IN_GUIDE_TEXT` for none); a bad reply, HTTP error, timeout or missing key falls back to the placeholder. Only the question is sent; the question, the key and the reply are never logged or stored. New settings `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.1-flash-lite`), commented lines in `.env.example` (with the free-tier privacy note), and `backend/scripts/try_chat.py` to try it by hand. No key is needed for the tests or the default. The model call allows 512 output tokens, so a model that thinks before it answers cannot run out before it writes the choice. The chat tests ignore the owner's real `backend/.env` (provider, key, model), so a real key is never used by the tests. The route, its limits and the frontend are unchanged. The "provider not built" test now uses `not-built-provider`, and the provider-list assertion now includes `gemini`. Added tests with a fake model and updated the README.
-Backend owner: please review `chat_service.py` and the new tests.
+### 1.5 "Delete for good" dialog (type the name)
 
-## Update 36 — Backend: checked chat guide file and loader
-Added `backend/app/chat_guide.json`, a guide of 15 short typhoon-safety entries (`id`, `title`, `text`, `source`), and `load_guide()` and `NOT_IN_GUIDE_TEXT` in `chat_service.py`. The guide is read once and kept in memory; a missing or invalid file gives a clear error. No AI is connected and nothing calls the guide yet: there is no change to the route or to the answers. Added tests (entry count, ids, fields, length, no links or phone numbers, placeholder unchanged) and one README paragraph.
-Backend owner: please read `chat_guide.json`: it is safety advice and must be checked by a person.
+Title "Delete for good?". Text: "<name> and all of its status history will be deleted. This cannot be undone." Field "Type the name to confirm"; the red button stays disabled until the typed text equals the place's `name` (compare after trimming; the server does **not** check the typed name, this is the screen's job). Then `DELETE /api/admin/places/{facility_id}` -> `{"message": "Deleted for good, together with its status history."}`. Errors: 404 "Evacuation center not found."; 409 "Only a removed center or a rejected place can be deleted for good. Remove it first." Audit `place.delete`.
 
-## Update 35 — Backend: "It is gone" for hazards
-New public route `POST /api/hazards/{hazard_id}/gone` (X-Phone-Id required; body: the person's `latitude` and `longitude`, checked like `/api/hazards/nearby` and never stored). It only asks an Admin to check again: it never hides or changes the hazard. Only an open Unconfirmed or Verified hazard can be flagged (anything else gives the same 404), the person must be within `NEAR_ME_KM` of the hazard's approximate spot (else 403), one phone counts once, and the answer is only `{"ok": true}`. New table `hazard_gone_flags` (created on start, also for older databases; the purge deletes the flags of hazards that no longer exist) and new setting `GONE_FLAGS_TO_REVIEW` (default 2). Admin hazard lines get `gone_reports` and `may_be_gone`. A new flag also makes the hazard line show up in an Admin poll with `?since`, without touching any report's `updated_at`. Hazards on the map are unchanged. The user site and the admin console still have to be switched to it. Added tests and regenerated `docs/API.md`.
-Backend owner: please review `report_service.py`, `report_routes.py`, `models.py` and the new tests.
+### 1.6 Errors on every admin call
 
-## Update 34 — Backend: a sender can cancel their own report
-New public route `POST /api/reports/{report_id}/cancel` (X-Phone-Id required, no body). Only the phone that sent the report can cancel it, and only while it is New (for a hazard, also not yet Verified); a report of another phone or one that does not exist gives the same 404, and a report that is being handled, Verified or already closed gives a 409 with a plain message. Cancelling twice is safe. New report status `cancelled`: closed, not a false report, left out of the open counts, the New queue and the public hazard routes; the sender sees "Cancelled" in `GET /api/reports/mine`, and Admins see it with `include_closed` or `status=resolved` / `all`. A cancelled hazard report leaves its group without changing the hazard the public sees. Hazards on the map are otherwise unchanged. The user site and the admin console still have to be switched to it. Added tests and regenerated `docs/API.md`.
-Backend owner: please review `report_service.py`, `report_routes.py` and the new tests.
+| Code | Meaning | Screen |
+| --- | --- | --- |
+| 0 | server not reached (no response) | "Can't connect. SILONG needs the internet. Check your connection and try again." with Try again (mockup page 36); keep the last data on screen |
+| 401 | no good sign-in | 1.1 |
+| 403 | account locked or removed (also: wrong current password on change-password) | 1.1 / `detail` |
+| 404 | the thing is gone (for example another Admin deleted it) | `detail`, then refresh the list |
+| 409 | clashes with the current state (report already closed, name already used, own account, last Admin, place already on the map...) | `detail`, then refresh |
+| 422 | a value is not accepted | `detail` (first message of the list if it is a list), keep the form open |
+| 423 | sign-in only (1.2) | `detail` |
+| 429 | sign-in and change-password only | `detail` |
 
-## Update 33 — New public route: all Verified hazards
-New public route `GET /api/hazards/verified`: every open hazard that an Admin verified, anywhere in the city, as an approximate spot with a status and no details; it needs no position and has the same read limit as the near-me route. `GET /api/hazards/nearby` and `NEAR_ME_KM` are unchanged. The user site still has to switch to the new route. Added a test, a read-limit test and the leak-sweep entry; added one line to `docs/FRONTEND_TODO.md` (4.14) and regenerated `docs/API.md`.
-Backend owner: please review `report_service.py`, `report_routes.py` and the new test.
+### 1.7 What refreshes, and how often
 
-## Update 32 — Audit target privacy and wording
-Blocked-phone audit targets now use the Blocked phones row id instead of a phone hash fragment; older audit rows keep their old target. Updated the test and the my-activity and my-reports wording in the docs.
-Backend owner: please review `report_service.py` (the audit target) and its test.
+There is no push, no text and no page to Admins (**NOT SUPPORTED YET**); screens poll.
 
-## Update 31 — Admin console: audit log and activity
-Added the desktop Audit log under Accounts with filters, paging and redacted detail, plus personal recent actions in the name menu and phone Me screen. Added Change password to phone Me. Updated the admin docs and status rows.
+| What | Call | When |
+| --- | --- | --- |
+| Report list and red alert | `GET /api/admin/reports` | every `refresh_seconds` from the answer (10), with `since` = last `server_time` (see 2.2) |
+| Badges (Reports, Places, chips) | `GET /api/admin/summary` | with the report poll |
+| Lists on Places, Content, Accounts, Audit log, Blocked phones | their `GET` | when the screen opens, after every action of yours, and on a Refresh button. The design gives no interval for these; a 30 to 60 second poll while the screen is open is a reasonable choice, not a rule |
+| More | No recent-actions request; A4 removed the panel. The backend route remains available. | |
 
-## Update 30 — Admin console: Accounts
-Added the desktop Accounts tab with two sub-tabs. Admins: list, new account, lock, unlock, reset password, remove (a password is shown once, with a Copy button; a "Make one" button makes a strong one in the browser). Blocked phones: list and Unblock. Added Change password under the Admin's name in the top bar. Only `/admin`, docs and this file changed; the phone console is unchanged. The Audit log sub-tab is the next part.
+Pause polling when the tab is hidden if you take option 2 in 1.1. Browsers slow timers in a background tab, so the red alert can be late there.
 
-## Update 29 — Admin console: Content
-Added the desktop Content tab for advisories, official sources, emergency numbers and contact settings. The phone layout keeps its four handoff tabs. Updated the admin README and checked the completed Content items in `docs/FRONTEND_TODO.md`.
+## 2. Desktop screens
 
-## Update 28 — README status text corrected (docs only)
-No code, test, route, schema or config change. Only `README.md` and this file.
-- Features table, "What the site does": incident report and help requests and hazard reports (the user site sends reports; My Reports, own pins, nearby Verified hazards and "Hazards near me"), capacity (the label is shown), evacuation center manager (the phone ID is sent; Facilities has approve, reject, remove, restore, delete), the admin rows (the admin console has sign-in, session, Live map and Facilities; Content, Accounts, Audit log, Blocked phones and Change password are not built), FAQs, support and My Reports.
-- Intro line about the sign-in screens, the "Not built yet" lines under Admin accounts and Help requests, and the part 4 intro (the user site reads the server).
-- Project structure: `RemovedCenters.tsx` removed from the tree (deleted in Update 18), `App.tsx` and `FacilityPanel.tsx` comments fixed, `admin/` added, the "not in this repository" note removed.
-- "Next steps" rewritten: finished items removed, the real open items kept.
+Top bar: logo, **ADMIN** badge, four tabs (Live map, Places with a badge, Content, Accounts), the Admin's name, **Sign out**. No lock icons and no "Super admin only" text (the mockup pages 1, 4, 5, 38 still show them: ignore). Sign out: `POST /api/auth/sign-out` (no body, answer `{"message": "You are signed out."}`, safe to call twice), then drop the token and show the sign-in.
 
-## Update 27 — Text fixes: emergency numbers and API doc intro (docs and wording only)
-No behaviour, route, schema, test or config change.
-- **Emergency numbers:** wording said "only 911"; the code ships 911 and 143 Philippine Red Cross (new databases only). Fixed in the `GET /api/emergency-numbers` docstring, `README.md`, `docs/ADMIN_FRONTEND_HANDOFF.md`, `docs/REDESIGN.md`. README status text for emergency numbers, weather and alerts now says the user site reads the server.
-- **API doc intro** (text in `backend/scripts/generate_api_doc.py`): the 409 row lists only real cases (no "already handled" or "locked by someone else"); the 429 row and the hazard-report flow say a browser cannot read `Retry-After` and must use the wait written in `detail`. `docs/API.md` regenerated.
-- **Backend owner: please review** the docstring change in `content_routes.py` and the generator text.
+### 2.1 Sign in
 
-## Update 26 — User site, Part 2b: "Hazards near me" is a button
-Only `/frontend` and docs changed. No backend code change.
-- The row and list under the filter chips are gone. Chips are facilities only.
-- One button on the map (computer: a round "!" that opens to "Hazards near me · N"; phone: a small round button with the number). Off: all Verified hazards are on the map. On: the map moves to the person, only Verified hazards within 1 km stay, with a dashed 1 km circle fixed where the person was (the middle of the map if location is off). Tap again: all come back.
-- A white message (2.5 s) says "Location off: showing the middle of the map" when needed. Your own "Your report" pins stay visible.
-- Setting (not committed): `NEAR_ME_KM=30` in `backend/.env` to see every Verified hazard in the city (default 1 km). `tests/test_reports.py` line 220 asserts the default of 1.
-- Files: `HazardsNearMe.tsx`, `HazardsNearMe.css` (also holds the card and own-pin styles), `MapControls.tsx`, `MapPage.tsx`.
-  
-## Update 25 — One pin per hazard, "Your report", My Reports name
-Backend (hand edit, needs review): `GET /api/reports/mine` has one new field, `hazard_id` (the id the public sees in `GET /api/hazards/nearby`; only for an open hazard, otherwise null). Nothing renamed, no database change. Files: `report_schemas.py`, `report_service.py`, `test_reports.py`, `test_public_leaks.py`, `docs/API.md` (regenerate).
-- **One pin per hazard:** a hazard you reported is drawn only as your pin (at the approximate spot once Verified). The pulsing public pin for the same hazard is not drawn. Your pin never pulses. Tag text is "Your report".
-- **One card for your pin:** tracker (New, Being handled, Resolved) plus category, nearest facility, distance, last reported and number of reports, and the Admin note. No "I see this too" on your own hazard.
-- **After Resolved:** your pin stays calm for 60 minutes (`RESOLVED_PIN_MINUTES` in `useMyReports.ts`), then only My Reports. Others lose the hazard at once.
-- **Hazards near me:** your own hazard is one row marked "Your report".
-- **Menu:** "History" is "My Reports" again.
+**SUPPORTED.** One screen at the admin link: Name, Password, show/hide password (screen only), Sign in.
 
-## Update 24 — User site, Part 2: new report flow and "Hazards near me"
-Only `/frontend` and docs changed. No backend change (uses the fields from Update 23).
-- **Report form:** the small map inside the form is gone. "Pick on map" moves the form aside and you tap the main map (Cancel puts the old spot back); "My GPS location" puts the pin on the main map. Under the buttons: "Near <nearest facility> (distance) · coordinates", worked out in the browser (no address lookup, the location is not sent anywhere else). New optional **Landmark** box; it is sent inside the note ("Landmark: …"), details and landmark together stay within 140 characters.
-- **Your open reports on your map:** New and Being handled reports of this phone are pins only this phone sees (help = red circle "!", hazard = amber circle with a triangle, both tagged "You"). Tap: `SIL-xxxx`, a New → Being handled → Resolved bar, "Seen by people nearby" or "Not shown to others yet" for a hazard, Call 911 for help. Resolved reports leave the map. No Cancel (the server has no way to cancel).
-- **My Reports is now History** in the menu.
-- **Hazards near me:** a row under the filter chips with the number of Verified hazards, closed at first. Open: a dashed 1 km circle, Verified hazards as amber pins with ✓, and a "Hazards near you" list (nearest first, tap one to move the map), plus "Your open reports". Closed: Verified hazards stay on the map as the amber pulsing circle.
-- **Hazard card** (replaces the small pop-up): category, nearest facility, distance, "Last reported 10 min ago (4:39 AM) · 3 reports" in Philippine time, "approximate spot", and **I see this too**, which opens the report form as a hazard with the same category at the approximate spot, with a note that a wrong report counts as a false report.
-- Removed: `LocationPicker.tsx`, `LocationPicker.css`, `mapStyle.ts` (only the old small map used them).
+- `POST /api/auth/sign-in` body `{"name": "...", "password": "..."}` (name max 100, not case sensitive; password max 200; any other field is a 422). Answer 200: `token`, `token_type` ("bearer"), `user` = `id`, `name`, `role` ("admin"), `idle_timeout_minutes`.
+- Use: `token` (note (b)), `user.name` (top bar and Me), `user.idle_timeout_minutes` (1.1).
+- Errors: 401 "The name or password is wrong." (same for an unknown name and a wrong password); 423 (1.2); 429 (1.3); 422 too long; 0.
+- Refresh: none. After sign in, open Live map (desktop) or Reports (phone). `GET /api/me` (`id`, `name`, `role`, `idle_timeout_minutes`) is only needed to check a token you already hold.
+- Wording: the mockup (page 15) says "SILONG ADMIN", "Staff sign in", "For responders and Super admins only", "Username", "No account? Ask a Super admin..." and has "Back to the public map". Use "Admin sign in", "For Admins only", "Name" (the server's field is `name`), "No account? Ask an Admin to create one. There is no sign-up.", and **remove the back link** (note (c)).
+- **NOT SUPPORTED YET:** two-step sign in (planned after Nov 20); a self-service "forgot password" (another Admin resets it, 2.6).
 
-## Update 23 — Backend: time and count on nearby hazards, "verified" on My Reports
-Only fields were added; nothing was renamed or removed, and the database did not change.
-- `GET /api/hazards/nearby`: each hazard also has `report_count` and `last_reported_at` (the newest report's time), so people can tell a fresh hazard from an old one. Still no names and no exact spot.
-- `GET /api/reports/mine`: `verified` (true when an Admin verified the hazard, so people nearby can see it; always false for a help request).
-- Tests: the field lists in `test_public_leaks.py` and `test_reports.py` allow the new fields on purpose. `docs/API.md` regenerated.
-- **Please review (privacy test):** in `test_public_leaks.py`, the blocked-phone check looked for the word "false" anywhere in My Reports. `"verified": false` set it off, so the check now skips the `verified` field and is as strict as before everywhere else.
-  
-## Update 22 — User site: hospital and clinic icons, amber hazards, My Reports
-Only `/frontend` and docs changed.
-- **Pins:** hospitals show a house with a cross, clinics a first-aid kit (they looked the same before). Permanent and temporary centers did not change.
-- **Hazards:** a Verified hazard is amber instead of red (red means "Full" and "Emergency" on the user site; the admin console uses amber).
-- **My Reports:** a coloured line on the left (amber for a hazard, red for a help request) and the type label in the same colour. The reference reads `SIL-0008`, as in the admin console (also in the message after sending a report).
-- `docs/FRONTEND_TODO.md` section 8: the agreed plan for the next parts, with short reasons.
+### 2.2 Live map
 
-## Update 21 — Admin console: Live map filters, hazard Resolve, "Facilities"
-Only `/admin` changed. No backend or `/frontend` change.
-- **Live map left panel** (wider, 420 px): a "Reports" heading and two rows of chips. **Status** (All, New, Being handled, Resolved) and **Type** (All, Help requests, Hazards; sent to the server as `kind`). The list and the map pins show the same reports. The Reports, Hazards and Resolved buttons on the map are gone; a small **Map** box keeps "Show facilities" and explains the pin colours.
-- - **Later in the same update:** the Filters chips and the Map box can be folded; facilities are small pins with E, H or C (same colours as the user site) and open a box with their name and address; a New help request that nobody has taken pulses on the map (a steady red ring for people who turned off animations).
-- **Resolve for hazards** (as planned in the frontend handoff): options "Hazard cleared", "No longer dangerous", "Other". The hazard leaves the public map, its reporters see "Resolved", and nobody gets a strike. Before, the only way to clear a hazard was Mark false, which gave every reporter a strike.
-- **"Places" is now "Facilities"** in the admin console (desktop tab, phone tab, phone map button, texts). The address is `/facilities`; `/places` still works. File names and the handoff are unchanged.
+Report list on the left, map on the right. **SUPPORTED.**
 
-## Update 20 — Admin console, Part A1: Places, and fixes from Part F3
-Only `/admin` and docs changed. No backend, `/frontend` or `docs/API.md` change.
-- **Places tab** (computer and phone). The computer screen follows the mockup's three panels: Waiting for approval (table, longest waiting first, Approve, Edit and Reject on each row; a possible duplicate shows its distance and Compare), Removed centers (days left, Restore, Delete now with "type the name") and Status history on the right (pick a place on the map; Override latest, Correct capacity, Edit details, Remove). Opening a row shows a small map with the place and its possible duplicate, and every detail. Rejected places are in a folded panel (Approve again, Delete now). Reject takes an optional reason (140); Edit changes only name, address, barangay, contact and note. Server texts are shown as written. The phone has Approval, Fix a status and Removed (Restore); Delete for good and the history stay on the computer.
-- **Badges everywhere.** `GET /api/admin/summary` is polled once for the whole console (every 10 s, stops on sign-out), so the Places badge shows on the top bar and the phone bottom bar on every screen.
-- **Fixes.** Trailing spaces removed in `tokens.css`. Dialogs no longer stick out of the screen on phones (`box-sizing`). The top bar stays on one line on narrow computer screens (768 to 1023 px). A comment and a README line explain why New, Being handled and Mine re-read the full list each poll.
-- **Dev check.** `admin/scripts/dev-check.mjs` (Playwright, fake clock, fake backend answers) tests idle sign-out after 30 minutes and the sign-in 429 countdown. Nothing in the app was changed for it.
-- `admin/README.md`: "First run" (`.env`, first Admin, demo database, the three ports), Places and the dev check. `docs/FRONTEND_TODO.md`: setup line about the admin folder fixed, Places items ticked.
+Calls:
 
-## Update 19 — Admin console, Part F3: sign in, session and Live map (new `/admin` app)
-A new frontend in `/admin` (`http://localhost:5174`). No backend, `/frontend` or `docs/API.md` change.
-- **Own app.** Own `package.json`, Vite config, tsconfig, `.gitignore` and `.env.example`; React 19, TypeScript, Vite, maplibre-gl and react-router-dom at the versions of `/frontend`. It shares no files with the user site and has no link to it.
-- **Sign in.** Name, password, show or hide, the static 5-tries line; shows the server's text for 401, 423, 429 (the button waits the minutes read from the text) and "can't connect".
-- **Session.** One request helper (`src/api/client.ts`). The token is in `sessionStorage` of this site only and goes only in the `Authorization` header. Any 401 or 403 on an admin call drops the token, stops polling and shows "You were signed out". The console also signs out by itself after `idle_timeout_minutes` without the person's own click, tap or key press (polling does not count).
-- **Live map.** Report list and MapLibre map (computer); filters All (open only), New, Being handled, Resolved; polling every `refresh_seconds` with `since`; summary counts; red "Needs help" alert; chips including False, Pending, Unconfirmed and Verified; the nearest place name worked out from `GET /api/facilities`.
-- **Actions.** Take it (asks "<name> is handling this. Take over?" first when another Admin has it), Release, Call, Navigate (Google Maps), Resolve (options sent as one `what_was_done` text), Mark false (reason list, "Other" with a text box), Verify.
-- **Phone layout.** Header, bottom bar (Reports, Map, Me), chips New, Mine, Handling and Resolved, report detail with fixed buttons, resolve sheet, new-help banner with Open, and Me with the control-room number. Places on the phone and everything under Places, Content, Chatbot and Accounts come in a later part.
-- `docs/FRONTEND_TODO.md`: finished items ticked. README: one run line for the admin app.
+| Purpose | Call |
+| --- | --- |
+| List and poll | `GET /api/admin/reports` |
+| Badges | `GET /api/admin/summary` |
+| Places layer on the map | `GET /api/facilities` (public, no token; approved places only) |
+| Take it | `POST /api/admin/reports/{id}/take` (no body) |
+| Give back | `POST /api/admin/reports/{id}/release` (no body; any Admin, any open report) |
+| Resolve | `POST /api/admin/reports/{id}/resolve` body `{"what_was_done": "..."}` (3 to 500 characters) |
+| Mark false | `POST /api/admin/reports/{id}/mark-false` body `{"reason": "..."}` (1.4) |
+| Verify a hazard | `POST /api/admin/reports/{id}/verify` (no body; hazards only, else 422 "Only hazard reports can be verified."; safe to call twice) |
+| Call | `tel:` link from `contacts[0]` (no endpoint) |
 
-## Update 18 — User site, Part F2: screens that send data (frontend only)
-No backend, docs/API.md or admin code changed.
-- **Incident form** sends `POST /api/reports` with the phone ID, then reads `GET /api/reports/mine` and shows the reference number and the status. Nothing is saved on the phone any more. Server errors (422, 429, a blocked phone) are shown as written. Form limits now match the server (category 40, note 140, contact 60).
-- **Add place** shows the server's text as written (the message rewriting in `EvacCenterForm` is gone). The added place is "waiting for approval" and only this phone sees it: dashed blue pin and a note in the details panel.
-- **Status form**: the first number field is now labelled "People inside". Server text is shown as written, including the per-place cooldown (429).
-- **Map and details panel**: `approval_status`, `source` and `source_label` are typed and shown ("Reported by a user", "Confirmed by official"). The letter badge on each pin has its own colour for hospitals, clinics and evacuation centers; the pin fill is still the status colour.
-- **Removed:** `RemovedCenters.tsx` (it was not mounted anywhere), the `RemovedCenter` type and the client methods `removeEvacuationCenter`, `getRemovedCenters` and `restoreEvacuationCenter` (all Admin-only routes). Unused `dexie`, `leaflet`, `react-leaflet` and `@types/leaflet`, and the Leaflet stylesheet link in `index.html`.
+`GET /api/admin/reports` query (all optional):
 
-## Update 17 — Admin hand-off docs (docs only)
-Documentation for the admin frontend developer and the move to one role in the docs. No code, test, path, field or answer changed.
-- **New `docs/ADMIN_FRONTEND_HANDOFF.md`.** For every desktop screen (sign in, Live map, Places, Content, Chatbot, Accounts, Audit log, Blocked phones, Change password), every phone screen (Reports, Map, Places, Me, report detail, resolve sheet, new-help alert) and the shared behaviour ("You were signed out", lock after 5 wrong tries, sign-in rate limit, "Mark as false", "Delete for good"): the exact endpoints, query and body fields, response fields used, error codes and refresh rules. It states the take-over question ("<name> is handling this. Take over?"), that the Admin token must never be reachable from the user site or put in a URL, and that the sign-in has no link to the public map. Every screen or action the server does not support (chatbot guide, two-step sign in, texts or pages, advisory expiry, place names on reports, device and accuracy fields) is marked, and so is every endpoint with no designed screen.
-- **Contradictions written down** (not fixed, no code changed): the admin console design says the backend allows any origin (since Update 16 only `CORS_ORIGINS`); polling keeps an Admin session alive, so "30 minutes without use" needs help from the screen; `Retry-After` cannot be read by the browser; `docs/API.md`'s intro still lists "already handled" under 409 and tells screens to read `Retry-After`.
-- **Leftovers in the user site** listed with the change each needs (`HamburgerMenu.tsx`, `App.tsx`, `AdminSignInPage.tsx`, `TopBarNav.css`, `MenuPages.tsx`, `IncidentPanel.tsx`, `MapPage.tsx`). Not edited.
-- **README.** One role, the two frontends and one backend with their ports, creating the first Admin, `CORS_ORIGINS` including testing from a phone over Wi-Fi, a "Run the tests" section, the new files in the project structure, and a few "staff" words changed to "Admin". The reference to a file that is not in the repository was replaced.
-- **`docs/REDESIGN.md`.** Responder and Super admin replaced by Admin (roles table, rules, settings table); new "Two sites, one backend" section; the phone-testing note names the three ports and the Wi-Fi case.
-- **`docs/FRONTEND_TODO.md`.** Responder and Super admin replaced by Admin; sections 5.2 and 5.3 merged into one "Admin console" section (now also covering `mine`, `release`, `since`, distance, `/api/admin/summary`, `/api/admin/me/activity`, contact settings and emergency number categories); 4.13 now removes the "Admin sign in" row and the `/admin` route from the user site; new 4.15 (support contact); stale lines fixed (CORS, support contact, take-over, hospital edit is 422).
-- `docs/API.md` did not change (`py scripts/generate_api_doc.py --check` is up to date).
+- `status`: `new`, `handling`, `resolved` (resolved **and** marked false), `all` (open and closed). Anything else is 422. Not given: open reports only (new and being handled). Filters in the design: **All, New, Being handled, Resolved**. Map: New -> `new`, Being handled -> `handling`, Resolved -> `resolved`. For **All**, the design shows "All 9" next to "New 4" and "Being handled 3" (7), so it is not clear whether All includes resolved ones: omit `status` for open work only, or send `all` to include closed ones. This is a design decision to confirm.
+- `kind` (`help` or `hazard`), `mine=true` (only reports you took), `include_closed` (ignored when `status` is given).
+- `latitude` and `longitude` together (else 422 "Send latitude and longitude together, or neither."): adds `distance_m`. Not needed on desktop.
+- `since` (ISO time): only items that changed at or after it. Closed ones that changed are included so you can **remove them** from your list. Pass the last answer's `server_time`. Merge by `id`.
 
-## Update 16 — Two-origin hardening (backend only)
-Makes the two-frontend setup (user site 5173, admin console 5174, backend 8000) safe and proves it with tests. No path, method or
-answer shape changed. The only behaviour change is CORS; the rest is new checks of things that already held.
-- **CORS.** `main.py` allowed every origin (`"*"`). It now allows only the origins in `CORS_ORIGINS` (`backend/.env`, read in
-  `config.py`, comma separated). Default: `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:5174`,
-  `http://127.0.0.1:5174`. Not set or empty means the default. `*` works only if it is written in `CORS_ORIGINS`, and the backend
-  logs a warning at start when it is. Allowed request headers are now `Authorization`, `X-Phone-Id` and `Content-Type` (before:
-  all), allowed methods `GET HEAD POST PUT PATCH DELETE OPTIONS`; `X-Total-Count` is still exposed. Credentials stay off (the token
-  is a header, not a cookie). Documented in `backend/.env.example`, README and `docs/API.md`.
-- **Admin route sweep.** `test_accounts.py` found admin routes by reading six hand-listed router modules, so the four routes in
-  `console_routes.py` and `settings_routes.py` (`/api/admin/summary`, `/api/admin/me/activity`, `/api/admin/contact-settings` GET
-  and PATCH) were never checked for 401/403. It now reads every route of the app (`tests/route_helpers.py`), 44 admin routes instead
-  of 40, and a new test checks that route list against the app's own OpenAPI list. New guard: a route under `/api/admin` without
-  `require_admin` fails the test, by name. (The routes themselves were already protected.)
-- **Public leak sweep.** New `tests/test_public_leaks.py`: seeded demo data (help requests with contacts, hazards, a pending place, a
-  removed center, a report taken by an Admin, a blocked phone, Admin-written advisories and settings), every public GET called as no
-  token, a phone ID, a wrong token, an expired Admin token and a locked Admin's token. It fails on a report contact, a phone ID or hash,
-  an exact help or hazard coordinate, an Admin's name, the control-room number, an audit or internal field. It also checks the answers
-  of the public routes that take an optional token (a wrong, expired or locked token counts as a user, never as an Admin). Nothing
-  leaked; the sweep itself is tested against injected leaks.
-- **Token handling.** New `tests/test_security.py`: the token is read only from the `Authorization` header (a query, a cookie or another
-  header counts for nothing on any admin route; no route has a token parameter), it is not in the audit log, the audit-log answer or
-  the server log, only its hash is stored, and sign-out, the idle limit, lock, removal, password reset and password change end the
-  session on the server (the row is gone). Nothing needed fixing.
-- Tests: `test_security.py` (17 checks), `test_public_leaks.py` (8), two new checks in `test_accounts.py` (route list complete, admin dependency guard) and the four routes added to its list. `docs/API.md` regenerated
-  (a CORS paragraph in the introduction; no route changed).
-- Not done: no frontend, CSS or chatbot changes. The admin console's own code is not in this repository.
+Answer: `server_time`, `refresh_seconds` (10), `new_help_count`, `has_new_help`, `latest_report_id`, `since`, `items`. The three `new_help_...` / `has_new_help` / `latest_report_id` values always cover all open reports, whatever the filters. Order is the server's, "most urgent first": new help requests (longest waiting first), then other open reports (longest waiting first), then closed (newest first). Do not re-sort.
 
-## Update 15 — Takeover and the status filter (backend only)
-Stops a report from getting stuck on an Admin who went offline, and adds the status filter the console design asks for. No path or
-answer shape changed; the only new thing in an answer is the audit detail below.
-- **Takeover.** `POST /api/admin/reports/{id}/take`: any Admin can take a report another Admin is handling; it is reassigned to the
-  caller (a whole hazard group moves together). The audit entry `report.take` has `taken_over_from` (the previous Admin's name) in its
-  detail. A second tap by the same Admin is still a no-op and logs nothing.
-- **Release by anyone.** `POST /api/admin/reports/{id}/release`: any Admin can give an open report back to New, also one another Admin
-  took. The audit entry `report.release` has `released_by` and `was_handled_by` in its detail. Already New: no-op, nothing logged.
-- **Still 409:** only a closed report (resolved or marked false), for both take and release. The old "X is already handling this
-  report" and "only they can release it" errors are gone.
-- **Status filter.** `GET /api/admin/reports?status=new|handling|resolved|all` (anything else is 422). **`resolved` means every
-  closed report, resolved and marked false**, the same grouping the sender sees and what `include_closed` already lists; **`all` is open
-  and closed together**. Not given: open reports only, or everything with `include_closed`, exactly as before. When `status` is given it
-  decides the statuses and `include_closed` adds nothing. It combines with `mine`, `kind`, `since` (only changed items, narrowed to the
-  status) and `latitude`/`longitude`. `new_help_count`, `has_new_help` and `latest_report_id` still cover everything.
-- **`handled_today`** (`GET /api/admin/me/activity`) now drops a report another Admin took over from you or released, so it is
-  counted for the Admin who has it.
-- Tests: new takeover, release, closed-409, audit detail, hazard group, `handled_today` and status-filter checks in `tests/test_console.py`;
-  two old checks that expected the 409 for another Admin were changed. `docs/API.md` regenerated.
-- Not done: no frontend, CSS or chatbot changes.
+Item fields to use: `id`, `kind` (`help` -> "Needs help", `hazard` -> "Hazard"), `status` (`new`, `being_handled`, `resolved`, `false`), `is_new_help`, `category` (the card title, for example "Medical help needed"), `categories` (every category sent for a hazard), `people`, `can_move` (`yes`, `no`, `unsure`; help only), `latitude`, `longitude` (exact), `contacts` (list), `notes` (list; "Details"), `created_at` (the "2 min ago"), `updated_at`, `taken_by`, `is_mine`, `closed_by`, `resolution_note`, `false_reason`, `verified`, `verified_by`, `hazard_state` (`pending`, `unconfirmed`, `verified`), `phones`, `report_count` (the "· 3 reports").
 
-## Update 14 — Admin console gaps (backend only)
-Filled the gaps between the admin console design (the 38-page mockup and its notes) and the API. Everything below is additive:
-no path, method or answer shape that existed changed, and every public answer is the same plus, at most, new optional fields.
-- **Mine and release.** `GET /api/admin/reports` takes `mine=true` (only reports you took; with `include_closed` also the ones you
-  took and closed). Each item has `is_mine` for the "Mine" chip. New `POST /api/admin/reports/{id}/release`: Being handled -> New,
-  nobody assigned; only the Admin who took it (409 for others, and for a closed report), safe to call twice, a whole hazard group
-  moves together, audited as `report.release`. The assigned Admin's name was already in `taken_by`.
-- **Badge counts.** New `GET /api/admin/summary`: `new_reports`, `being_handled`, `mine`, `pending_places`, `removed_centers`
-  (a few COUNT queries, no lists; a hazard counts once for all its reports).
-- **Recent activity.** New `GET /api/admin/me/activity` (`limit`, default 20, max 100): the signed-in Admin's own audit entries
-  newest first (sign-ins and sign-outs left out) and `handled_today`: different reports they took (and did not release), resolved,
-  marked false or verified since local midnight. Midnight uses `ADMIN_DAY_UTC_OFFSET_HOURS` (default 8; the Philippines has no
-  daylight saving, so no time zone database is needed on Windows).
-- **Contact settings.** New table `app_settings` (made by `create_all`; old databases need nothing). `GET /api/support-contact`
-  (public) gives `support_email` and `support_number`; `GET` and `PATCH /api/admin/contact-settings` (Admin) also give and change
-  `control_room_number`, which is never in a public answer. A value not set, or cleared (send `null` or an empty text), is `null`,
-  never placeholder text. A real change is audited as `settings.contact_update` (changed fields and their old values); sending the
-  same value again logs nothing. Numbers follow the emergency-number rules; the email is checked loosely (max 120 characters).
-- **Emergency number categories.** New nullable column `emergency_numbers.category`: `medical`, `accident`, `flood`, `violence`,
-  `missing_person`, or `null` for a general number. Added to an existing database on startup by `content_service.upgrade_number_columns`
-  (idempotent, keeps every row; existing numbers, 911 included, stay untagged). `category` is accepted on `POST` and `PATCH
-  /api/admin/emergency-numbers` (`null` clears it), is in every number's answer, and `GET /api/emergency-numbers?category=` filters
-  (untagged numbers are only in the unfiltered list, so the sheet pins 911 itself).
-- **Polling and distance.** `GET /api/admin/reports` takes `latitude` and `longitude` together (422 for one alone): each item gets
-  `distance_m` (null otherwise; the order stays most urgent first). `since` (ISO 8601, no zone = UTC) returns only items that changed at
-  or after it, **including closed ones**, so a screen can drop a report another Admin just closed; send the last answer's `server_time`
-  (now taken before the query, so a change made while it runs is seen by the next poll). `new_help_count`, `has_new_help` and
-  `latest_report_id` still cover everything. The answer echoes `since`.
-- **Already there, not changed:** hazard detail for Admins (`report_count`, `phones`, `hazard_state` pending/unconfirmed/verified,
-  `verified`, `verified_by`, and `verify` and `mark-false` on the same item), and the assigned Admin's name (`taken_by`).
-- Tests: new `tests/test_console.py` (12 checks, including an old database with an emergency_numbers table that has no `category`,
-  started twice). `docs/API.md` regenerated. New setting in `.env.example`.
-- Not done: no frontend, CSS or chatbot changes. The admin console design asks for a mine/status filter on the list; only `mine` was
-  asked for, so the Resolved filter still uses `include_closed`.
+Hazard lines also have `gone_reports` (how many different phones said "It is gone" about this open hazard) and `may_be_gone` (true when `gone_reports` reaches the setting `GONE_FLAGS_TO_REVIEW`, default 2). When `may_be_gone` is true, show a small note such as "may be gone: please check again". The hazard stays on the public map until an Admin resolves it. Help requests and closed hazards always have `gone_reports` 0 and `may_be_gone` false.
 
-## Update 13 — One role: Admin (Admin console, backend part 1)
-- **One role, `admin`.** The rank system, `require_responder` and `require_super_admin` are gone; `auth.require_admin` is the one
-  check. `optional_staff` still gives a signed-in Admin (or None) to public routes, which count that Admin as an "official".
-  Everything that was Super-admin-only (accounts, audit log, delete a center now, advisories, sources, emergency numbers,
-  unblock phones, reset password) is open to every Admin. Nothing is locked by role.
-- **Renamed, old paths removed (breaking):** `/api/responder/reports*`, `/api/responder/places*` and
-  `/api/responder/facilities/{id}/{status-override,capacity-correction,status-history}` are now under `/api/admin/`. Same
-  methods, bodies and answers. `/api/evacuation-centers/removed`, `DELETE /api/evacuation-centers/{id}` and `.../restore` keep their
-  paths (Admin only, as before). Public endpoints are unchanged.
-- **Migration on startup** (`accounts.migrate_roles`, called from `main.py`): accounts with role `responder` or `super_admin`
-  become `admin`. Idempotent, never wipes anything, one audit entry per account (`user.role_migrated`, by `(system)`, with the old
-  role) and a server log line. Old audit entries keep the role they had.
-- **Safeguards:** you cannot lock or remove yourself, and the last active Admin cannot be locked or removed (409).
-- **401 vs 403:** no token, an unknown token or an idle sign-in is 401. A sign-in that is still alive but whose account is locked or
-  was removed is now 403 (and the sign-in is deleted). Locking or removing through the API still ends the sessions at once, so
-  the old token then gets 401.
-- **Bodies and answers:** `role` in `/api/me`, sign-in and the account list is always `"admin"`. `POST /api/admin/users` no longer
-  needs `role`; a legacy `role` (`admin`, `responder`, `super_admin`) is **accepted and ignored for one release** (the answer's
-  `message` says so), then it will be rejected. Public wording that said "responders" now says "Admins".
-- **Scripts:** `create_super_admin.py` is replaced by `create_admin.py` (first Admin only, password prompt, same checks).
-  `seed_demo.py --with-demo-staff` makes "Demo Admin" and "Demo Admin 2" (a second one so lock and remove can be tried).
-  `generate_api_doc.py` and `docs/API.md` regenerated.
-- Setting names `STAFF_IDLE_MINUTES` and `RESPONDER_REFRESH_SECONDS` are kept so existing `.env` files keep working.
-- Tests: all five files use the single role. New: 401 on every admin route (found from the routes themselves), 403 for a locked or
-  removed account on every admin route, the migration (in process and against an old database on startup), the last-Admin rule,
-  the legacy `role` field, `create_admin.py`.
-- **Frontend not changed** and still calls `/api/responder/*`: it needs the new paths. `ADMIN_CONSOLE.md` was not available while
-  doing this; README, `docs/REDESIGN.md` and `docs/FRONTEND_TODO.md` got only the factual fixes and a pointer to it.
+Cancelled reports: a sender can now cancel their own report while it is still New, so a report list can show `status` `cancelled`. It is closed, never counts as a false report, is listed only with `include_closed` or `status=resolved` / `all`, and take, release, resolve, mark-false and verify on it give 409 "This report was already cancelled by the sender." It needs a chip (for example "Cancelled by sender"). `closed_by` is `sender`.
 
-## Update 12 — Operations: .env, passwords, phone blocks, place edits, audit filters, cleanup, demo data, API reference (redesign part 5, backend only)
-- **`backend/.env` is loaded automatically** by `config.py` (no new dependency). Blank lines and `#`
-  comments are skipped, simple quotes removed, a real environment variable is never overridden, a missing file
-  is fine. `database.py` now imports `config` first so `DATABASE_URL` can live in the file. `backend/.env` is
-  ignored by Git; `.env.example` lists the new settings.
-- **Passwords.** New `POST /api/auth/change-password` (signed in): wrong current password = 403 and counted per person
-  and per IP (then 429); same minimum length as account creation; the new password must differ; the person's OTHER
-  sessions end. New `POST /api/admin/users/{id}/reset-password` (Super admin): sets the password the admin typed, ends all
-  that person's sessions, clears wrong tries and the automatic lock (a lock a Super admin set stays; not for your own
-  account). Both audited (`auth.change_password`, `user.reset_password`); passwords are never logged or returned.
-  README no longer says a forgotten password needs the account recreated.
-- **Phone blocks.** New `GET /api/admin/blocked-phones` (id, blocked_at, false_reports, expires_at; never the phone ID or
-  hash) and `POST /api/admin/blocked-phones/{id}/unblock` (audited as `report.phone_unblocked`), Super admin. New setting
-  `BLOCK_EXPIRES_DAYS` (default 0 = never); expired blocks stop counting at once and are removed by the cleanup
-  (`report.block_expired`). An unblocked or expired phone starts with a fresh false-report count (new table `forgiven_phones`,
-  made automatically).
-- **Place details.** New `PATCH /api/responder/places/{id}` (responder, Super admin): name, address, barangay, contact,
-  note, same limits as adding; the 30 m duplicate rule is re-checked on a name change (409); audited as `place.edit`
-  with old and new values. Only centers added through the app (they are rebuilt from their own row at startup, so
-  edits stay). Centers from the data files, hospitals and clinics are refused with a plain message, because the data
-  files overwrite them at every start.
-- **Audit log.** `GET /api/admin/audit-log` keeps its shape and parameters and adds `person` (part of a name, any capitals),
-  `from`, `to` (YYYY-MM-DD, UTC, `to` includes that day) and `offset`. The match count is in the `X-Total-Count` header
-  (exposed to browsers in the CORS settings). A bad date is a plain 422.
-- **Scheduled cleanup.** One background task (`app/maintenance.py`) runs the purges every `PURGE_INTERVAL_MINUTES` (default
-  60, 0 = off): reports, removed centers and rejected places, idle sessions, expired blocks. A failing job does not stop
-  the others; the log has job names and counts only; it stops cleanly with the server. Off in the tests.
-- **Demo data.** `backend/scripts/seed_demo.py`: marked DEMO reports, hazards, pending and approved places, advisories, and with
-  `--with-demo-staff` two demo accounts (passwords printed once). Refuses `typhoon.db` and non-SQLite databases without
-  `--force`; prints the database; safe to run twice; `--db` or `DATABASE_URL` for a separate file.
-- **`docs/API.md`** is generated by `backend/scripts/generate_api_doc.py` from `app.openapi()` (introduction, roles, error
-  codes, four example flows, a table per area with request and response fields).
-- New settings: `BLOCK_EXPIRES_DAYS`, `PURGE_INTERVAL_MINUTES`, `PASSWORD_CHANGE_MAX_WRONG`, `PASSWORD_CHANGE_IP_MAX_WRONG`,
-  `PASSWORD_CHANGE_WINDOW_SECONDS`. New table `forgiven_phones` (created on start). No existing table changes. No new
-  dependency. Every existing endpoint and response shape is unchanged. Frontend not changed.
-- New test file `backend/tests/test_ops.py` (in `run_all.py`).
+Chips: New (red) = `status` `new`; Being handled (yellow) = `being_handled`; Resolved (green) = `resolved`; Hazard "Unconfirmed" = `hazard_state` `unconfirmed`; "Verified" = `verified`. **No design** for `status` `false` (closed as false; it is listed under the Resolved filter, so it needs a chip such as "False") and for `hazard_state` `pending` (a hazard with fewer than 3 phones, not public yet).
 
-## Update 11 — Weather, advisories, emergency numbers, chatbot placeholder (redesign part 4 of 4, backend only)
-- **Weather is real.** `GET /api/weather` reads Open-Meteo (no key) for Batangas City and
-  caches it for 10 minutes (`WEATHER_CACHE_MINUTES`). If the call fails, the last good
-  forecast is served with `is_stale: true`, a plain `notice` and `fetched_at` (a copy is
-  kept in the database, so it also works after a restart). With no good forecast ever,
-  the answer is a plain 503; numbers are never made up. Replaces the sample-data stub.
-- **Advisories**, posted by hand by a Super admin (no automatic fetching): public
-  `GET /api/advisories` (pinned first, then newest; `?official=true` for the Warnings tab),
-  Super admin `POST /api/admin/advisories`, `PATCH`, `POST .../pin`, `POST .../unpin`,
-  `DELETE`. Only sources on a list count as official: it starts with PAGASA, NDRRMC and
-  Batangas City CDRRMO, and a Super admin edits it (`/api/admin/advisory-sources`).
-- **Emergency numbers** in the database: public `GET /api/emergency-numbers`, Super admin
-  add, edit, remove and `PUT /api/admin/emergency-numbers/order`. Only 911 is filled in.
-- **Chatbot placeholder, AI not connected.** `POST /api/chat` takes `{ question }` and gives
-  `{ answer, topic }`, which is what the chat screen reads. The answer is fixed text
-  (not available yet, call 911, follow official advisories). No AI model, no external call,
-  no key, no cost, no new dependency, nothing stored about who asked or what. Every answer
-  ends with "AI-generated. Follow official advisories first.", added in one place for all
-  providers. `chat_service.answer(question)` is the one entry point; a marked empty slot
-  (`gemini`) is ready for later. `CHAT_PROVIDER` names the provider; an unbuilt name falls
-  back to the placeholder with one warning. Limits: 200 characters per question and 15
-  questions per 10 minutes per IP (settings in `config.py`). `backend/.env.example` is new,
-  with a commented `GEMINI_API_KEY=` for later. README has "Plugging in an AI later".
-- Every admin action above is audited with the person's name (`advisory.*`,
-  `advisory_source.*`, `emergency_number.*`).
-- **Removed:** `ai_service.py` and `routes.py` (never mounted; the old `/weather`,
-  `/ai/prep-plan`, `/ai/weather-explainer`, `/ai/damage-report` and `/ai/ask` were stubs) and the
-  schemas only they used. Nothing imported them.
-- New tables, made automatically on the next start of an existing database: `advisories`,
-  `advisory_sources`, `emergency_numbers`. No existing table gets a new column. The starting
-  rows are made once, when a table is first created.
-- **Frontend not changed. Things to know when connecting it** (the backend already fits
-  the field names, shapes and limits the screens use; these are the places it cannot):
-  - `EmergencyHotlines` / `hotlineData.ts` hardcode two numbers: 911 (National Emergency)
-    and 143 (Philippine Red Cross). The database has 911 only. 143 is not confirmed
-    and was not copied in.
-  - The chat screen shows "AI-generated. Follow official advisories first." in its footer and
-    the answer now ends with the same line, so it shows twice.
-  - `UpdatesTab` sorts official first and ignores pinned, and always shows an
-    "AI-summarized" chip and a "summaries are generated by AI" note. Advisories are written by
-    a person. The server sends `pinned` and `is_official`.
-  - `UpdatesTab` needs a link on every card, so `source_url` is required for an advisory.
-  - Advisory `id` is a number; the screens type it as a string (convert with `String(id)`).
-  - Times are ISO strings in UTC (`published_at`, `fetched_at`); the screens expect `Date`.
-  - `AlertsSheet` still uses fixed "unavailable" states and sample updates; `WeatherStrip`
-    takes `headline` and `detail`, which the server sends as `strip`.
+Selected "Needs help" card: Take it, Call, Resolve, Mark false; shows exact location, contact, details. Hazard card: **Verify**, **Take it**, **Release**, **Resolve** and **Mark false**, plus the report count while unconfirmed. The design showed only Verify and Mark false, but the server allows take, release and resolve on hazards (a hazard moves as one group), so the console has them too (Update 42). Resolving a hazard stays the Admin's own decision.
 
-## Update 10 — Places rules, status source, overrides (redesign part 3 of 4, backend only)
-- **A place a user adds starts pending.** Only the phone that sent it (hashed
-  `X-Phone-Id`, the same handling as the reports) sees it, in `GET /api/facilities`
-  with `"approval_status": "pending"`. Nobody else can see it, read its history or
-  update its status. A responder or Super admin approves it (public) or rejects it
-  (staff only). The duplicate rule (same name within 30 m) is kept, but it now
-  **flags** the place for the staff list (`possible_duplicate`) instead of refusing it.
-  The same phone cannot send the same place twice while it waits (409) and can have
-  at most 5 waiting (`PENDING_PLACES_PER_PHONE`).
-- **Removing is staff only.** `DELETE /api/evacuation-centers/{id}`, `POST .../restore`
-  and `GET /api/evacuation-centers/removed` now need a responder or Super admin
-  sign-in (401 / 403 otherwise), are audited, and are no longer limited per IP.
-  "Hide on this phone" stays in the browser; the server never hides a center for
-  everyone because a user asked.
-- **30 days, then deleted.** A removed center is kept `REMOVED_CENTERS_KEEP_DAYS`
-  days (30, environment override), then deleted with its status history by
-  `place_service.purge_removed_centers`: on start and with
-  `py scripts/purge_removed_centers.py`. Places rejected that long ago are deleted
-  too. A center from a data file is noted in the new `deleted_facilities` table so
-  the next start does not bring it back. A Super admin can delete one sooner
-  (`DELETE /api/admin/places/{id}`, only a removed center or a rejected place).
-- **Where a status came from.** Every update has `source` (`user` or `official`) and
-  `source_label` ("Reported by a user" / "Confirmed by official"), inside `status`
-  in `/api/facilities`. It is official when a signed-in responder or Super admin
-  sends it. A wrong or expired token counts as a user, not an error.
-- **Overrides and capacity corrections** (responder or Super admin, audited with
-  the name): `POST /api/responder/facilities/{id}/status-override`,
-  `POST .../capacity-correction`, `GET .../status-history`. Each adds a row to the
-  status history; nothing is erased. After an official sets a capacity, a user
-  report cannot change it.
-- New endpoints: `GET /api/responder/places`, `POST /api/responder/places/{id}/approve`,
-  `POST /api/responder/places/{id}/reject`.
-- New columns and table, added automatically to an existing database on the next
-  start: `user_evacuation_centers` (`approval_status`, `phone_hash`, `reviewed_by`,
-  `reviewed_at`, `reject_reason`), `facility_removals` (`removed_by`),
-  `status_updates` (`source`, `kind`, `changed_by`), table `deleted_facilities`.
-  Places already on the map become "approved"; old updates become user reports.
-- `/api/facilities` only gained fields (`approval_status`, `status.source`,
-  `status.source_label`). The removal response gained `removed_by`, `delete_after`,
-  `days_left`.
-- Docs: README and `docs/REDESIGN.md` now mark accounts, reports and the places
-  rules as working (on the server).
-- Tests: `py tests/test_places.py` (32 checks). `py tests/run_all.py` runs it with
-  `test_accounts.py` and `test_reports.py` (each needs its own process).
-  `test_accounts.py` had one check changed: the list of removed centers now
-  answers 401 without a sign-in.
-- Changed: `models.py`, `schemas.py`, `config.py`, `main.py`, `auth.py`,
-  `evac_routes.py`, `evac_service.py`, `status_service.py`, `tests/test_accounts.py`.
-  New: `place_service.py`, `place_routes.py`, `status_admin.py`,
-  `scripts/purge_removed_centers.py`, `tests/test_places.py`, `tests/run_all.py`.
-  No frontend change.
+Take: note (a). Resolve: ask what was done first (3.6 has the options). Mark false: 1.4.
 
-## Update 9b — Report fields: category, people, can move (backend only)
-- Small change to the reports from update 9, to match the incident form.
-- `POST /api/reports` now needs a **`category`** (1 to 40 characters: what the
-  hazard or need is, for example "Flooded road" or "Trapped"). Help requests
-  may also send **`people`** (whole number, 1 to 999) and **`can_move`**
-  (`"yes"`, `"no"` or `"unsure"`). Both are refused with a clear 422 on a hazard.
-  Any other field is still refused.
-- **`contact` is now required for help requests** and stays optional for hazards.
-- Responders see `category`, `people` and `can_move` in the list and in the
-  take / resolve / mark-false / verify responses (a hazard also lists every
-  different `categories`). The public hazard output (`/api/hazards/nearby`)
-  gets `category` and nothing else. "My reports" shows the sender's own
-  `category`. People and can move are never shown to the public.
-- Hazards within 100 m still group together whatever the category; the first
-  report's category is the one shown.
-- New columns `category`, `people`, `can_move` on `reports`, added
-  automatically to an existing database on the next start. Old reports keep
-  their data and show an empty category.
-- Tests: `py tests/test_reports.py` has new checks for all of the above,
-  including upgrading a database made by update 9.
-- Changed: `report_schemas.py`, `report_service.py`, `report_routes.py`,
-  `models.py`, `config.py`, `main.py`, `scripts/purge_reports.py`,
-  `tests/test_reports.py`. No frontend change.
+Map: layers **Reports, Places, Hazards, Resolved**. Reports and Hazards come from the list (use `kind`); Resolved needs `status=resolved` items; Places is `GET /api/facilities`. Selecting a card selects its pin and the other way round.
 
-## Update 9 — Help requests and hazard reports (redesign part 2 of 4, backend only)
-- Two kinds of report, sent without an account: **"I need help"** and **hazard**.
-  No photos and no name field. A report has a location, an optional short note and
-  an optional contact. The exact location and the contact are visible only to
-  responders and Super admins.
-- **Phone ID**: a random value the browser sends as the header `X-Phone-Id`, used
-  for "my reports". Not proof of identity. Only its hash is stored.
-- Help requests go to responders only and are never public. The sender sees their
-  own reports and a status: New, Being handled, Resolved (`GET /api/reports/mine`).
-- Hazards: people within 1 km see an approximate spot with no details
-  (`GET /api/hazards/nearby`). Unconfirmed after 3 reports from 3 different phones,
-  Verified once a responder or Super admin verifies it. Reports about the same
-  place (within 100 m) count as one hazard; one phone counts once.
-- Responder actions, all in the audit log: take it, resolve (needs what was done),
-  mark false (needs a reason), verify a hazard. After 3 false reports from one
-  phone, that phone is blocked from sending reports.
-- Responder list `GET /api/responder/reports` for polling about every 10 seconds,
-  with `has_new_help` / `new_help_count` for the red "Needs help" alert.
-- Reports are deleted after 30 days: when the server starts, and with
-  `py scripts/purge_reports.py`.
-- Per-phone and per-IP limits and cooldowns on the public report endpoints. IP
-  addresses are stored hashed only.
-- New tables: `reports`, `blocked_phones` (created on the next start; existing
-  data is untouched).
-- New settings in `backend/app/config.py` (each can be set with an environment
-  variable): `REPORTS_KEEP_DAYS` (30), `HAZARD_UNCONFIRMED_PHONES` (3),
-  `FALSE_REPORTS_BEFORE_BLOCK` (3), `NEAR_ME_KM` (1), `RESPONDER_REFRESH_SECONDS`
-  (10), plus `HAZARD_MERGE_METERS`, `HAZARD_APPROX_METERS` and the `REPORT_*`
-  limits.
-- Tests: `py tests/test_reports.py` (uses its own temporary database).
-- New files: `backend/app/report_routes.py`, `report_schemas.py`,
-  `report_service.py`, `backend/scripts/purge_reports.py`,
-  `backend/tests/test_reports.py`. Changed: `models.py`, `config.py`,
-  `rate_limit.py`, `main.py`.
-- Not in this part: the report and responder screens (the frontend is unchanged
-  and the old incident form still saves on the phone only), places approval,
-  weather, advisories, chatbot.
+Errors for the actions: 401/403 (1.1); 404 "Report not found."; 409 "This report was already resolved." or "...marked false." (refresh, someone else closed it); 422 text length ("Say what was done (3 to 500 characters)." / "Give a reason (3 to 500 characters)."); 0. After any action, replace that item with the answer (the same shape as a list item) and poll again.
 
-## Update 8 — Staff accounts and roles (redesign part 1 of 4, backend only)
-- Staff accounts with two roles: **responder** and **super_admin**. The public
-  still has no account and there is no public sign-up. A Super admin creates,
-  locks, unlocks and removes accounts.
-- Sign in with a name and password (`POST /api/auth/sign-in`) and sign out
-  (`POST /api/auth/sign-out`). After 5 wrong tries in a row the account is locked
-  for 15 minutes (a Super admin can unlock it sooner). A staff session ends after
-  30 minutes without use. Passwords are stored hashed (scrypt); sign-in tokens
-  are stored as hashes only.
-- A reusable server-side role check for admin routes (`backend/app/auth.py`:
-  `require_responder`, `require_super_admin`) and `GET /api/me`.
-- Audit log: every admin action is written with the person's name
-  (`backend/app/audit.py`, helper `audit.record(...)` for the next parts).
-  Super admins read it at `GET /api/admin/audit-log`. Entries are never edited
-  or deleted, and the IP is stored hashed only.
-- New tables: `users`, `auth_sessions`, `audit_log`. They are created on the
-  next start; existing data is untouched.
-- New settings in `backend/app/config.py` (each can be set with an environment
-  variable): `STAFF_IDLE_MINUTES` (30), `SIGNIN_MAX_WRONG_TRIES` (5),
-  `SIGNIN_LOCK_MINUTES` (15), plus `SIGNIN_IP_MAX_ATTEMPTS` /
-  `SIGNIN_IP_WINDOW_SECONDS` (20 per IP per 10 minutes) and `MIN_PASSWORD_LENGTH` (8).
-- First Super admin: `py scripts/create_super_admin.py` (asks for a name and a password).
-- Tests: `py tests/test_accounts.py` (uses its own temporary database).
-- `/api/facilities`, the status routes and the evacuation center routes are
-  unchanged and still need no sign-in (they get their role checks in later parts).
-- New files: `backend/app/account_routes.py`, `account_schemas.py`, `accounts.py`,
-  `auth.py`, `audit.py`, `security.py`, `backend/scripts/create_super_admin.py`,
-  `backend/tests/test_accounts.py`, `backend/requirements-dev.txt`.
-- Not in this part: reports, places approval, weather, advisories, chatbot, and
-  any change to the frontend.
+Refresh: 1.7 (every `refresh_seconds`). Red "Needs help" alert while `has_new_help` is true (desktop alert: **NOT DESIGNED**; the phone one is 3.7).
 
-## Update 7 — Evacuation center manager
-- Evacuation centers can be added, removed and restored in the app. **Add
-  evacuation center** (bottom left): tap the map, drag the pin, fill in the form
-  (name, type, maximum capacity, optional barangay/address/contact/note). The pin
-  shows up right away with a small blue ring. **Remove from map** (in the details
-  panel, with a confirmation step) hides a center; the menu button (top left)
-  opens **Removed centers** with a **Restore** button for each.
-- Removing is a soft delete: nothing is erased. The center and its status
-  history stay in the database, a row in `facility_removals` hides it, and it
-  stays hidden after a backend restart or a new `facilities.json`.
-- Details panel for evacuation centers: status label (Open - Space available,
-  Almost full, Full, Closed / Not in use), "Last updated" with a relative label,
-  "May be outdated", and a capacity bar (under 70% green, 70-99% orange, 100% or
-  more red) with "85 / 100 people" and "15 spaces left". Without a status it says
-  "No status yet" together with "Capacity: N people" (never a fake default
-  status). Without a capacity (older OpenStreetMap or manual centers) it says
-  "Capacity not set" with a small **Set capacity** button.
-- Update status form for evacuation centers: only open, almost full, full and
-  closed; optional people inside, maximum capacity (filled in from the center),
-  resources and a note. Hospitals and clinics keep their own form. If the server
-  saves the report as full (people inside reached the capacity), the page shows
-  its message. The pin and panel update immediately; if sending fails, what was
-  typed is kept and the button says "Try again".
-- Pins: green open, orange almost full, red full, grey closed, hollow for no
-  status, dim with a dashed ring when older than 6 hours, and a small blue ring
-  on centers added through the app. The type letters stay.
-- Backend: `POST /api/evacuation-centers`, `DELETE /api/evacuation-centers/{id}`,
-  `GET /api/evacuation-centers/removed`, `POST /api/evacuation-centers/{id}/restore`;
-  new tables `user_evacuation_centers`, `facility_removals`, `action_log` (hashed
-  IP only); `/api/facilities` hides removed centers and gives evacuation centers
-  `people_inside`, `max_capacity`, `spaces_left`, `percent_full`, `source` and
-  `center_type`; the status route saves "full" when people inside reach the
-  maximum capacity and returns a `message`; duplicate names within 30 m are
-  refused; the location must be inside Batangas City.
-- New files: `backend/app/evac_routes.py`, `evac_service.py`, and in
-  `frontend/src/components/` `AddEvacCenter.tsx`, `EvacCenterForm.tsx`,
-  `evacCenterDraft.ts`, `CapacityIndicator.tsx`, `RemovedCenters.tsx`,
-  `EvacManager.css`. `README.md` has the status table, the add/remove/restore
-  steps and the project structure.
-- To confirm with the documentation: the 70% / 100% bar colors, the automatic
-  "full" rule, the limit of 10 add/remove/restore actions per IP per 10 minutes,
-  the 30 m duplicate distance and the Batangas City area (`config.py`).
-- Limits: there are no accounts, so anyone can remove or restore a center; the
-  per-IP limit and the action log are the only protection. **Set capacity** opens
-  the update form because the backend only accepts a capacity together with a
-  status report. Not tried on a real phone yet.
+Not supported / no data:
 
-## Update 6 — Capacity and availability
-- Tap a pin to open a details panel: name, type, address, tap-to-call phone,
-  status, "Last updated: <time> (15 minutes ago)", people inside ("85 / 100"),
-  resources and note. **Update status** opens a phone-friendly form with big
-  buttons; on success the pin and panel update immediately.
-- Pins are colored by status (green open, orange almost full / busy, red full,
-  grey closed, light grey no status yet, dim with dashed ring when older than
-  6 hours). A letter in the pin shows the type (H, C, E).
-- Backend: new `status_updates` table (history; newest = current), validation
-  per facility type (422 with a clear message), `POST /api/facilities/{id}/status`,
-  `GET /api/facilities/{id}/status/history`, and `/api/facilities` now includes
-  each place's latest `status` (or `null`) with a server-computed `is_outdated`.
-- Facility IDs are now stable: facilities carry a permanent `key` and are synced
-  by key at startup instead of deleted and re-inserted.
-- Spam protection without login: 1 update per place per IP per minute and 10 per
-  IP per 10 minutes, in memory. The page shows the friendly "please wait" message.
-- The page re-checks the server every minute and refreshes "x minutes ago" labels.
-- New files: `backend/app/config.py` (6-hour rule and limits, to confirm),
-  `rate_limit.py`, `status_service.py`, `scripts/backdate_status.py` (test the
-  outdated rule), and `frontend/src/components/` `FacilityPanel.tsx`,
-  `StatusForm.tsx`, `statusInfo.ts`, `StatusPanel.css`.
-- Old databases are upgraded automatically (the facilities table is rebuilt once).
-- To confirm with the documentation: the 6-hour threshold and the rate limits.
+- "Near Kumintang Ibaba", "Pallocan West", "Brgy. Cuta" under a title: **no place or barangay field** on a report. Only `latitude` and `longitude`. You can show the coordinates, or work the name out yourself from `GET /api/facilities` or a reverse lookup (your choice; the server gives nothing).
+- "(±12 m)" accuracy next to the location: **no field** (reports carry no accuracy).
+- "Same area: 1 other report" on a help request: **no field**. Only hazards are grouped (`report_count`, `phones`).
+- "Contact (responders only)" / "Mark false" sender notification: the sender is never told (server behaviour).
 
-## Update 5 — Hospital list cleanup
-- `backend/scripts/fetch_facilities.py`: removes same-name duplicate points
-  within 100 m (Jesus of Nazareth was listed twice) and moves health centers and
-  maternity/lying-in places tagged "hospital" into the clinic category. Both
-  are printed when the script runs.
-- `backend/data/exclude.txt`: prefilled. Active: a doctor's office and the Red
-  Cross (both tagged hospital), laboratories, drug testing, skin/laser
-  clinics. Commented out (your decision): other private clinics.
-- Checked the 11 hospital entries against the Batangas City official list: all
-  6 official hospitals are present.
+### 2.3 Places
 
-## Update 4 — Cleaner clinic data
-- `backend/scripts/fetch_facilities.py`: skips clinics whose names look like an
-  individual doctor's office (M.D., Dr., Dra., DMD...), which caused stacked
-  pins on one building. Prints every skipped name so the filter can be checked.
-  Hospitals are never filtered.
-- New `backend/data/exclude.txt`: names to always drop (wrong, closed, moved).
-  Survives re-running the script.
-- New `backend/data/manual_facilities.json`: facilities added by hand (for
-  example evacuation centers). Merged in on every run.
-- `README.md`: documented both files.
-- Limits: the filter is a name-based guess and cannot tell if a place has moved
-  or closed. Check the final pins against real life before submission.
+Three panels. **SUPPORTED** (forms marked NOT DESIGNED).
 
-## Update 3 — Fetch facilities from OpenStreetMap
-- New `backend/scripts/fetch_facilities.py`: pulls hospitals, clinics and
-  assembly points for Batangas City from the free Overpass API (OpenStreetMap)
-  and saves them to `backend/data/facilities.json`. Standard library only.
-- `backend/app/main.py`: loads `data/facilities.json` on startup if it exists,
-  otherwise falls back to the hardcoded hospital list.
-- `README.md`: added "Updating facility data".
-- Not tested against the live API (no network access where this was written):
-  run it, check the output, and report any errors.
+**Waiting for approval**
 
-## Update 2 — Batangas City map data + cleaner map
-- `backend/app/main.py`: replaced the 3 made-up Rosario facilities with 5 real
-  Batangas City hospitals (Batangas Medical Center, Golden Gate General,
-  Jesus of Nazareth, St. Patrick's, United Doctors of St. Camillus de Lellis).
-  Facilities are now reset from the list in code on every backend start.
-- `frontend/src/pages/MapPage.tsx`: map starts with no pins; category buttons
-  (Hospitals / Clinics / Evacuation centers) turn pins on and off. Map height
-  now fits the screen instead of a fixed 500px. Popups show a tap-to-call number.
-- `README.md`: updated for Batangas City.
-- Known gaps: coordinates (except Batangas Medical Center) are approximate and
-  need checking in Google Maps; no clinics or evacuation centers yet (need the
-  official list from the Batangas City CDRRMO / barangay halls); Batangas
-  Healthcare Specialists Medical Center is not added (no coordinates found).
+- `GET /api/admin/places` (default `status=pending`, longest waiting first). Badge on the tab = `GET /api/admin/summary` -> `pending_places`.
+- Fields: `id`, `name`, `center_type` (`permanent`/`temporary`), `barangay`, `address`, `contact`, `max_capacity`, `latitude`, `longitude`, `note`, `approval_status`, `submitted_at` ("12 min ago"), `possible_duplicate` (`id`, `key`, `name`, `distance_m`, `approval_status`, `removed`; "Possible duplicate: 12 m from an existing center"), `message`.
+- **Approve:** `POST /api/admin/places/{id}/approve` (no body; safe to call twice; also undoes a rejection). Answer: the place.
+- **Edit:** `PATCH /api/admin/places/{id}` with only the changed fields of `name` (2 to 100), `address` (200), `barangay` (80), `contact` (60), `note` (140); an empty text clears all but the name. **Type, capacity and location cannot be edited here.** Errors: 409 when the new name matches another center within 30 m ("Another evacuation center called ... Use a different name."), 409 for a center from the data files, 422 for a hospital or a clinic and when nothing is sent. If nothing changed the answer's `message` says so. The edit form is **NOT DESIGNED**.
+- **Reject:** `POST /api/admin/places/{id}/reject` body `{"reason": "..."}` optional, max 140 characters. 409 "This place is already on the map. Remove it instead of rejecting it." Safe to call twice. The reject-reason form is **NOT DESIGNED**.
+- **Compare:** no endpoint. Use `possible_duplicate`: if its `approval_status` is `approved` the full place is in `GET /api/facilities` (match `id`); if `pending` it is in this same list; if `removed` is true it is in the removed list (name only). The Compare view is **NOT DESIGNED**.
+- Rejected places (**NOT DESIGNED**): `GET /api/admin/places?status=rejected`. Approve brings one back; Delete for good (1.5) removes it.
+- Errors: 404 "Added place not found."; 409; 422; 401/403.
+- "Device ...a41f" under each row: **no field**. The server never returns a phone ID, a hash or any part of one.
 
-## Update 1 — Initial backbone
-- FastAPI + SQLite facilities API, React + TypeScript frontend, Leaflet map.
-- Placeholder Rosario sample data (replaced in Update 2).
+**Removed centers**
+
+- `GET /api/evacuation-centers/removed` -> `id`, `key`, `name`, `removed_at`, `removed_by`, `delete_after`, `days_left` ("24 days" of 30; 0 = deleted at the next cleanup). Badge on phone = `summary.removed_centers`.
+- **Restore:** `POST /api/evacuation-centers/{id}/restore` (no body; answer is the place; a center that is not removed is returned unchanged).
+- **Delete now:** `DELETE /api/admin/places/{id}` with the dialog in 1.5.
+- **Remove a center** (the button that puts a center here is **NOT DESIGNED**; the design shows only the list): `DELETE /api/evacuation-centers/{id}` -> `id`, `name`, `removed_at`, `removed_by`, `delete_after`, `days_left`, `message`. Errors: 404; 422 "Only evacuation centers can be added, removed or restored here." (hospital or clinic); 409 "This place is waiting for approval. Reject it instead of removing it." / "This place was rejected, so it is not on the map."
+
+**Status history**
+
+- Pick a place on the map or from `GET /api/facilities` (no admin list of "places that look wrong" exists: build it from that list yourself, for example by `status.source` `user` and the age).
+- `GET /api/admin/facilities/{id}/status-history?limit=50` (1 to 200) -> rows newest first: `id`, `kind` (`report`, `override`, `capacity`), `status`, `people_inside`, `max_capacity`, `resources`, `note`, `updated_at`, `source` (`user`/`official`), `source_label` ("Reported by a user" / "Confirmed by official"), `changed_by` (the Admin's name on official rows). 404 "Facility not found."
+- **Override latest:** `POST /api/admin/facilities/{id}/status-override` body `status` (required: evacuation center `open`, `almost_full`, `full`, `closed`; hospital or clinic `open`, `busy`, `full`, `closed`), `people_inside` (0 to 100000), `max_capacity` (1 to 50000), `resources` (any of `space`, `food`, `water`, `power`, `toilets`, `medical`; evacuation centers only), `note` (140), `reason` (140, audit only). Answer 201: the new status (`source` "official"); its `message` says when the server changed what you sent (people reached capacity, so saved as full). 422: wrong status for the type, people more than twice the capacity, hospital with a count. 404 for a place that is not on the map.
+- **Correct capacity:** `POST /api/admin/facilities/{id}/capacity-correction` body `max_capacity` (1 to 50000), `reason` (140, optional). 422 "This center has no status yet. Override its status and send the capacity together with it." (a newly approved place has no status, so use Override with `max_capacity`); 422 for a hospital or clinic; 422 when people inside is more than twice the new number. Users cannot change the capacity afterwards.
+- Both forms are **NOT DESIGNED** (fields above). "Nothing is erased, and your name is recorded" is true (new history rows, audit `status.override`, `capacity.correct`).
+- "Device ...c3d1" and "(looks wrong)" in the mockup history: **no fields** (no device; "looks wrong" is the Admin's own judgement, not data).
+
+Refresh: 1.7 (lists on open, after actions, optional 30 to 60 s).
+
+### 2.4 Content
+
+Emergency numbers, advisories, official sources. **SUPPORTED** (add/reorder/sources/list actions NOT DESIGNED).
+
+**Emergency numbers**
+
+- List: `GET /api/emergency-numbers` (public) -> `id`, `number`, `name`, `description`, `position`, `category` (`medical`, `accident`, `flood`, `violence`, `missing_person`, or null). Already in display order. 911 and 143 Philippine Red Cross exist at first (a new database; an existing one does not get 143 by itself).
+- Edit: `PATCH /api/admin/emergency-numbers/{id}` (only the fields to change; `number` max 30, digits, spaces and `+ - ( ) * #`, at least 3 digits; `name` max 80; `description` max 140; `category`; `null` clears description or category). Remove: `DELETE /api/admin/emergency-numbers/{id}` (204). Add (**NOT DESIGNED**): `POST /api/admin/emergency-numbers` `number`, `name`, optional `description`, `category` (201). Reorder (**NOT DESIGNED**): `PUT /api/admin/emergency-numbers/order` body `{"ids": [...]}` every id exactly once, answer is the new list; 422 "The order must list every emergency number exactly once."
+- Errors: 404 "That emergency number was not found."; 422.
+- "Not set yet" rows (Batangas City CDRRMO, City hospital) in the mockup **cannot exist**: a number is required (at least 3 digits). To "reserve" a row, leave it out until the number is confirmed.
+
+**Advisories**
+
+- List (for the admin list): `GET /api/advisories?limit=50` (public; `official=true` for official only) -> `id`, `title`, `details`, `organization`, `source_url`, `is_official`, `pinned`, `published_at`, `updated_at` (`summary` repeats `details`). Pinned first, then newest.
+- Post: `POST /api/admin/advisories` body `title` (max 120), `details` (max 1000), `organization` (max 80, for example "PAGASA"), `source_url` (**required**, http or https, max 500), `pinned` (default false). 201.
+- Edit: `PATCH /api/admin/advisories/{id}` (`title`, `details`, `organization`, `source_url`; at least one; not `pinned`). Delete: `DELETE .../{id}` (204). Pin / unpin: `POST .../{id}/pin`, `POST .../{id}/unpin` (safe to call twice).
+- The mockup's form has title, details, a source chip and "Expires tomorrow 6 PM" and **no link field**: the link is required, add it. **There is no expiry on the server** (**NOT SUPPORTED YET**): do not build "Expires". The advisory list with Edit, Delete, Pin, Unpin is **NOT DESIGNED**.
+- Errors: 404 "That advisory was not found."; 422 (empty, too long, bad link).
+
+**Official sources** (**NOT DESIGNED**)
+
+- `GET /api/admin/advisory-sources` -> `id`, `name`; `POST` `{"name": "..."}` (max 80, 201); `PATCH /api/admin/advisory-sources/{id}` `{"name": "..."}`; `DELETE` (204; its advisories stay but stop showing as official). 409 "That source is already on the official list."; 404. An advisory is official when its `organization` equals a listed name (case and extra spaces ignored); starts with PAGASA, NDRRMC, Batangas City CDRRMO.
+
+**Contact settings** (**NOT DESIGNED** on desktop; the phone Me screen reads the control-room number)
+
+- `GET /api/admin/contact-settings` -> `control_room_number`, `support_email`, `support_number`, `updated_at`, `updated_by` (`null` = not set). `PATCH` the same fields (send only what changes; `null` or empty clears; at least one field, else 422; email must look like an email; numbers follow the emergency number rules). The control-room number is never in a public answer. The support pair is what the user site's Contact support page shows.
+
+### 2.5 Chatbot (removed)
+
+The Chatbot tab and its route were removed from the admin console (Update 45). The checked guide is the file `backend/app/chat_guide.json`, edited by a person in the repo. There is no guide editor and no wrong-answer route. `POST /api/chat` stays a public route. The admin console calls nothing for it.
+
+### 2.6 Accounts
+
+**SUPPORTED AND BUILT** in the desktop Accounts tab.
+
+- `GET /api/admin/users` -> `id`, `name`, `role` (always `admin`), `status` (`active`, `locked_by_admin`, `locked_for_wrong_tries`), `locked_until`, `created_at`, `created_by`, `last_sign_in_at` ("Today 21:40"; null if never). Show no role column, or one ADMIN label.
+- New account: `POST /api/admin/users` `{"name": ..., "password": ...}` (name 2 to 50 characters and not used by another account, password 8 to 200 characters). Leave `role` out (accepted and ignored for one release, then refused). 201.
+- Lock: `POST /api/admin/users/{id}/lock` (the person is signed out at once). Unlock: `POST .../{id}/unlock` (also clears a wrong-tries lock). Reset password: `POST .../{id}/reset-password` `{"new_password": "..."}`; the person is signed out everywhere; the Admin must tell them the password, it is never shown again. Remove: `DELETE /api/admin/users/{id}` (audit entries stay).
+- Errors: 404 "Account not found."; 409 "An account with that name already exists.", "You cannot lock your own account.", "You cannot lock the last active Admin.", "You cannot remove your own account.", "You cannot remove the last active Admin.", "To change your own password, use Change password with your current password."; 422 name or password length. Hide Lock, Remove and Reset password on the Admin's own row.
+- Refresh: 1.7. Status labels, New account, Unlock and Remove screens are **NOT DESIGNED**.
+
+### 2.7 Audit log
+
+**SUPPORTED AND BUILT** as a sub-tab of desktop Accounts.
+
+- `GET /api/admin/audit-log` query: `limit` (1 to 200, default 50), `offset`, `before_id`, `action` (exact, for example `report.resolve`), `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC, whole days). A bad date or `from` after `to` is 422.
+- Newest first. **Total in the `X-Total-Count` response header** (matches before `limit`/`offset`): use it for paging.
+- Item: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target`, `detail`. The UI shows one plain-language sentence per action, including the Admin and target; report targets use `SIL-0008` references. Entries are grouped by day, newest first, with colored action tags and concise detail summaries in normal text. Secret-like values and phone hash fragments are redacted. Unknown actions fall back to their action and target text. `report.phone_blocked` targets are displayed as "A phone".
+- New `report.phone_blocked` entries have target `blocked_phone:<id>` (the row in Blocked phones); entries written before this update may still have `phone:` plus 8 characters and must be shown as "A phone".
+
+### 2.8 Blocked phones
+
+**SUPPORTED AND BUILT** as a desktop Accounts sub-tab.
+
+- `GET /api/admin/blocked-phones` -> `id`, `blocked_at`, `false_reports`, `expires_at` (null = never ends by itself). **No phone ID and no hash, on purpose**: show the row number and the date.
+- `POST /api/admin/blocked-phones/{id}/unblock` (no body) -> `{"message": "The phone can send reports again."}`; its false-report count starts again. 404 "That blocked phone was not found. It may already have been unblocked."
+
+### 2.9 Change password
+
+**SUPPORTED AND BUILT** in the Admin's desktop name menu and phone Me screen.
+
+- `POST /api/auth/change-password` `{"current_password": ..., "new_password": ...}` (each max 200; new at least 8 characters, different from the current one). Answer `{"message": "Your password was changed. You were signed out on N other device(s)."}`; your other sign-ins end, this one stays.
+- Errors: 403 "The current password is wrong." (counted: 5 per person and 20 per IP per 10 minutes); 429 "Too many wrong passwords. Please try again in about N minute(s)." (read N from the text); 422 "The password must be at least 8 characters." / "The new password must be different from the current one."; 401.
+
+## 3. Phone screens
+
+Header: logo, ADMIN badge (the mockup says STAFF and RESPONDER: use ADMIN), the Admin's name; its height matches the user site's mobile top bar. Bottom bar: icon-and-label navigation for **Reports** (new-report badge), **Map**, **Facilities** (pending-facility badge, the same name as the desktop tab), and **More**. The design kept Content, Accounts, Audit log and Blocked phones off the phone; the group decided to reach them from **More** (3.4), using the same screens as the desktop. Tables there show one card per row.
+
+Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `being_handled` ("Handling 3"), `mine` ("Mine 1"), `pending_places` (Places badge and "Approval 3"), `removed_centers` ("Removed 2"), `server_time`. A hazard counts once. There is no count for Resolved.
+
+### 3.1 Reports
+
+- Same list call as 2.2. Chips: **New** (`status=new`), **Mine** (`mine=true`; add `status=handling` to match the mockup's "Mine" chip on open reports, or leave it out to list everything you took), **Handling** (`status=handling`), **Resolved** (`status=resolved`).
+- Send the Admin's own position as `latitude` and `longitude` to get `distance_m` (metres; show "0.8 km"). GPS needs a secure page: `http://localhost` works, `http://192.168.x.x` does not. Without permission, leave both out and show no distance.
+- Card: kind and chip as in 2.2 (the "Mine" chip is `is_mine`), title = `category` (hazard: add "· N reports" from `report_count`), place text (**no field**, see 2.2), distance, time from `created_at`. "Most urgent first · updated 5 s ago" = now minus the last `server_time`.
+- Refresh: every `refresh_seconds`, with `since` (2.2). Tap a card -> 3.5.
+
+### 3.2 Map
+
+- Layers: **Reports**, **Hazards**, **Facilities** (no "Resolved" layer on the phone). Data as in 2.2. The selected report shows a card: kind, chip, title, **Take it**, **Navigate**, **Open** (-> 3.5). Take it follows note (a).
+- Navigate: a link built from `latitude` and `longitude`. **Which maps app it opens is undecided.**
+
+### 3.3 Places
+
+- Chips **Approval** (count = `pending_places`), **Fix a status**, **Removed** (count = `removed_centers`).
+- Approval: the list, Approve / Edit / Reject / Compare, exactly as in 2.3 (cards show name, barangay, type, capacity, `submitted_at`, the duplicate warning).
+- "Looks wrong? Fix a status": a list of places with their latest status and a **Fix** button (Override latest and Correct capacity, 2.3). The server has **no list of suspicious statuses**; build it from `GET /api/facilities` (for example places whose `status.source` is `user`).
+- Removed on the phone, Restore: calls as in 2.3 (**NOT DESIGNED** on the phone).
+
+### 3.4 More (was "Me")
+
+The last tab is **More** (three dots). It shows the cards below, then a list: **Content**, **Accounts** (Admins, Blocked phones, Audit log) and **Audit log** (a short way to the same log). Each opens the desktop screen inside More with "← Back to More" at the top. Tapping More in the bottom bar again shows the list.
+
+
+- Name: `GET /api/me` (or the sign-in answer). The mockup shows "Responder · jsantos": there is **one** `name` field (also the sign-in name); show the name only, no role, no separate username.
+- **Change password** -> 2.9. **Signs out by itself after 30 minutes without use**: `idle_timeout_minutes` (1.1).
+- The **My recent actions** panel and **Handled today** number are no longer shown in the admin name menu or phone Me screen (A4). The backend route `GET /api/admin/me/activity` remains available, but the admin frontend no longer calls it.
+- **Call the control room**: `control_room_number` from `GET /api/admin/contact-settings`; `null` = not set: show "Number not set yet" and no call button; else a `tel:` link. The mockup says "Number set by the Super admin": say "set by an Admin". (There is no designed screen to set it: 2.4.)
+- **Sign out**: `POST /api/auth/sign-out`.
+- Footnote in the mockup ("managed by a Super admin on a computer"): removed, because Content and Accounts are now under More.
+
+### 3.5 Report detail
+
+- Opens from a card, the map card (**Open**) or the red alert. Data: the list item (re-fetch with `GET /api/admin/reports?status=all` is not needed; reuse the item, refreshed by polling). There is **no single-report endpoint**.
+- Shows: small map pin, kind chip and status chip, title (`category`), the text (`notes`, in quotes; several for a hazard), "Location 13.7565, 121.0583" (**no accuracy**), "Distance 0.8 km from you" (`distance_m`), "Same area" (**no field**), people and can-move for help (`people`, `can_move`; not in the mockup, but the data is there), Contact (`contacts`) with **Call**, sent time (`created_at`).
+- Fixed bottom buttons: **Take it** (note (a)), **Navigate**, **Resolve** (3.6), **Mark false** (1.4). Add Release when it is yours or being handled.
+- Label "Contact (responders only)": say "Contact (Admins only)".
+- Mobile **hazard detail** (report count, phones, Verify) is **NOT DESIGNED**: the data is `report_count`, `phones`, `categories`, `contacts`, `notes`, `hazard_state`, and the call is Verify.
+
+### 3.6 Resolve sheet
+
+- Title "Resolve <reference>", text "What was done? The sender sees "Resolved"." Options: **Helped on site, Moved to a center, Sent to a hospital, Could not find them, Other**; optional note ("Short note for the team"); Cancel / Resolve.
+- The server has **one text field**, `what_was_done` (3 to 500 characters), no separate option. Send the chosen option's words, plus ": " and the note when there is one (for example "Helped on site: ambulance sent"). "Other" alone is 5 characters and passes. Keep the total under 500.
+- `POST /api/admin/reports/{id}/resolve`; errors as in 2.2. The sender then sees "Resolved" (no text from you reaches them).
+
+### 3.7 New-help alert
+
+- A red banner at the top: "New: Needs help", "<place text> · 0.8 km · just now", button **Open** (-> 3.5 for that report). Not designed for desktop.
+- Trigger: after a poll, `has_new_help` is true and there is an item with `is_new_help` that you have not shown before (the highest `id`; `latest_report_id` also rises with any new report, help or hazard, so do not use it alone). Hide it when that report is no longer `is_new_help` (taken by someone), when you tap Open, or when the person closes it.
+- It is a banner inside the open page only. **Texts, pages, push and sound are NOT SUPPORTED YET** (the server cannot send them); a sound or vibration would be your own choice.
+
+## 4. Gaps and contradictions
+
+### 4.1 In the design, no endpoint (**NOT SUPPORTED YET**)
+
+| Design item | What the server has |
+| --- | --- |
+| Chatbot tab: checked guide, Edit topic, "Report a wrong answer" | nothing; the tab was removed (2.5) |
+| Two-step sign in | planned after Nov 20 |
+| Texts or pages to Admins | nothing; polling only |
+| "Expires tomorrow 6 PM" on an advisory | no expiry field |
+| "Not set yet" emergency number rows | a number is required |
+| Place or barangay under a report ("Near Kumintang Ibaba") | only `latitude`, `longitude` |
+| Location accuracy "(±12 m)" | not stored |
+| "Same area: 1 other report" for a help request | only hazards are grouped |
+| "Device ...a41f" on places and status history | never returned |
+| "(looks wrong)" on a status | no field |
+| A list of statuses that "look wrong" (phone "Fix a status") | none: build from `GET /api/facilities` |
+| Separate username and display name ("J. Santos" / "jsantos") | one `name` |
+| `SIL-0142` reference | only `id` |
+| Resolve options as data | one text, `what_was_done` |
+| Editing capacity or type of a pending place | `PATCH` changes name, address, barangay, contact, note only |
+| A count of Resolved reports and an "All" count | `summary` has none |
+
+### 4.2 In the server, no designed screen (**NOT DESIGNED**)
+
+Mobile hazard detail; desktop red alert; Place edit form, reject reason, Compare view; Status override and Correct capacity forms; rejected places list; Remove a center button; Removed centers and Restore on the phone; Audit log with filters and paging; Blocked phones with Unblock; Official sources; advisory list with Edit, Delete, Pin, Unpin; emergency numbers Add and reorder; contact settings (control-room number, support email and number); Accounts: New account, Unlock, Remove, status labels; desktop Change password; a "False" chip and a "pending" hazard chip; Release; where Audit log, Blocked phones and Change password sit in the five-tab desktop layout.
+
+### 4.3 Contradictions found
+
+1. **CORS.** The admin console design says the backend allows calls from any origin and needs no change for the second port. Since Update 16 it allows only the origins in `CORS_ORIGINS` (default: the four localhost addresses). A different port or a phone address must be added (0).
+2. **Idle sign-out.** The design says "after 30 minutes without use". The server counts any request, so polling keeps a session alive (1.1).
+3. **Backend roles.** The design's section "Backend still has two roles" is out of date: Update 13 merged them; `role` is always `admin`, and old accounts were migrated.
+4. **Take over.** The design says to ask first; the server never asks and has no "handled by someone else" error any more (note (a)). `docs/API.md`'s table of common error codes still lists "already handled" under 409 and says to wait for `Retry-After`: both are out of date for the console (409 on take now means closed; `Retry-After` is not readable from the browser).
+5. **Hazard actions.** The design showed Verify and Mark false for hazards only. The server also accepts take, release and resolve on them, and the console now has Take it and Release (Update 42).
+6. **Resolved filter.** In the design "Resolved" means done; the server's `resolved` filter also lists reports marked false.
+7. **Mockup wording.** Pages 1, 4, 5, 8, 11, 15, 16, 17, 18, 31, 38 still say Staff, Responder, Super admin, "Super admin only" or "Back to the public map", and page 30 shows an "Admin sign in" row in the user menu. The design notes override them: one role, one ADMIN badge, no locks, no back link, no admin row in the user menu.
+
+## 5. Leftovers in the user site
+
+Checked `frontend/src` (including parked `_later`) and `docs/FRONTEND_TODO.md` items 4.13 and 4.15. The active user site has no admin sign-in link or route, and no role wording from the old staff mockup. Item 4.13 is complete. The Contact support page already reads `GET /api/support-contact` (`MenuPages.tsx`). Do not treat parked `_later` code as part of the live site.
+
+## 6. Decisions for the admin frontend
+
+Recorded decisions:
+
+- The only role is **Admin**. The token stays in this site's `sessionStorage` and goes only in the Authorization header.
+- Taking over a report asks for confirmation first. The server takes it over when the action is confirmed.
+- Status-filtered report lists re-read the full list on every poll so entries leaving a filter disappear promptly.
+- The former Places tab is **Facilities**.
+- Content, Accounts, Audit log and Blocked phones are on the computer tabs and, on a phone, under **More**. Phone More includes Change password; the recent-actions panel was removed in A4.
+- Audit log is a sub-tab of Accounts; Change password is in the name menu. The backend personal-activity route remains available but is not called by the admin frontend.
+
+Still open: which maps app **Navigate** opens; how place names are shown on a report; and any future changes to the false-report reasons (1.4).
