@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { AdminReport, Place } from "../api/types";
 import Chips from "./Chips";
-import { distanceText, placeText, reportTitle, timeAgo } from "./format";
+import { distanceText, isOpen, placeText, reportTitle, timeAgo } from "./format";
 
 interface Props {
   report: AdminReport;
@@ -19,7 +19,8 @@ export default function ReportCard({ report: r, places, selected = false, phone 
   }, [selected]);
 
   const dist = distanceText(r.distance_m);
-  const closed = r.status === "resolved" || r.status === "false";
+  const closed = !isOpen(r);
+  const goneText = r.kind === "hazard" && r.gone_reports > 0 && !r.may_be_gone ? `${r.gone_reports} said it is gone` : null;
   return (
     <article ref={ref} className={`card card-${r.kind}${selected ? " card-selected" : ""}${closed ? " card-closed" : ""}`}>
       <button type="button" className="card-head" onClick={onSelect} aria-expanded={selected}>
@@ -32,6 +33,7 @@ export default function ReportCard({ report: r, places, selected = false, phone 
           {placeText(r, places)}
           {dist ? ` · ${dist}` : ""} · {timeAgo(r.created_at)}
         </span>
+        {goneText && <span className="card-gone">{goneText}</span>}
       </button>
       {selected && children}
     </article>

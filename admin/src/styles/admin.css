@@ -41,6 +41,8 @@ button, select, textarea, input { font-family: inherit; }
 .chip-yellow { background: #fdefc6; color: #5a3d00; }
 .chip-green { background: #dcf1e0; color: #1a5a2b; }
 .chip-grey { background: #e3e8ee; color: #3d4a57; }
+.chip-amber { background: #ffe0b2; color: #6b3a00; }
+.card-gone { display: block; font-size: 0.8rem; color: #6b3a00; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
 
 /* ---------- 4. Messages ---------- */

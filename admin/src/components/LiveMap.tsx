@@ -3,6 +3,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { AdminReport, Place } from "../api/types";
 import { DEFAULT_CENTER, MAP_STYLE } from "./mapStyle";
+import { isOpen } from "./format";
 
 export interface Layers {
   reports: boolean; // open "Needs help" reports
@@ -21,7 +22,7 @@ interface Props {
 }
 
 function pinClass(r: AdminReport): string {
-  if (r.status === "resolved" || r.status === "false") return "pin pin-closed";
+  if (!isOpen(r)) return "pin pin-closed";
   if (r.is_new_help) return "pin pin-help pin-pulse"; // nobody has taken it yet: it pulses until someone does
   return r.kind === "help" ? "pin pin-help" : "pin pin-hazard";
 }
@@ -31,7 +32,7 @@ const FACILITY_LETTER: Record<string, string> = { evacuation_center: "E", hospit
 const FACILITY_NAME: Record<string, string> = { evacuation_center: "Evacuation center", hospital: "Hospital", clinic: "Clinic" };
 
 function showReport(r: AdminReport, l: Layers): boolean {
-  if (r.status === "resolved" || r.status === "false") return l.resolved;
+  if (!isOpen(r)) return l.resolved;
   return r.kind === "help" ? l.reports : l.hazards;
 }
 
