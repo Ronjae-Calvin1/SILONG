@@ -8,7 +8,7 @@ import LiveMap, { type Layers } from "./LiveMap";
 import ReportActions from "./ReportActions";
 import ReportCard from "./ReportCard";
 import ReportDetails from "./ReportDetails";
-import { distanceText, placeText, reference, reportTitle } from "./format";
+import { distanceText, isOpen, placeText, reference, reportTitle } from "./format";
 import PhonePlaces from "./PhonePlaces";
 import { useReports, type Filter, type KindFilter } from "./useReports";
 import MiniIcon from "./MiniIcon";
@@ -19,6 +19,16 @@ import AccountsPage from "./AccountsPage";
 import AuditLogPanel from "./AuditLogPanel";
 
 type Tab = "reports" | "map" | "places" | "more";
+// "Same area" on the map card: other open reports this close (worked out here from the reports on the map;
+// the server only groups hazards).
+const SAME_AREA_M = 200;
+function metresBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLng = (b.longitude - a.longitude) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
 // Report-type tabs, the same as the computer Live map.
 const REPORT_TABS: { id: KindFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -114,6 +124,8 @@ export default function PhoneConsole() {
 
   const detail: AdminReport | undefined = items.find((r) => r.id === detailId);
   const mapReport = items.find((r) => r.id === mapSelected);
+  const sameArea = mapReport ? items.filter((r) => r.id !== mapReport.id && isOpen(r) && metresBetween(r, mapReport) <= SAME_AREA_M).length : 0;
+  const mapDistance = mapReport ? distanceText(mapReport.distance_m) : null;
   const showAlert = newHelp !== null && newHelp.id !== shownAlertId;
 
   function selectMapReport(id: number) {
@@ -286,26 +298,71 @@ export default function PhoneConsole() {
               </div>
             )}
             {mapReport && (
-              <div className="map-card">
+              <section className="map-card" aria-label={`${mapReport.kind === "help" ? "Help request" : "Hazard"}: ${reportTitle(mapReport)}`}>
                 <div className="card-top">
-                  <span className={`card-kind kind-${mapReport.kind}`}>{mapReport.kind === "help" ? "Needs help" : "Hazard"}</span>
-                  <Chips r={mapReport} phone />
+                  <span className={`card-kind kind-${mapReport.kind}`}>
+                    <MiniIcon name={mapReport.kind === "help" ? "help" : "hazard"} />
+                    {mapReport.kind === "help" ? "Needs help" : "Hazard"}
+                  </span>
+                  <span className="map-card-top-right">
+                    <Chips r={mapReport} phone />
+                    <button type="button" className="map-card-close" aria-label="Close" onClick={() => setMapSelected(null)}>
+                      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                        <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+                      </svg>
+                    </button>
+                  </span>
                 </div>
                 <strong className="card-title">{reportTitle(mapReport)}</strong>
-                <div className="actions">
-                  <ReportActions report={mapReport} onDone={apply} onStale={refresh} />
-                  <button
-                    className="btn btn-outline"
-                    onClick={() => {
-                      markRead(mapReport.id);
-                      setDetailId(mapReport.id);
-                      setTab("reports");
-                    }}
-                  >
-                    Open
-                  </button>
-                </div>
-              </div>
+                <dl className="map-card-info">
+                  <div>
+                    <dt>Location</dt>
+                    <dd>{placeText(mapReport, places)}</dd>
+                  </div>
+                  {mapDistance && (
+                    <div>
+                      <dt>Distance</dt>
+                      <dd>{mapDistance} from you</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Same area</dt>
+                    <dd>{sameArea === 0 ? "No other reports" : `${sameArea} other report${sameArea === 1 ? "" : "s"}`} within {SAME_AREA_M} m</dd>
+                  </div>
+                  {mapReport.kind === "hazard" && (
+                    <div>
+                      <dt>Reports</dt>
+                      <dd>
+                        {mapReport.report_count} from {mapReport.phones} phone{mapReport.phones === 1 ? "" : "s"}
+                      </dd>
+                    </div>
+                  )}
+                  {mapReport.contacts[0] && (
+                    <div>
+                      <dt>Contact</dt>
+                      <dd>{mapReport.contacts[0]}</dd>
+                    </div>
+                  )}
+                </dl>
+                <ReportActions
+                  report={mapReport}
+                  onDone={apply}
+                  onStale={refresh}
+                  grid
+                  extra={
+                    <button
+                      className="btn btn-outline"
+                      onClick={() => {
+                        markRead(mapReport.id);
+                        setDetailId(mapReport.id);
+                        setTab("reports");
+                      }}
+                    >
+                      Open
+                    </button>
+                  }
+                />
+              </section>
             )}
           </section>
         )}
