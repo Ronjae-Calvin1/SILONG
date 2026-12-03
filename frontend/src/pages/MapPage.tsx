@@ -99,7 +99,9 @@ export function MapPage() {
   const [formOpen, setFormOpen] = useState(false); // True when the form was opened from "Set capacity" (capacity field first).
   const [focusCapacity, setFocusCapacity] = useState(false); // Top-bar menu: Map, My reports, My suggested places, Hidden on this phone, About, FAQs, Support.
   const [menuPage, setMenuPage] = useState<MenuPage | null>(null); // which page the menu shows (null = the menu list itself)
-  const [menuOpen, setMenuOpen] = useState(false); // Hidden on this phone: evacuation centers this person hid on this browser only (kept in localStorage).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
+  const [menuClosing, setMenuClosing] = useState(false);
   const [hidden, setHidden] = useState<HiddenCenter[]>(loadHidden); // "notice" is for messages from the server that change what the person typed (longer, orange).
   const [toast, setToast] = useState<{ text: string; kind: "ok" | "notice" } | null>(null); // True while someone is adding an evacuation center (placing the pin or filling in the form).
   const [adding, setAdding] = useState(false);
@@ -112,12 +114,17 @@ export function MapPage() {
   const mapDiv = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const pinsRef = useRef<Map<number, Pin>>(new Map());
+  const menuCloseTimer = useRef<number | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   // True once the map has finished loading (NearbyHazards waits for it before drawing).
   const [mapReady, setMapReady] = useState(false);
   const lastSaveAt = useRef(0);
+
+  useEffect(() => () => {
+    if (menuCloseTimer.current !== null) window.clearTimeout(menuCloseTimer.current);
+  }, []);
   const hadSelection = useRef(false);
   const toastTimer = useRef<number | undefined>(undefined);
 
@@ -339,7 +346,7 @@ export function MapPage() {
           setCard(null);
           setSelectedId(f.id);
           setFormOpen(false);
-          setMenuOpen(false);
+          dismissMenu();
         };
 
         el.addEventListener("click", open);
@@ -416,12 +423,57 @@ export function MapPage() {
     setCard(null);
     setSelectedId(null);
     setFormOpen(false);
+    dismissMenu();
+  }
+
+  function clearMenuCloseTimer() {
+    if (menuCloseTimer.current !== null) {
+      window.clearTimeout(menuCloseTimer.current);
+      menuCloseTimer.current = null;
+    }
+  }
+
+  function finishMenuClose() {
+    clearMenuCloseTimer();
+    setMenuMounted(false);
+    setMenuClosing(false);
+    setMenuPage(null);
+  }
+
+  function dismissMenu() {
+    clearMenuCloseTimer();
     setMenuOpen(false);
+    setMenuMounted(false);
+    setMenuClosing(false);
+    setMenuPage(null);
+  }
+
+  function openMenu() {
+    clearMenuCloseTimer();
+    setMenuPage(null);
+    setMenuClosing(false);
+    setMenuMounted(true);
+    setMenuOpen(true);
   }
 
   function closeMenu() {
     setMenuOpen(false);
-    setMenuPage(null);
+    if (!menuMounted) {
+      setMenuPage(null);
+      return;
+    }
+
+    const shouldAnimate =
+      window.matchMedia("(max-width: 1023px)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!shouldAnimate) {
+      finishMenuClose();
+      return;
+    }
+
+    setMenuClosing(true);
+    clearMenuCloseTimer();
+    menuCloseTimer.current = window.setTimeout(finishMenuClose, 200);
   }
 
   function showToast(text: string, kind: "ok" | "notice" = "ok", ms = 3000) {
@@ -447,7 +499,7 @@ export function MapPage() {
       setCard(null);
       setSelectedId(null);
       setFormOpen(false);
-      setMenuOpen(false);
+      dismissMenu();
     }
   }
 
@@ -491,7 +543,7 @@ export function MapPage() {
     setCard(null);
     setSelectedId(facility.id);
     setFormOpen(false);
-    setMenuOpen(false);
+    dismissMenu();
   }
 
   // The same actions are reachable from more than one place (top bar, bottom row, weather strip),
@@ -635,9 +687,8 @@ export function MapPage() {
           if (menuOpen && menuPage === null) {
             closeMenu();
           } else {
-            closeOtherPanels(); 
-            setMenuPage(null);
-            setMenuOpen(true); 
+            closeOtherPanels();
+            openMenu();
           }
         }}
       />
@@ -679,7 +730,7 @@ export function MapPage() {
         </div>
       )}
 
-      {menuOpen && !busy && (
+      {menuMounted && !busy && (
         <HamburgerMenu
           hidden={hidden}
           onUnhide={handleUnhide}
@@ -687,6 +738,7 @@ export function MapPage() {
           onPage={setMenuPage}
           onClose={closeMenu}
           onReportsChanged={refreshMyReports}
+          closing={menuClosing}
         />
       )}
 

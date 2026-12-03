@@ -2,8 +2,12 @@
 
 Short log of what changed in each update, newest first.
 
-## Update 48 — Frontend: foldable Legend on the map, "facilities" wording
-The map has a small Legend card under the "Show my location" button (and above the Hazards near me button). It is open when the page loads; tapping its header folds it to one line. It shows only colors with words: Open, Almost full, Full, Closed, No status yet, and the hazard circles (Unconfirmed and Verified on a computer, one "Hazard" line on a phone). It replaces the old color strip at the bottom of the map and in the side card (`StatusLegend.tsx` is removed). The two hazard colors are now CSS variables (`--hazard-unconfirmed`, `--hazard-verified`) in `tokens.css`. Text a person reads now says "facilities" where it means hospitals, clinics and evacuation centers (the list count, the About text, two FAQ lines, one filter label). Frontend only: `MapLegend.tsx`, `MapLegend.css`, `MapPage.tsx`, `MapPage.css`, `FacilityList.tsx`, `FilterChips.tsx`, `MenuPages.tsx`, `NearbyHazards.css`, `tokens.css`; `StatusLegend.tsx` removed.
+## Update 49 — Frontend: smooth menu exit
+On phones, closing the menu now slides it off screen while the backdrop fades away. The menu stays mounted until the 200 ms exit finishes; when reduced motion is enabled, it closes immediately. Dashboard action-panel exits are unchanged.
+Backend owner: no backend change; please review `HamburgerMenu.tsx`, `HamburgerMenu.css` and `MapPage.tsx`.
+
+## Update 48 — Frontend: compact map legend, "facilities" wording
+The map uses the same compact horizontal key on desktop and phones, above the weather strip. It labels the four facility status colors: Open, Almost Full, Full and Closed. It replaces the old color strip at the bottom of the map and in the side card (`StatusLegend.tsx` is removed). The two hazard colors are CSS variables (`--hazard-unconfirmed`, `--hazard-verified`) in `tokens.css`. Text a person reads now says "facilities" where it means hospitals, clinics and evacuation centers (the list count, the About text, two FAQ lines, one filter label). Frontend only: `MapLegend.tsx`, `MapLegend.css`, `MapPage.tsx`, `MapPage.css`, `FacilityList.tsx`, `FilterChips.tsx`, `MenuPages.tsx`, `NearbyHazards.css`, `tokens.css`; `StatusLegend.tsx` removed.
 Backend owner: no backend change; please review the frontend files listed.
 
 ## Update 47 — Frontend: small fixes (menu heading, no pulse ring, tap again to close)

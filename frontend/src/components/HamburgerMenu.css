@@ -553,6 +553,19 @@
   display: none;
 }
 
+@media (max-width: 1023px) {
+  .hm-root[data-closing="true"] .hm-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    animation: hm-menu-exit 0.2s ease-in forwards;
+  }
+  .hm-root[data-closing="true"] .hm-backdrop {
+    animation: hm-backdrop-exit 0.2s ease-in forwards;
+  }
+}
+
 /* ---------- Desktop: one floating window in the middle of the screen ---------- */
 @media (min-width: 1024px) {
   .hm-root {
@@ -648,8 +661,15 @@
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
+@keyframes hm-menu-exit {
+  to { transform: translateX(-100%); }
+}
+@keyframes hm-backdrop-exit {
+  to { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .hm-modal { animation: none; }
+  .hm-modal,
+  .hm-root[data-closing="true"] .hm-backdrop { animation: none; }
 }
 
 /* ---------- Phones: slightly smaller text, a bigger logo ---------- */
