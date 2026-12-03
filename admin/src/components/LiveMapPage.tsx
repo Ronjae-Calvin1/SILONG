@@ -67,7 +67,7 @@ export default function LiveMapPage() {
         <header className="live-head">
           <div>
             <h1>Reports</h1>
-            <p>Most urgent first · refreshes every 10 s</p>
+            <p>Help requests first, then longest waiting · refreshes every 10 s</p>
           </div>
         </header>
 

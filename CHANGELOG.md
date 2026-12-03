@@ -2,6 +2,14 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 59 — Admin phone: Reports tabs and report detail fixes
+The phone Reports screen now has the same type tabs as the computer: **All**, **Help requests** and **Hazards**, with the number of unread open reports on the last two. Under them, the status chips are All, New, Mine, Handling and Resolved, in one row that scrolls sideways (counts show on the All tab only, as on the computer). On a report: the buttons at the bottom no longer cover the bottom bar (they stay just above it), a help request now has **Call** there too, an odd last button takes the whole row, and a white top bar with a back chevron and the report number (for example "Report SIL-0008") replaces the "← Back to reports" link. Buttons are unchanged otherwise: Take it (Release after you take it), Call, Verify (hazard, until verified), Navigate, Resolve, Mark false.
+Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, the new `PhonePageBar.tsx`, `ReportActions.tsx` and `admin.css`.
+
+## Update 58 — Admin: new report card look (computer and phone)
+Report cards on the computer Live map and the phone Reports list now look the same: a white rounded card with a thicker colored left edge (red help request, amber hazard, grey closed) on a light grey list. The type label has an icon (warning sign for Needs help, megaphone for Hazard) and every chip has a small icon (clock New, person Mine or Being handled, question mark Unconfirmed or Pending, shield Verified, check Resolved, cross False or Cancelled). Unread cards keep the light blue background, the blue dot and the bold title. The selected card on the computer has a blue ring. The order is unchanged; its label is now "Help requests first, then longest waiting" (phone: "Help first · longest waiting first"), because the list is not ranked by danger.
+Backend owner: no backend change; admin owner, please review `ReportCard.tsx`, `Chips.tsx`, the new `MiniIcon.tsx`, `LiveMapPage.tsx`, `PhoneConsole.tsx` and `admin.css`.
+
 ## Update 57 — Admin phone: one text size scale
 On a phone, the admin console now uses one text scale: nothing smaller than 12 px, body text 15 to 16 px, card titles 17 to 18 px and page titles 20 to 22 px, growing a little from 320 px to 430 px wide. Buttons now use the page size (before, the browser made them about 13 px); main buttons are 44 px tall and chips 40 px. Inputs are 16 px so an iPhone does not zoom in. A long Admin name in the header ends with "…", and on a short screen the header and bottom bar are lower. `docs/FRONTEND_TODO.md` has a new section 9 with the agreed admin phone parts P0 to P7. Computer layout unchanged.
 Backend owner: no backend change; admin owner, please review `admin.css`.

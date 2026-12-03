@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { AdminReport, Place } from "../api/types";
 import Chips from "./Chips";
+import MiniIcon from "./MiniIcon";
 import { distanceText, isOpen, placeText, reportTitle, timeAgo } from "./format";
 
 interface Props {
@@ -27,7 +28,10 @@ export default function ReportCard({ report: r, places, unread = false, selected
     <article ref={ref} className={`card card-${r.kind}${isUnread ? " card-unread" : ""}${selected ? " card-selected" : ""}${closed ? " card-closed" : ""}`}>
       <button type="button" className="card-head" onClick={onSelect} aria-expanded={selected}>
         <span className="card-top">
-          <span className={`card-kind kind-${r.kind}`}>{r.kind === "help" ? "Needs help" : "Hazard"}</span>
+          <span className={`card-kind kind-${r.kind}`}>
+            <MiniIcon name={r.kind === "help" ? "help" : "hazard"} />
+            {r.kind === "help" ? "Needs help" : "Hazard"}
+          </span>
           <span className="card-indicators">
             <Chips r={r} phone={phone} />
             {isUnread && <span className="card-unread-dot" role="img" aria-label="Not viewed yet" />}

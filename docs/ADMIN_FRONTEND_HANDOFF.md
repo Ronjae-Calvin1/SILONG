@@ -259,7 +259,8 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 
 - Same list call as 2.2. Chips: **New** (`status=new`), **Mine** (`mine=true`; add `status=handling` to match the mockup's "Mine" chip on open reports, or leave it out to list everything you took), **Handling** (`status=handling`), **Resolved** (`status=resolved`).
 - Send the Admin's own position as `latitude` and `longitude` to get `distance_m` (metres; show "0.8 km"). GPS needs a secure page: `http://localhost` works, `http://192.168.x.x` does not. Without permission, leave both out and show no distance.
-- Card: kind and chip as in 2.2 (the "Mine" chip is `is_mine`), title = `category` (hazard: add "· N reports" from `report_count`), place text (**no field**, see 2.2), distance, time from `created_at`. "Most urgent first · updated 5 s ago" = now minus the last `server_time`.
+- Tabs **All**, **Help requests**, **Hazards** (unread badges, as on the computer), then the status chips All, New, Mine, Handling, Resolved in one row that scrolls sideways.
+- Card: kind and chip as in 2.2 (the "Mine" chip is `is_mine`), title = `category` (hazard: add "· N reports" from `report_count`), place text (**no field**, see 2.2), distance, time from `created_at`. The list line says "Help first · longest waiting first" (the order is the server's: new help requests first, then the longest waiting; the computer says "Help requests first, then longest waiting"). An "updated 5 s ago" text would be now minus the last `server_time`.
 - Refresh: every `refresh_seconds`, with `since` (2.2). Tap a card -> 3.5.
 
 ### 3.2 Map
