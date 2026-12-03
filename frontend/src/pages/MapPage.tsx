@@ -506,6 +506,26 @@ export function MapPage() {
     setAlertsRequest((n) => n + 1);
   }
 
+  // The Alerts sheet is open whenever its height is above 0. Tap the weather strip again to close it.
+  function toggleAlerts() {
+    if (sheetH > 0) {
+      setAlertsCloseRequest((n) => n + 1);
+      return;
+    }
+    openAlerts();
+  }
+
+  // Report button: tap once = open, tap again = close.
+  function toggleIncident() {
+    if (incidentOpen) {
+      setIncidentOpen(false);
+      setReportPicking(false);
+      return;
+    }
+    closeOtherPanels("incident");
+    setIncidentOpen(true);
+  }
+
   // A hazard or own report was tapped (on the map or in the Hazards near me list): open its card.
   function openCard(kind: "hazard" | "mine", id: number) {
     const mine = kind === "mine" ? myReports.find((r) => r.id === id) : undefined;
@@ -680,17 +700,18 @@ export function MapPage() {
         <div className="dock">
           <StatusLegend variant="map" />
           <WeatherStrip
-            onOpen={openAlerts}
+            onOpen={toggleAlerts}
+            open={sheetH > 0}
             headline={weather.kind === "ready" ? weather.weather.strip.headline : undefined}
             detail={weather.kind === "ready" ? weather.weather.strip.detail : undefined}
           />
           <ActionRail
             onOpenEmergency={toggleEmergency}
-            onOpenIncident={() => {
-              closeOtherPanels("incident");
-              setIncidentOpen(true);
-            }}
+            onOpenIncident={toggleIncident}
             onOpenBot={toggleAsk}
+            emergencyOpen={emergencyOpen}
+            incidentOpen={incidentOpen}
+            askOpen={askOpen}
             onAddCenter={() => {
               closeOtherPanels();
               setAddRequest((n) => n + 1);

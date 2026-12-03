@@ -78,7 +78,7 @@
 .hm-header {
   flex: none;
   box-sizing: border-box;
-  padding: var(--space-3) var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-5) var(--space-2) var(--space-4) var(--space-5); /* more room above and at the left */
   background: var(--hm-bar);
 }
 .hm-header-top {
@@ -655,7 +655,7 @@
 /* ---------- Phones: slightly smaller text, a bigger logo ---------- */
 @media (max-width: 1023px) {
   .hm-header {
-    padding-top: var(--space-7); /* room above the logo */
+    padding-top: var(--space-7); /* room above the logo (the left space comes from the rule above) */
   }
   .hm-logo {
     height: clamp(40px, 12vw, 48px); /* bigger logo */
