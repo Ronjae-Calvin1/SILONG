@@ -968,5 +968,5 @@ Based on the project documentation (`docs/FRONTEND_TODO.md`, section 8) and `CHA
 - Verified hazards: today `NEAR_ME_KM=30` in `backend/.env` is needed to see every
   Verified hazard in the city; the default is 1 km (`CHANGELOG.md`, Update 26). A public
   endpoint for Verified hazards only would remove that.
-- Cancel a report: the backend route `POST /api/reports/{report_id}/cancel` now exists, but the user site is not switched to it yet.
+- Cancel a report: the user site can cancel a report while it is New, from the map card and from My Reports.
 - "It is gone" button for hazards: the backend route `POST /api/hazards/{hazard_id}/gone` now exists (it needs the person's position as `latitude` and `longitude`, and the phone ID). The user site is NOT switched to it yet, and the admin console does not show `gone_reports` / `may_be_gone` yet.

@@ -652,6 +652,7 @@ export function MapPage() {
           page={menuPage}
           onPage={setMenuPage}
           onClose={closeMenu}
+          onReportsChanged={refreshMyReports}
         />
       )}
 

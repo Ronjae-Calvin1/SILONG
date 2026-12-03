@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 41 — Frontend: Cancel a New report from My Reports
+My Reports now has a "Cancel report" button on each report that is still New (and not verified). It asks "Cancel this report?" first, calls `POST /api/reports/{id}/cancel`, shows the server's message for 4 seconds, refreshes the list and takes the pin off the map. Server errors such as "An Admin is already handling this..." are shown as written, and the list is read again when the status moved.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 40 — Frontend: Cancel a New report from the map
 The card of your own pin now has a "Cancel report" button while the report is still New (and the hazard is not verified). It asks "Cancel this report?" first, then calls `POST /api/reports/{id}/cancel`, shows the server's message for 4 seconds and takes the pin off the map. A cancelled report shows as a grey "Cancelled" in My Reports, and server errors (for example "An Admin is already handling this...") are shown as written.
 Backend owner: no backend change; please review the frontend files listed.

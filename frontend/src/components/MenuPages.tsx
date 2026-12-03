@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
 import type { SupportContact } from "../types";
 import { Icon } from "./icons";
 import { reportRef, type MyPlacesState, type MyReportsState, type PlaceStatus } from "./myActivity";
@@ -194,8 +194,44 @@ const REPORTS_NOTE = "Reports are removed after 30 days.";
 
 // The list of reports sent from this phone (used by the phone tab and the desktop page).
 // It shows one of: "Loading…", an error with a Try again button, "no reports yet", or the list.
-function ReportsList({ reports, onRetry }: { reports: MyReportsState; onRetry: () => void }) {
+function ReportsList({
+  reports,
+  onRetry,
+  onChanged,
+}: {
+  reports: MyReportsState;
+  onRetry: () => void;
+  onChanged: () => void;
+}) {
   const [now] = useState(() => Date.now());
+  const [asking, setAsking] = useState<number | null>(null);
+  const [working, setWorking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  function say(text: string) {
+    setMessage(text);
+    window.setTimeout(() => setMessage(null), 4000);
+  }
+
+  async function cancel(id: number) {
+    setWorking(true);
+    try {
+      const done = await api.cancelReport(id);
+      say(done.message);
+      onChanged();
+    } catch (e) {
+      if (e instanceof ApiError) {
+        say(e.detail);
+        // 409 or 404 means the status moved; read the list again.
+        if (e.status === 409 || e.status === 404) onChanged();
+      } else {
+        say("Could not cancel. Check your connection and try again.");
+      }
+    } finally {
+      setWorking(false);
+      setAsking(null);
+    }
+  }
 
   if (reports.kind === "loading") {
     return <p className="hm-empty-page">Loading your reports…</p>;
@@ -217,7 +253,13 @@ function ReportsList({ reports, onRetry }: { reports: MyReportsState; onRetry: (
   }
 
   return (
-    <ul className="hm-items">
+    <>
+      {message && (
+        <p className="hm-note" role="status">
+          {message}
+        </p>
+      )}
+      <ul className="hm-items">
       {reports.reports.map((r) => (
         <li className={`hm-item hm-item-report hm-kind-${r.kind}`} key={r.id}>
           <div className="hm-item-top">
@@ -228,9 +270,27 @@ function ReportsList({ reports, onRetry }: { reports: MyReportsState; onRetry: (
           <p className="hm-item-meta">
             Sent {timeAgo(r.created_at, now)} · {reportRef(r.id)}
           </p>
+          {r.status === "new" && !r.verified && (
+            asking === r.id ? (
+              <div className="hm-cancel-row">
+                <span>Cancel this report?</span>
+                <button type="button" className="hm-retry" disabled={working} onClick={() => cancel(r.id)}>
+                  Yes, cancel it
+                </button>
+                <button type="button" className="hm-retry" disabled={working} onClick={() => setAsking(null)}>
+                  No
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="hm-retry hm-cancel-btn" onClick={() => setAsking(r.id)}>
+                Cancel report
+              </button>
+            )
+          )}
         </li>
       ))}
-    </ul>
+      </ul>
+    </>
   );
 }
 
@@ -288,16 +348,18 @@ function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () =>
 export function MyReportsPage({
   reports,
   onRetry,
+  onChanged,
   onBack,
 }: {
   reports: MyReportsState;
   onRetry: () => void;
+  onChanged: () => void;
   onBack: () => void;
 }) {
   return (
     <PageShell title="My Reports" onBack={onBack}>
       <h3 className="hm-section-title">Reports you sent</h3>
-      <ReportsList reports={reports} onRetry={onRetry} />
+      <ReportsList reports={reports} onRetry={onRetry} onChanged={onChanged} />
       <p className="hm-note hm-note-page">{REPORTS_NOTE}</p>
     </PageShell>
   );
@@ -326,12 +388,14 @@ export function MyPlacesPage({
 export function MyActivityPage({
   reports,
   onRetry,
+  onChanged,
   places,
   onRetryPlaces,
   onBack,
 }: {
   reports: MyReportsState;
   onRetry: () => void;
+  onChanged: () => void;
   places: MyPlacesState;
   onRetryPlaces: () => void;
   onBack: () => void;
@@ -371,7 +435,7 @@ export function MyActivityPage({
       <div id="hm-panel" role="tabpanel" aria-labelledby={tab === "reports" ? "hm-tab-reports" : "hm-tab-places"}>
         {tab === "reports" ? (
           <>
-            <ReportsList reports={reports} onRetry={onRetry} />
+            <ReportsList reports={reports} onRetry={onRetry} onChanged={onChanged} />
             <p className="hm-note hm-note-page">{REPORTS_NOTE}</p>
           </>
         ) : (

@@ -522,6 +522,20 @@
 .hm-retry:hover {
   background: rgb(255 255 255 / 0.12);
 }
+.hm-retry:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hm-cancel-btn {
+  margin-top: var(--space-3);
+}
+.hm-cancel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
 
 .hm-root button:focus-visible,
 .hm-root a:focus-visible {
