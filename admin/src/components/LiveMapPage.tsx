@@ -11,6 +11,7 @@ import { useReports, type Filter, type KindFilter } from "./useReports";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "new", label: "New" },
+  { id: "mine", label: "Mine" }, // being handled by you
   { id: "handling", label: "Being handled" },
   { id: "resolved", label: "Resolved" },
 ];
@@ -43,6 +44,7 @@ export default function LiveMapPage() {
     () => ({
       all: summary && kind === "all" ? summary.new_reports + summary.being_handled : null,
       new: kind === "all" ? (summary?.new_reports ?? null) : null,
+      mine: kind === "all" ? (summary?.mine ?? null) : null,
       handling: kind === "all" ? (summary?.being_handled ?? null) : null,
     }),
     [summary, kind],
@@ -94,7 +96,7 @@ export default function LiveMapPage() {
 
         <div className="report-statuses chip-row" role="group" aria-label="Filter reports by status">
           {FILTERS.map((f) => {
-            const n = f.id === "all" ? counts.all : f.id === "new" ? counts.new : f.id === "handling" ? counts.handling : null;
+            const n = f.id === "all" ? counts.all : f.id === "new" ? counts.new : f.id === "mine" ? counts.mine : f.id === "handling" ? counts.handling : null;
             return (
               <button key={f.id} className={f.id === filter ? "pill pill-on" : "pill"} aria-pressed={f.id === filter} onClick={() => setFilter(f.id)}>
                 {f.label}
@@ -187,7 +189,7 @@ export default function LiveMapPage() {
             </ul>
           </div>
         </div>
-        <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={selectedId} onSelect={selectReport} />
+        <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={selectedId} onSelect={selectReport} reportPopup />
       </section>
     </div>
   );

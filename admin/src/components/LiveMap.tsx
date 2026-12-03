@@ -3,7 +3,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { AdminReport, Place } from "../api/types";
 import { DEFAULT_CENTER, MAP_STYLE } from "./mapStyle";
-import { isOpen } from "./format";
+import { isOpen, placeText, reportChips, reportTitle, timeAgo } from "./format";
 
 export interface Layers {
   reports: boolean; // open "Needs help" reports
@@ -23,6 +23,7 @@ interface Props {
   zoomButtons?: boolean; // + and - buttons (computer); a phone zooms with two fingers
   me?: { latitude: number; longitude: number } | null; // the Admin's own position: a blue dot (phone)
   locate?: number; // each new number moves the map to `me` (the phone's My location button)
+  reportPopup?: boolean; // computer: a short box over the selected report's pin (the full details are in the list)
 }
 
 const PULSE_WINDOW_MS = 5 * 60 * 1000;
@@ -51,6 +52,35 @@ function showReport(r: AdminReport, l: Layers): boolean {
   return r.kind === "help" ? l.reports : l.hazards;
 }
 
+// The short box over the selected report's pin (computer): type, chips, title, place and time.
+// Built with textContent, so nothing from a report can ever be read as HTML.
+function reportBox(r: AdminReport, places: Place[]): HTMLElement {
+  const box = document.createElement("div");
+  const top = document.createElement("div");
+  top.className = "report-popup-top";
+  const kind = document.createElement("span");
+  kind.className = `card-kind kind-${r.kind}`;
+  kind.textContent = r.kind === "help" ? "Needs help" : "Hazard";
+  top.append(kind);
+  for (const c of reportChips(r)) {
+    const chip = document.createElement("span");
+    chip.className = `chip chip-${c.tone}`;
+    chip.textContent = c.text;
+    top.append(chip);
+  }
+  const title = document.createElement("strong");
+  title.className = "facility-popup-name";
+  title.textContent = reportTitle(r);
+  const place = document.createElement("span");
+  place.className = "facility-popup-address";
+  place.textContent = `${placeText(r, places)} · ${timeAgo(r.created_at)}`;
+  const more = document.createElement("span");
+  more.className = "report-popup-more";
+  more.textContent = "Details and buttons are in the list.";
+  box.append(top, title, place, more);
+  return box;
+}
+
 // The box that opens when a facility pin is clicked: its name and address only.
 // Built with textContent, so a name or address can never be read as HTML.
 function facilityBox(f: Place): HTMLElement {
@@ -65,7 +95,7 @@ function facilityBox(f: Place): HTMLElement {
   return box;
 }
 
-export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false, zoomButtons = true, me = null, locate = 0 }: Props) {
+export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false, zoomButtons = true, me = null, locate = 0, reportPopup = false }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markers = useRef(new Map<string, { marker: maplibregl.Marker; dot: HTMLElement }>());
@@ -228,6 +258,47 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
     if (!ready || !map || !locate || !here) return;
     map.easeTo({ center: [here.longitude, here.latitude], zoom: Math.max(map.getZoom(), 15), duration: 500 });
   }, [ready, locate]);
+
+  // Computer: a short box over the selected report's pin. It follows the selection (from the list or the pin),
+  // its text is renewed on every poll, and once closed with × it stays closed until another report is chosen.
+  const reportPopupRef = useRef<{ id: number; popup: maplibregl.Popup } | null>(null);
+  const closedPopupId = useRef<number | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !reportPopup) return;
+    const r = selectedId === null ? undefined : reports.find((x) => x.id === selectedId);
+    const current = reportPopupRef.current;
+    if (!r || !showReport(r, layers) || closedPopupId.current === r.id) {
+      if (current) {
+        reportPopupRef.current = null;
+        current.popup.remove();
+      }
+      if (!r || closedPopupId.current !== r.id) closedPopupId.current = null;
+      return;
+    }
+    if (current && current.id === r.id && current.popup.isOpen()) {
+      current.popup.setLngLat([r.longitude, r.latitude]).setDOMContent(reportBox(r, places));
+      return;
+    }
+    if (current) {
+      reportPopupRef.current = null;
+      current.popup.remove();
+    }
+    closedPopupId.current = null; // a new report is chosen: forget an earlier ×
+    const popup = new maplibregl.Popup({ className: "facility-popup report-popup", offset: 18, maxWidth: "280px", closeOnClick: false, focusAfterOpen: false })
+      .setLngLat([r.longitude, r.latitude])
+      .setDOMContent(reportBox(r, places))
+      .addTo(map);
+    const id = r.id;
+    popup.on("close", () => {
+      // Closed with × (not replaced by the code above): keep it closed for this report.
+      if (reportPopupRef.current?.popup === popup) {
+        reportPopupRef.current = null;
+        closedPopupId.current = id;
+      }
+    });
+    reportPopupRef.current = { id, popup };
+  }, [ready, reportPopup, selectedId, reports, places, layers]);
 
   // Move to the selected report (or, on the small map, keep it centred).
   useEffect(() => {

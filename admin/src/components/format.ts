@@ -1,4 +1,5 @@
 import type { AdminReport, Place } from "../api/types";
+import type { MiniIconName } from "./MiniIcon";
 
 // The server has only the number `id`. Same look as the user site: SIL- plus 4 digits.
 export const reference = (id: number) => `SIL-${String(id).padStart(4, "0")}`;
@@ -81,3 +82,22 @@ export const STATUSES_FOR = (type: string) =>
 
 export const RESOURCES = ["space", "food", "water", "power", "toilets", "medical"];
 export const centerTypeText = (t: string | null) => (t ? (CENTER_TYPE_LABEL[t] ?? t) : "Not given");
+
+// The chips of a report: its status, or its hazard state. "Mine" for a report this Admin took.
+export function reportChips(r: AdminReport): { text: string; tone: string; icon: MiniIconName }[] {
+  const chips: { text: string; tone: string; icon: MiniIconName }[] = [];
+  if (r.status === "resolved") chips.push({ text: "Resolved", tone: "green", icon: "check" });
+  else if (r.status === "false") chips.push({ text: "False", tone: "grey", icon: "x" });
+  else if (r.status === "cancelled") chips.push({ text: "Cancelled by sender", tone: "grey", icon: "x" });
+  else {
+    if (r.kind === "hazard") {
+      if (r.hazard_state === "verified") chips.push({ text: "Verified", tone: "green", icon: "shield" });
+      else if (r.hazard_state === "unconfirmed") chips.push({ text: "Unconfirmed", tone: "yellow", icon: "question" });
+      else chips.push({ text: "Pending", tone: "grey", icon: "question" }); // fewer than 3 phones: not public yet
+    }
+    if (r.status === "new" && r.kind === "help") chips.push({ text: "New", tone: "red", icon: "clock" });
+    if (r.status === "being_handled") chips.push({ text: r.is_mine ? "Mine" : "Being handled", tone: "yellow", icon: "user" });
+    if (r.kind === "hazard" && r.may_be_gone) chips.push({ text: "May be gone: please check again", tone: "amber", icon: "alert" });
+  }
+  return chips;
+}

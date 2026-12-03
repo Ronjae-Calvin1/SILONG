@@ -4,7 +4,7 @@ import type { AdminReport, ReportQuery } from "../api/types";
 import { useSummary } from "../summary";
 import { isOpen } from "./format";
 
-// Desktop status filters: all, new, handling, resolved. Phone: new, mine, handling, resolved.
+// Status filters (computer and phone): all, new, mine, handling, resolved. Mine = being handled by you.
 export type Filter = "all" | "new" | "handling" | "resolved" | "mine";
 // Report-type tabs: every report, only help requests, or only hazards (the server's `kind`).
 export type KindFilter = "all" | "help" | "hazard";
