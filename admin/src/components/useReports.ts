@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { AdminReport, ReportQuery } from "../api/types";
 import { useSummary } from "../summary";
@@ -13,6 +13,42 @@ export interface ReportTabCounts {
   all: number;
   help: number;
   hazard: number;
+}
+
+const SEEN_REPORTS_KEY = "silong-admin:seen-reports";
+
+function readSeenReportIds(): Set<number> {
+  try {
+    const stored = window.localStorage.getItem(SEEN_REPORTS_KEY);
+    if (stored === null) return new Set();
+
+    const value: unknown = JSON.parse(stored);
+    if (!Array.isArray(value)) {
+      console.warn("Ignoring invalid saved admin report read state.");
+      return new Set();
+    }
+
+    const ids = value.filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
+    if (ids.length !== value.length) console.warn("Ignoring invalid ids in saved admin report read state.");
+    return new Set(ids);
+  } catch (error) {
+    console.warn("Could not read saved admin report read state.", error);
+    return new Set();
+  }
+}
+
+function writeSeenReportIds(ids: Set<number>) {
+  try {
+    window.localStorage.setItem(SEEN_REPORTS_KEY, JSON.stringify([...ids]));
+  } catch (error) {
+    console.warn("Could not save admin report read state in this browser.", error);
+  }
+}
+
+function pruneSeenReportIds(seenIds: Set<number>, openReports: AdminReport[]): Set<number> {
+  const openIds = new Set(openReports.map((report) => report.id));
+  const retained = new Set([...seenIds].filter((id) => openIds.has(id)));
+  return retained.size === seenIds.size ? seenIds : retained;
 }
 
 // "All" sends no status at all: open reports only, as decided.
@@ -79,11 +115,16 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
   const { summary, refreshSummary } = useSummary();
   const [hasNewHelp, setHasNewHelp] = useState(false);
   const [newHelp, setNewHelp] = useState<AdminReport | null>(null);
-  const [tabCounts, setTabCounts] = useState<ReportTabCounts | null>(null);
+  const [allOpenReports, setAllOpenReports] = useState<AdminReport[] | null>(null);
+  const [seenReportIds, setSeenReportIds] = useState<Set<number>>(readSeenReportIds);
   const [error, setError] = useState<ApiError | null>(null);
   const [reload, setReload] = useState(0);
   const lat = position?.latitude;
   const lng = position?.longitude;
+
+  useEffect(() => {
+    writeSeenReportIds(seenReportIds);
+  }, [seenReportIds]);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,11 +146,8 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
         if (cancelled) return;
         polls += 1;
         since = answer.server_time;
-        setTabCounts({
-          all: openReports.items.length,
-          help: openReports.items.filter((r) => r.kind === "help").length,
-          hazard: openReports.items.filter((r) => r.kind === "hazard").length,
-        });
+        setAllOpenReports(openReports.items);
+        setSeenReportIds((prev) => pruneSeenReportIds(prev, openReports.items));
         setData((prev) => ({
           filter,
           kind,
@@ -158,14 +196,34 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
     [filter, kind, refreshSummary],
   );
   const refresh = useCallback(() => setReload((n) => n + 1), []);
+  const markRead = useCallback((id: number) => {
+    setSeenReportIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
 
   const current = data && data.filter === filter && data.kind === kind ? data : null;
+  const tabCounts = useMemo<ReportTabCounts | null>(() => {
+    if (!allOpenReports) return null;
+    const unreadReports = allOpenReports.filter((report) => !seenReportIds.has(report.id));
+    return {
+      all: unreadReports.length,
+      help: unreadReports.filter((report) => report.kind === "help").length,
+      hazard: unreadReports.filter((report) => report.kind === "hazard").length,
+    };
+  }, [allOpenReports, seenReportIds]);
+
   return {
     items: current?.items ?? [],
     loaded: current !== null,
     serverTime: current?.serverTime ?? null,
     summary,
     tabCounts,
+    seenReportIds,
+    markRead,
     hasNewHelp,
     newHelp,
     error,

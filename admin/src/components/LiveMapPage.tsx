@@ -29,7 +29,7 @@ export default function LiveMapPage() {
   const [showFacilities, setShowFacilities] = useState(true);
   const [showLegend, setShowLegend] = useState(true); // the Map box folds to just its title
   const [places, setPlaces] = useState<Place[]>([]);
-  const { items, loaded, summary, tabCounts, newHelp, hasNewHelp, error, apply, refresh } = useReports(filter, null, kind);
+  const { items, loaded, summary, tabCounts, seenReportIds, markRead, newHelp, hasNewHelp, error, apply, refresh } = useReports(filter, null, kind);
   // The pins are the same reports as the list (Status and Type), so every report layer stays on.
   const layers = useMemo(() => ({ reports: true, hazards: true, resolved: true, places: showFacilities }), [showFacilities]);
 
@@ -52,6 +52,7 @@ export default function LiveMapPage() {
     if (!newHelp) return;
     setFilter("all");
     setKind("all");
+    markRead(newHelp.id);
     setSelectedId(newHelp.id);
   }
 
@@ -73,7 +74,7 @@ export default function LiveMapPage() {
                 key={tab.id}
                 className={tab.id === kind ? "report-tab is-active" : "report-tab"}
                 aria-pressed={tab.id === kind}
-                aria-label={count === undefined ? tab.label : `${tab.label}, ${count} open reports`}
+                aria-label={count === undefined ? tab.label : `${tab.label}, ${count} unread open reports`}
                 onClick={() => {
                   setSelectedId(null);
                   setKind(tab.id);
@@ -122,7 +123,17 @@ export default function LiveMapPage() {
 
         <div className="cards">
           {items.map((r) => (
-            <ReportCard key={r.id} report={r} places={places} selected={r.id === selectedId} onSelect={() => setSelectedId(r.id === selectedId ? null : r.id)}>
+            <ReportCard
+              key={r.id}
+              report={r}
+              places={places}
+              unread={!seenReportIds.has(r.id)}
+              selected={r.id === selectedId}
+              onSelect={() => {
+                markRead(r.id);
+                setSelectedId(r.id === selectedId ? null : r.id);
+              }}
+            >
               <div className="card-body">
                 <ReportDetails r={r} places={places} />
                 <ReportActions report={r} onDone={apply} onStale={refresh} />

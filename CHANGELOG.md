@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 51 — Admin: unread report indicators
+Unread open reports are highlighted with a blue dot and stronger title. Opening a report marks it as read; unread counts appear on the Live map type tabs. Read ids are stored per browser in localStorage and pruned after reports leave the open list.
+Backend owner: no backend change; please review `LiveMapPage.tsx`, `PhoneConsole.tsx`, `ReportCard.tsx`, `useReports.ts` and `admin.css`.
+
 ## Update 50 — Admin: Live map report type tabs
 The Live map list now has All, Help requests and Hazards tabs with counts of open reports. A tab filters both the report list and map; the status chips and Show facilities control remain. Frontend only: `LiveMapPage.tsx`, `useReports.ts`, `admin.css`.
 Backend owner: no backend change; admin owner, please review the listed admin files.

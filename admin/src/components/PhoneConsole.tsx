@@ -37,7 +37,7 @@ export default function PhoneConsole() {
 
   // The map tab always shows open reports.
   const listFilter: Filter = tab === "map" ? "all" : filter;
-  const { items, loaded, summary, newHelp, error, apply, refresh } = useReports(listFilter, position);
+  const { items, loaded, summary, seenReportIds, markRead, newHelp, error, apply, refresh } = useReports(listFilter, position);
 
   useEffect(() => {
     api.getPlaces().then(setPlaces).catch(() => undefined);
@@ -67,6 +67,7 @@ export default function PhoneConsole() {
     setShownAlertId(newHelp.id);
     setTab("reports");
     setFilter("new");
+    markRead(newHelp.id);
     setDetailId(newHelp.id);
   }
 
@@ -141,7 +142,17 @@ export default function PhoneConsole() {
             <p className="live-sub">Most urgent first</p>
             <div className="cards">
               {items.map((r) => (
-                <ReportCard key={r.id} report={r} places={places} phone onSelect={() => setDetailId(r.id)} />
+                <ReportCard
+                  key={r.id}
+                  report={r}
+                  places={places}
+                  unread={!seenReportIds.has(r.id)}
+                  phone
+                  onSelect={() => {
+                    markRead(r.id);
+                    setDetailId(r.id);
+                  }}
+                />
               ))}
               {loaded && items.length === 0 && !error && <p className="empty">No reports here right now.</p>}
               {!loaded && !error && <p className="empty">Loading…</p>}
@@ -168,7 +179,14 @@ export default function PhoneConsole() {
                 <strong className="card-title">{reportTitle(mapReport)}</strong>
                 <div className="actions">
                   <ReportActions report={mapReport} onDone={apply} onStale={refresh} />
-                  <button className="btn btn-outline" onClick={() => (setDetailId(mapReport.id), setTab("reports"))}>
+                  <button
+                    className="btn btn-outline"
+                    onClick={() => {
+                      markRead(mapReport.id);
+                      setDetailId(mapReport.id);
+                      setTab("reports");
+                    }}
+                  >
                     Open
                   </button>
                 </div>
