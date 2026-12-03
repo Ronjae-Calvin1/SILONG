@@ -265,6 +265,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 
 ### 3.2 Map
 
+- No + and − buttons on the phone (two fingers zoom). A **Legend** chip at the bottom left opens upward (report colors, facility E, H, C); folded at first, hidden while a report card is open.
 - Layers: **Reports**, **Hazards**, **Facilities** (no "Resolved" layer on the phone). Data as in 2.2. The selected report shows a card: kind, chip, title, **Take it**, **Navigate**, **Open** (-> 3.5). Take it follows note (a).
 - Navigate: a link built from `latitude` and `longitude`. **Which maps app it opens is undecided.**
 

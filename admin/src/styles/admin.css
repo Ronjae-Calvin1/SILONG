@@ -302,6 +302,17 @@ button, select, textarea, input { font-family: inherit; }
 .phone .chip-scroll::-webkit-scrollbar { display: none; }
 .phone .chip-scroll .pill { flex: none; }
 .phone-map { position: absolute; inset: 0; }
+/* Phone map Legend: bottom left, just above the bottom bar; the list opens upward from the chip. */
+.phone-legend { position: absolute; z-index: 3; left: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column-reverse; align-items: flex-start; gap: var(--space-2); max-width: calc(100% - 2 * var(--space-3)); }
+.phone-legend-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--admin-line); border-radius: var(--radius-pill); background: #fff; color: var(--admin-ink); font-weight: 700; box-shadow: var(--shadow-card); cursor: pointer; }
+.phone-legend-body { min-width: 190px; max-height: 55vh; overflow-y: auto; box-sizing: border-box; padding: var(--space-3) var(--space-4); background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); animation: legend-up 0.18s ease-out; }
+.phone-legend-title { margin: 0 0 6px; color: var(--admin-ink); font-family: var(--font-heading); font-weight: 600; }
+.phone-legend-title + ul + .phone-legend-title { margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--admin-line); }
+.phone-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; color: #4a6479; }
+.phone-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.phone-legend .is-off { opacity: 0.45; }
+@keyframes legend-up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .phone-legend-body { animation: none; } }
 .map-card { position: absolute; z-index: 3; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); background: #fff; border-radius: var(--radius-lg); padding: var(--space-3); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: var(--space-2); }
 .phone-me { padding: var(--ui-gutter); display: flex; flex-direction: column; gap: var(--space-3); }
 .me-card { background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
@@ -506,6 +517,8 @@ button, select, textarea, input { font-family: inherit; }
   .phone .report-tab { min-height: 40px; font-size: var(--ph-sm); }
   .phone .report-tab-count { font-size: var(--ph-xs); }
   .page-bar-title { font-size: var(--ph-title); }
+  .phone-legend-toggle, .phone-legend ul { font-size: var(--ph-sm); }
+  .phone-legend-title { font-size: var(--ph-sm); }
 
   /* More, Content, Accounts, Audit log, Facilities */
   .phone .more-row { font-size: var(--ph-body); }

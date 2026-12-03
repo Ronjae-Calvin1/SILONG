@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 60 — Admin phone: map without zoom buttons, Legend that opens upward
+The phone map no longer shows the + and − buttons (people zoom with two fingers), so they no longer cover the Reports layer button. A **Legend** chip at the bottom left, just above the bottom bar, opens a small card upward: Help request and Hazard colors, and the Evacuation center, Hospital and Clinic pins (faded when the Facilities layer is off). It is folded when the console opens and hidden while a report card is open. On the computer, the + and − buttons stay, now at the top left of the map, beside the report list. `docs/FRONTEND_TODO.md` also lists the new desktop parts D1 to D3 and the user-site part U6.
+Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `PhoneConsole.tsx` and `admin.css`.
+
 ## Update 59 — Admin phone: Reports tabs and report detail fixes
 The phone Reports screen now has the same type tabs as the computer: **All**, **Help requests** and **Hazards**, with the number of unread open reports on the last two. Under them, the status chips are All, New, Mine, Handling and Resolved, in one row that scrolls sideways (counts show on the All tab only, as on the computer). On a report: the buttons at the bottom no longer cover the bottom bar (they stay just above it), a help request now has **Call** there too, an odd last button takes the whole row, and a white top bar with a back chevron and the report number (for example "Report SIL-0008") replaces the "← Back to reports" link. Buttons are unchanged otherwise: Take it (Release after you take it), Call, Verify (hazard, until verified), Navigate, Resolve, Mark false.
 Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, the new `PhonePageBar.tsx`, `ReportActions.tsx` and `admin.css`.
