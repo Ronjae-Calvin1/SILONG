@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 65 — Admin computer: short box over a report pin
+On the computer Live map, choosing a report (by its pin or its card in the list) now also opens a short box over its pin, like the facility box: the type, the chips, the title, the place and how long ago it was sent, and "Details and buttons are in the list." The full details and the buttons stay in the list card, which opens and scrolls into view as before. The box follows the selection, renews its text on every refresh, and stays closed after × until another report is chosen. The chip text now comes from one place (`reportChips` in `format.ts`) for the cards, the phone and this box.
+Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `LiveMapPage.tsx`, `Chips.tsx`, `format.ts` and `admin.css`.
+
 ## Update 64 — Admin phone: More screen polish
 The phone More screen starts with a name card: the initials in a blue circle, the name and "Admin". Content, Accounts and Audit log now open under the same white top bar as a report page (a large back chevron and the page name) instead of the "← Back to More" link, and the page name is not repeated below it. On the phone, Content's Refresh is a small round icon at the right of the description (on the computer it keeps the word, with an icon), and the section buttons (Advisories, Official sources, Emergency numbers, Contact settings; Admins, Blocked phones, Audit log) are bigger, in a 2 x 2 grid. The four Facilities tabs (Update 63) are also a 2 x 2 grid, so they fit on a 320 px screen.
 Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `ContentPage.tsx` and `admin.css`.

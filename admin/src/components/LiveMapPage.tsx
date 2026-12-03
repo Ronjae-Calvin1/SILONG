@@ -187,7 +187,7 @@ export default function LiveMapPage() {
             </ul>
           </div>
         </div>
-        <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={selectedId} onSelect={selectReport} />
+        <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={selectedId} onSelect={selectReport} reportPopup />
       </section>
     </div>
   );

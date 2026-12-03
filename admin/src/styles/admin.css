@@ -231,6 +231,9 @@ button, select, textarea, input { font-family: inherit; }
 .facility-popup .maplibregl-popup-close-button:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .facility-popup-name { display: block; font-family: var(--font-heading); font-size: 1rem; color: var(--admin-ink); }
 .facility-popup-address { display: block; color: #4a6479; font-size: 0.85rem; line-height: 1.4; }
+/* Computer: the short box over a selected report's pin (same look as the facility box) */
+.report-popup-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px; }
+.report-popup-more { display: block; margin-top: 4px; color: #4a6479; font-size: 0.75rem; font-style: italic; }
 
 /* ---------- 9. Dialogs: centred on a computer, bottom sheet on a phone ---------- */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 20; background: rgb(15 47 72 / 0.55); display: grid; place-items: center; padding: var(--space-4); }
