@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 62 — Admin phone: My location, layer counts, alert to map
+The phone map has a round **My location** button (bottom right): it asks the browser for the position, moves the map there and shows a blue dot; with location off it says "Turn on location to see where you are." The dot is drawn only on this phone. The layer buttons now show how many open reports are on the map: **Help N** and **Hazards N** (the first button was called "Reports" but only showed help requests). The red "New: Needs help" alert has a new **Map** button that opens the map on that pin with its card; **Open** still opens the report page.
+Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `PhoneConsole.tsx` and `admin.css`.
+
 ## Update 61 — Admin phone: clearer map card
 Tapping a pin on the phone map still opens the floating card, now with more to read: the type with its icon, the chip, the title, then Location, Distance from you, Same area (other open reports within 200 m, counted on the phone from the reports already on the map; the server only groups hazards), Reports (hazard: how many from how many phones) and Contact (help request). The buttons are the same as on the report page (Take it or Release, Call, Verify, Navigate, Resolve, Mark false) plus Open, in two columns; an odd last button takes the whole row. The card is at most about two thirds of the map and scrolls inside, and a × button closes it (the Legend comes back).
 Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `ReportActions.tsx` and `admin.css`.

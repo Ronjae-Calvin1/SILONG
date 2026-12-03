@@ -266,7 +266,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 ### 3.2 Map
 
 - No + and − buttons on the phone (two fingers zoom). A **Legend** chip at the bottom left opens upward (report colors, facility E, H, C); folded at first, hidden while a report card is open.
-- Layers: **Reports**, **Hazards**, **Facilities** (no "Resolved" layer on the phone). Data as in 2.2. The selected report shows a card (at most about two thirds of the map, × closes it): kind with icon, chip, title, then Location, Distance, **Same area** (other open reports within 200 m, counted in the frontend from the reports on the map), Reports (hazard: N from M phones) and Contact (help request); then the buttons in two columns: the report buttons (as 3.5) and **Open** (-> 3.5). Take it follows note (a).
+- Layers: **Help N**, **Hazards N** (open ones on the map), **Facilities** (no "Resolved" layer on the phone). A round **My location** button (bottom right) asks the browser for the position again and moves the map to a blue dot; the position is only drawn, never sent or kept for it (it is already sent for distance, see 2.2). The red new-help alert has **Map** (shows the pin with its card) and **Open** (the report page). Data as in 2.2. The selected report shows a card (at most about two thirds of the map, × closes it): kind with icon, chip, title, then Location, Distance, **Same area** (other open reports within 200 m, counted in the frontend from the reports on the map), Reports (hazard: N from M phones) and Contact (help request); then the buttons in two columns: the report buttons (as 3.5) and **Open** (-> 3.5). Take it follows note (a).
 - Navigate: a link built from `latitude` and `longitude`. **Which maps app it opens is undecided.**
 
 ### 3.3 Places
