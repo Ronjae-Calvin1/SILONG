@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 40 — Frontend: Cancel a New report from the map
+The card of your own pin now has a "Cancel report" button while the report is still New (and the hazard is not verified). It asks "Cancel this report?" first, then calls `POST /api/reports/{id}/cancel`, shows the server's message for 4 seconds and takes the pin off the map. A cancelled report shows as a grey "Cancelled" in My Reports, and server errors (for example "An Admin is already handling this...") are shown as written.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 39 — Frontend: the map reads all Verified hazards
 The user site map now asks `GET /api/hazards/verified` once at start and every 60 seconds, with no position and no new request when the map moves. "Hazards near me" is unchanged: a 1 km filter in the frontend with the dashed circle. A failed refresh keeps the hazards already on the map.
 Backend owner: no backend change; please review the frontend files listed.

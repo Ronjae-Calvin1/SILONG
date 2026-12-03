@@ -482,6 +482,10 @@
   background: #8fd6a8;
   color: #0d3b1e;
 }
+.hm-status-cancelled {
+  background: #c9ced6;
+  color: #2b2f36;
+}
 
 .hm-status-pending {
   background: #f2c46d;

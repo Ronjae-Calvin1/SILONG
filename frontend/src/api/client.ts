@@ -9,6 +9,7 @@ import type {
   MyReportItem,
   NewEvacuationCenter,
   NewReport,
+  ReportCancelled,
   ReportSent,
   SiloAnswer,
   StatusPayload,
@@ -103,6 +104,8 @@ export const api = {
   sendReport: (payload: NewReport) => request<ReportSent>("/reports", { method: "POST", body: payload, phone: true }),
   // This phone's own reports, newest first.
   getMyReports: () => request<MyReportItem[]>("/reports/mine", { phone: true }),
+  // Cancel one of this phone's own reports. The server only allows it while the report is still New.
+  cancelReport: (id: number) => request<ReportCancelled>(`/reports/${id}/cancel`, { method: "POST", phone: true }),
   // Weather for Batangas City: now and the next days. The server keeps it for 10 minutes.
   getWeather: () => request<Weather>("/weather"),
   // Advisories posted by Admins: pinned first, then newest first.
@@ -114,9 +117,8 @@ export const api = {
   // Hazards within 1 km of a point. The point is used for this answer only; the server does not keep it.
   getNearbyHazards: (latitude: number, longitude: number) =>
     request<NearbyHazard[]>(`/hazards/nearby?latitude=${latitude}&longitude=${longitude}`, { phone: true }),
+  // Every open Verified hazard in the city. No position is sent.
+  getVerifiedHazards: () => request<NearbyHazard[]>("/hazards/verified", { phone: true }),
   // Silo, the chatbot: one question in, one short answer out. Nothing is kept between questions.
   askSilo: (question: string) => request<SiloAnswer>("/chat", { method: "POST", body: { question } }),
-    // Every open Verified hazard in the city. No position is sent.
-  getVerifiedHazards: () => request<NearbyHazard[]>("/hazards/verified", { phone: true }),
 };
-
