@@ -182,7 +182,7 @@ export function HamburgerMenu({ hidden, onUnhide, page, onPage, onClose }: Props
           <Row icon="list" label="About SILONG" active={page === "about"} onClick={() => onPage("about")} />
           <Row
             icon="warning"
-            label="My Suggested Places"
+            label="My Suggested Facilities"
             count={places.kind === "ready" ? places.places.length : undefined}
             active={page === "places"}
             onClick={() => onPage("places")}

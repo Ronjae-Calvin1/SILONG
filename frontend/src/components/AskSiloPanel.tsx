@@ -15,7 +15,7 @@ const SUGGESTIONS = [
   "What should I do during a flood?",
   "When should I evacuate?",
   "What should I pack in a go-bag?",
-  "How do I report a flooded road?",
+  "Where do I get official updates?",
 ];
 
 // If the backend answers with one of these, the chatbot route is not there yet. Trying again will not help.
@@ -340,9 +340,7 @@ export function AskSiloPanel({ open, onClose }: Props) {
             </button>
           </div>
           <div className="silo-foot">
-            <p className="silo-disclaimer">
-              {online ? "AI-generated. Follow official advisories first." : "Call 911 still works without internet."}
-            </p>
+            {!online && <p className="silo-disclaimer">Call 911 still works without internet.</p>}
             {online && (
               <p className="silo-counter" id="silo-counter">
                 {draft.length} / {MAX_LENGTH}
@@ -375,16 +373,6 @@ export function AskSiloPanel({ open, onClose }: Props) {
             </p>
 
             <ul className="silo-menu">
-              <li>
-                {/* Not wired: there is no wrong-answer endpoint in the project yet, so this does nothing and says so. */}
-                <button type="button" className="silo-menu-item" disabled>
-                  <Icon name="flag" size={22} />
-                  <span>
-                    Report a wrong answer
-                    <small className="silo-menu-hint">Not available yet</small>
-                  </span>
-                </button>
-              </li>
               <li>
                 <button type="button" className="silo-menu-item silo-menu-danger" disabled={!started} onClick={clearChat}>
                   <Icon name="trash" size={22} />

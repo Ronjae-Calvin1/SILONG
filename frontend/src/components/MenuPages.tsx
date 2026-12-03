@@ -246,7 +246,7 @@ function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () =>
   const [now] = useState(() => Date.now());
 
   if (places.kind === "loading") {
-    return <p className="hm-empty-page">Loading your places…</p>;
+    return <p className="hm-empty-page">Loading your facilities…</p>;
   }
 
   if (places.kind === "error") {
@@ -261,7 +261,7 @@ function PlacesList({ places, onRetry }: { places: MyPlacesState; onRetry: () =>
   }
 
   if (places.places.length === 0) {
-    return <p className="hm-empty-page">You have not added any evacuation centers from this phone.</p>;
+    return <p className="hm-empty-page">You have not suggested any facilities from this phone.</p>;
   }
 
   return (
@@ -314,8 +314,8 @@ export function MyPlacesPage({
   onBack: () => void;
 }) {
   return (
-    <PageShell title="My Suggested Places" onBack={onBack}>
-      <h3 className="hm-section-title">Places you suggested</h3>
+    <PageShell title="My Suggested Facilities" onBack={onBack}>
+      <h3 className="hm-section-title">Facilities you suggested</h3>
       <PlacesList places={places} onRetry={onRetryPlaces} />
       <p className="hm-note hm-note-page">{KEPT_NOTE}</p>
     </PageShell>
@@ -342,7 +342,7 @@ export function MyActivityPage({
   const placeCount = places.kind === "ready" ? places.places.length : "…";
 
   return (
-    <PageShell title="My Reports and places" onBack={onBack}>
+    <PageShell title="My Reports and facilities" onBack={onBack}>
       <div className="hm-tabs" role="tablist" aria-label="My Reports and places">
         <button
           type="button"
@@ -364,7 +364,7 @@ export function MyActivityPage({
           className="hm-tab"
           onClick={() => setTab("places")}
         >
-          Places <span className="hm-tab-count">{placeCount}</span>
+          Facilities <span className="hm-tab-count">{placeCount}</span>
         </button>
       </div>
 
