@@ -71,7 +71,7 @@ export default function BlockedPhonesPanel() {
         ) : !rows ? null : rows.length === 0 ? (
           <p className="empty">No phones are blocked.</p>
         ) : (
-          <table className="ptable">
+          <table className="ptable blocked-table">
             <colgroup><col style={{ width: "10%" }} /><col style={{ width: "27%" }} /><col style={{ width: "16%" }} /><col style={{ width: "27%" }} /><col style={{ width: "20%" }} /></colgroup>
             <thead>
               <tr><th>#</th><th>Blocked</th><th>False reports</th><th>Ends</th><th>Action</th></tr>

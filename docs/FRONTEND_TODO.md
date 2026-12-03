@@ -309,7 +309,7 @@ One sign-in screen: name, password, show or hide password. No sign-up. No "Back 
 
 ### 5.2 Admin console (computer: full; phone: simple)
 
-One role, so one console. Computer: top bar with the logo, the ADMIN badge, four tabs (Live map, Places, Content, Accounts), the person's name and Sign out. Phone: header with the logo, the ADMIN badge and the person's name, and a bottom bar with four tabs (Reports, Map, Places, Me). Content and Accounts are computer only in the design.
+One role, so one console. Computer: top bar with the logo, the ADMIN badge, four tabs (Live map, Places, Content, Accounts), the person's name and Sign out. Phone: header with the logo, the ADMIN badge and the person's name, and a bottom bar with four tabs (Reports, Map, Facilities, More). Content and Accounts were computer only in the design; on a phone they are now under More.
 
 Reports (Live map on a computer; Reports and Map on a phone):
 
@@ -372,11 +372,12 @@ Audit log and blocked phones (computer):
 - [x] `GET /api/admin/audit-log`, newest first. Plain-language action sentences include the Admin and target; reports use `SIL-0008` references. Group by day and show colored action tags with concise, redacted detail summaries in normal text. Filters: `action`, `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC). Pages use `limit=50`, `offset` and `X-Total-Count`; a blocked-phone target is shown as "A phone".
 - [x] `GET /api/admin/blocked-phones` (`id`, `blocked_at`, `false_reports`, `expires_at`; never the phone ID). `POST /api/admin/blocked-phones/{block_id}/unblock`. The phone's false-report count starts again.
 
-Me (phone; the same data is useful on a computer):
+More (phone, was "Me"; the same data is useful on a computer):
 
 - [x] Name from `GET /api/me`. Change password (5.1). "Signs out by itself after 30 minutes without use" (`idle_timeout_minutes`).
 - [x] Removed the My recent actions panel and Handled today number from the admin name menu and phone Me screen (A4). The backend route `GET /api/admin/me/activity` remains available but is no longer called by the admin frontend.
 - [x] Call the control room: `control_room_number` from `GET /api/admin/contact-settings`; `null` means not set.
+- [x] Content, Accounts and Audit log open from the More list on a phone, with "← Back to More"; tables show one card per row.
 
 ### 5.3 What the backend does NOT have (do not look for it)
 
@@ -471,7 +472,7 @@ Done when (sign in as "Demo Admin", on a computer):
 - [x] The chat ending line: show it in the answer or in the footer, not both.
 - [ ] `Retry-After`: `main.py` exposes only `X-Total-Count`. A browser on another origin probably cannot read `Retry-After`, so `ApiError.retryAfter` may stay empty. Several 429 messages already say how many minutes to wait. (check)
 - [ ] Rejected places: the sender's phone gets no signal (4.10).
-- [x] In the admin console design, Content and Accounts are shown on a computer only; the phone has Reports, Map, Places and Me. The server does not enforce screen size, and every Admin can call every admin route. Any limit by screen size is a frontend choice.
+- [x] In the admin console design, Content and Accounts are shown on a computer only; the phone has Reports, Map, Facilities and More (Content, Accounts and Audit log are reached from More). The server does not enforce screen size, and every Admin can call every admin route. Any limit by screen size is a frontend choice.
 - [x] Where Audit log, Blocked phones and Change password sit on the desktop console: not in the design (see `ADMIN_FRONTEND_HANDOFF.md`).
 - [ ] Whether pending places appear in the list and search (4.4).
 - [ ] Warnings empty text may overclaim (4.7). Show `pinned` or `updated_at` or not.
