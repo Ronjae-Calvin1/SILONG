@@ -8,7 +8,7 @@ interface Props {
 
 export function FilterChips({ value, onChange }: Props) {
   return (
-    <div className="filter-row" role="group" aria-label="Filter places on the map">
+    <div className="filter-row" role="group" aria-label="Filter facilities on the map">
       {FILTERS.map((f) => (
         <button
           key={f.id}

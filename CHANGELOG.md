@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 48 — Frontend: foldable Legend on the map, "facilities" wording
+The map has a small Legend card under the "Show my location" button (and above the Hazards near me button). It is open when the page loads; tapping its header folds it to one line. It shows only colors with words: Open, Almost full, Full, Closed, No status yet, and the hazard circles (Unconfirmed and Verified on a computer, one "Hazard" line on a phone). It replaces the old color strip at the bottom of the map and in the side card (`StatusLegend.tsx` is removed). The two hazard colors are now CSS variables (`--hazard-unconfirmed`, `--hazard-verified`) in `tokens.css`. Text a person reads now says "facilities" where it means hospitals, clinics and evacuation centers (the list count, the About text, two FAQ lines, one filter label). Frontend only: `MapLegend.tsx`, `MapLegend.css`, `MapPage.tsx`, `MapPage.css`, `FacilityList.tsx`, `FilterChips.tsx`, `MenuPages.tsx`, `NearbyHazards.css`, `tokens.css`; `StatusLegend.tsx` removed.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 47 — Frontend: small fixes (menu heading, no pulse ring, tap again to close)
 The menu header (logo and the SILONG meaning) has more space above and at the left. The pulsing ring behind the pin in "Add evacuation center" is removed (the hazard pulse on the map is not changed). On the map screen, tapping the Report button or the weather strip a second time now closes its panel, like the Emergency and Ask Silo buttons already did; the buttons and the strip also set `aria-expanded`. Frontend only: `HamburgerMenu.css`, `AddEvacCenter.css`, `AddEvacCenter.tsx`, `ActionRail.tsx`, `WeatherStrip.tsx`, `MapPage.tsx`.
 Backend owner: no backend change; please review the frontend files listed.

@@ -322,7 +322,7 @@
   font-size: var(--ui-text-label);
 }
 
-/* ---------- Bottom dock: pin legend, weather strip, four action buttons ---------- */
+/* ---------- Bottom dock: weather strip and action buttons ---------- */
 .dock {
   position: absolute;
   left: var(--ui-gutter);
@@ -339,58 +339,6 @@
 
 .dock > * {
   pointer-events: auto;
-}
-
-/* Pin color key */
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--ui-text-small);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.legend-dot {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid rgb(255 255 255 / 0.9);
-}
-
-.legend-dot[data-status="open"] { background: var(--status-open); }
-.legend-dot[data-status="almost-full"] { background: var(--status-almost-full); }
-.legend-dot[data-status="full"] { background: var(--status-full); }
-.legend-dot[data-status="closed"] { background: var(--status-closed); }
-
-/* On the map (phones): a white pill that stays readable on any map color */
-.legend-map {
-  align-self: flex-start;
-  padding: 6px var(--space-3);
-  border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.96);
-  color: var(--color-primary-dark);
-  box-shadow: var(--shadow-card);
-}
-
-.legend-map .legend-dot {
-  border-color: var(--color-primary-dark);
-}
-
-/* In the desktop side card */
-.legend-side {
-  color: var(--color-on-primary);
 }
 
 /* Weather and warnings strip: opens the Early Warning Alerts sheet */
@@ -640,24 +588,13 @@
     border-color: #fff;
   }
 
-  /* Legend, count, note */
+  /* Facility list and note */
   .map-side-extra {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     padding-top: var(--space-3);
     border-top: 1px solid rgb(255 255 255 / 0.2);
-  }
-  .legend-side {
-    gap: 4px 14px;
-  }
-  .legend-side .legend-item {
-    gap: 6px;
-    font-size: 0.8125rem;
-  }
-  .legend-side .legend-dot {
-    width: 12px;
-    height: 12px;
   }
   .map-count {
     margin: 0;
@@ -669,11 +606,6 @@
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--color-on-primary-muted);
-  }
-
-  /* The pin colour key lives in the sidebar on desktop */
-  .legend-map {
-    display: none;
   }
 
   /* Bottom dock: centred in the free map area (between the sidebar and any open right-hand panel). */

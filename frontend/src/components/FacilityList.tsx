@@ -44,10 +44,10 @@ export function FacilityList({ facilities, origin, hasUserLocation, selectedId, 
   }, [selectedId]);
 
   return (
-    <section className="facility-list" aria-label="Places on the map">
+    <section className="facility-list" aria-label="Facilities on the map">
       <div className="facility-list-head">
         <p className="facility-list-count" aria-live="polite">
-          {rows.length} {rows.length === 1 ? "place" : "places"} on the map
+          {rows.length} {rows.length === 1 ? "facility" : "facilities"} on the map
         </p>
         <span className="facility-list-sort">Nearest first</span>
       </div>

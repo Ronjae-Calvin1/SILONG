@@ -32,10 +32,10 @@
   pointer-events: none;
 }
 .hazard-area[data-status="unconfirmed"] .hazard-area-mark {
-  background: #b7791f;
+  background: var(--hazard-unconfirmed);
 }
 .hazard-area[data-status="verified"] .hazard-area-mark {
-  background: #c8962b; /* amber, as in the admin console */
+  background: var(--hazard-verified);
 }
 
 /* ---------- Pulsing ring ----------

@@ -6,7 +6,7 @@ import type { Facility, FacilityStatus, FacilityType, MyReportItem, NearbyHazard
 import { TopBar } from "../components/TopBar";
 import { ActionRail } from "../components/ActionRail";
 import { WeatherStrip } from "../components/WeatherStrip";
-import { StatusLegend } from "../components/StatusLegend";
+import { MapLegend } from "../components/MapLegend";
 import { AlertsSheet } from "../components/AlertsSheet";
 import { useWeather } from "../components/useWeather";
 import { IncidentPanel, type ReportPreset } from "../components/IncidentPanel";
@@ -667,7 +667,6 @@ export function MapPage() {
           <PhoneLocateButton onLocate={() => locateMe(true)} locating={locating} />
           {nearButton("phone")}
           <div className="map-side-extra">
-            <StatusLegend variant="side" />
             <FacilityList
               facilities={shown}
               origin={userPos ?? { lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] }}
@@ -698,7 +697,7 @@ export function MapPage() {
         
       {!busy && (
         <div className="dock">
-          <StatusLegend variant="map" />
+          <MapLegend />
           <WeatherStrip
             onOpen={toggleAlerts}
             open={sheetH > 0}
