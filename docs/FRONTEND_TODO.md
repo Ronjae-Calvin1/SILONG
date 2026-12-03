@@ -60,12 +60,12 @@ Calls that take it (API.md):
 Every call goes through `request()` in `src/api/client.ts`: JSON in and out, `X-Phone-Id` when a call passes `phone: true`, errors as `ApiError` (`status`, `detail`), status 0 when the server cannot be reached.
 
 - [ ] Add `X-Phone-Id` to the seven calls above (five of seven today, see 3.1).
-- [ ] Add `Authorization: Bearer <token>` when an Admin is signed in, on every Admin route. Only the admin console does this; the user site never has a token.
-- [ ] `POST /api/facilities/{facility_id}/status` with an Admin token is saved as "Confirmed by official". A wrong or expired token there counts as a user, not an error (API.md). The user site sends no token, so its updates are always "Reported by a user".
+- [x] Add `Authorization: Bearer <token>` when an Admin is signed in, on every Admin route. Only the admin console does this; the user site never has a token.
+- [x] `POST /api/facilities/{facility_id}/status` with an Admin token is saved as "Confirmed by official". A wrong or expired token there counts as a user, not an error (API.md). The user site sends no token, so its updates are always "Reported by a user".
 - [x] Keep `ApiError` and `messageFromBody()`. They already handle `detail` as a string and as a 422 list.
 - [x] Add `retryAfter` (seconds) to `ApiError` for 429. See 7: the browser may not be able to read the header.
 - [x] Remove the stale comment above `askSilo` ("ASSUMPTION ... routes.py ... not in this copy"). The route is `POST /api/chat` and the code already matches.
-- [ ] Add the missing methods for sections 4 and 5. Today `client.ts` has: health, facilities, status, add, sendReport, getMyReports, chat (the three Admin-only methods for removed centers were deleted in Part F2).
+- [x] Add the missing methods for sections 4 and 5. Today `client.ts` has: health, facilities, status, add, sendReport, getMyReports, chat (the three Admin-only methods for removed centers were deleted in Part F2).
 
 ### 3.3 Errors (body is `{"detail": "<plain message>"}`; a 422 body is a list)
 
@@ -93,8 +93,8 @@ Every call goes through `request()` in `src/api/client.ts`: JSON in and out, `X-
 ### 3.5 Times and ids
 
 - [x] Times are ISO strings marked UTC. Convert with `parseApiTime(iso)` from `src/api/convert.ts` (it adds the UTC mark when one is missing; `statusInfo.timeAgo` and `clockTime` still use `new Date(iso)`, which is the same for marked times). Checked in code for reports, status, advisories, accounts. Places and removal times: (check).
-- [ ] Screens that want a `Date`: `WarningItem.issuedAt`, `UpdateItem.publishedAt`, `WeatherTab.lastUpdated`.
-- [ ] Advisory `id` is a number. `WarningItem.id` and `UpdateItem.id` are strings: use `idToString(id)` from `src/api/convert.ts` (not used yet; the screens are connected in 4.6 and 4.7).
+- [x] Screens that want a `Date`: `WarningItem.issuedAt`, `UpdateItem.publishedAt`, `WeatherTab.lastUpdated`.
+- [x] Advisory `id` is a number. `WarningItem.id` and `UpdateItem.id` are strings: use `idToString(id)` from `src/api/convert.ts` (not used yet; the screens are connected in 4.6 and 4.7).
 - [x] Facility, report, place and number ids are numbers in the API and in `types/index.ts` (`Facility.id`). No conversion there.
 
 ## 4. Existing screens to connect
@@ -168,20 +168,20 @@ Pin looks from `docs/REDESIGN.md`, compared with the code:
 
 Today: `AlertsSheet.tsx` has `WEATHER_STATUS = "unavailable"` fixed and passes empty props. `WeatherTab` has a `children` slot for "weather cards", but no weather card component exists. `MapPage` renders `<WeatherStrip onOpen={...} />` with no headline or detail. `client.ts` has no weather call.
 
-- [ ] Add `api.getWeather()`: `GET /api/weather` (no header, cached 10 minutes by the server).
-- [ ] Answer fields: `location`, `latitude`, `longitude`, `current` (`temperature_c`, `feels_like_c`, `humidity_percent`, `wind_kph`, `wind_gust_kph`, `rain_mm`, `weather_code`, `condition`, `is_day`), `daily[]` (`date`, `temp_max_c`, `temp_min_c`, `rain_mm`, `rain_chance_percent`, `wind_max_kph`, `weather_code`, `condition`), `cyclone`, `fetched_at`, `is_stale`, `notice`, `strip` (`headline`, `detail`).
-- [ ] Map to `WeatherTab`: `status` loading, ready or error; `errorMessage` from `detail`; `lastUpdated = new Date(fetched_at)`; `location`; `cyclone`.
-- [ ] Build the weather cards for the `children` slot (current and daily list). Use `condition` text. No icon mapping from `weather_code` is defined anywhere (check).
-- [ ] When `is_stale` is true, show `notice` and the `fetched_at` time. `WeatherTab` has no prop for it yet.
-- [ ] 503 means no good forecast has ever been received. Show `detail` in the error state.
-- [ ] `cyclone` is always null on the server. The tab already shows "Not available right now. Check PAGASA." Keep it.
-- [ ] `WeatherStrip`: pass `strip.headline` and `strip.detail`. It needs the data before the sheet is opened, so fetch in `MapPage` (or share one fetch with the sheet).
-- [ ] The Refresh button (`onRefresh`) calls `getWeather()` again.
+- [x] Add `api.getWeather()`: `GET /api/weather` (no header, cached 10 minutes by the server).
+- [x] Answer fields: `location`, `latitude`, `longitude`, `current` (`temperature_c`, `feels_like_c`, `humidity_percent`, `wind_kph`, `wind_gust_kph`, `rain_mm`, `weather_code`, `condition`, `is_day`), `daily[]` (`date`, `temp_max_c`, `temp_min_c`, `rain_mm`, `rain_chance_percent`, `wind_max_kph`, `weather_code`, `condition`), `cyclone`, `fetched_at`, `is_stale`, `notice`, `strip` (`headline`, `detail`).
+- [x] Map to `WeatherTab`: `status` loading, ready or error; `errorMessage` from `detail`; `lastUpdated = new Date(fetched_at)`; `location`; `cyclone`.
+- [x] Build the weather cards for the `children` slot (current and daily list). Use `condition` text. No icon mapping from `weather_code` is defined anywhere (check).
+- [x] When `is_stale` is true, show `notice` and the `fetched_at` time. `WeatherTab` has no prop for it yet.
+- [x] 503 means no good forecast has ever been received. Show `detail` in the error state.
+- [x] `cyclone` is always null on the server. The tab already shows "Not available right now. Check PAGASA." Keep it.
+- [x] `WeatherStrip`: pass `strip.headline` and `strip.detail`. It needs the data before the sheet is opened, so fetch in `MapPage` (or share one fetch with the sheet).
+- [x] The Refresh button (`onRefresh`) calls `getWeather()` again.
 
 ### 4.6 Alerts sheet: `components/AlertsSheet.tsx`
 
-- [ ] Delete the block marked "TEMPORARY, FOR A SCREENSHOT ONLY. DELETE BEFORE SUBMITTING" (`UPDATE_SAMPLE`).
-- [ ] Replace the three fixed constants `WEATHER_STATUS`, `WARNINGS_STATUS`, `UPDATES_STATUS` and the empty `onRefresh` / `onRetry` props with real state and calls.
+- [x] Delete the block marked "TEMPORARY, FOR A SCREENSHOT ONLY. DELETE BEFORE SUBMITTING" (`UPDATE_SAMPLE`).
+- [x] Replace the three fixed constants `WEATHER_STATUS`, `WARNINGS_STATUS`, `UPDATES_STATUS` and the empty `onRefresh` / `onRetry` props with real state and calls.
 - [ ] Warnings tab: `GET /api/advisories?official=true`. Updates tab: `GET /api/advisories` (check that this is the split the design wants; the API only says `official=true` is "the Warnings tab").
 - [ ] `limit` is an optional query field on `GET /api/advisories`.
 
@@ -193,41 +193,41 @@ Mismatches listed in CHANGELOG Update 11, checked against the code:
 
 | CHANGELOG says | Code | Do |
 | --- | --- | --- |
-| `UpdatesTab` sorts official first and ignores pinned | **true**: sorts by `isOfficial`, then `publishedAt` | [ ] Follow the server order, or sort pinned first (decision, 7) |
-| always shows "AI-summarized" chip and an AI note | **true**: `<span className="ai-chip">` on every card, and the footer says summaries are generated by AI | [ ] Remove both for hand-written advisories (decision, 7) |
-| needs a link on every card | **true**: `sourceUrl` is required in `UpdateItem` | [ ] No change: the server requires `source_url` |
-| advisory `id` is a number, screens type it as string | **true**: `id: string` in both item types | [ ] `String(id)` |
-| times are ISO UTC, screens expect `Date` | **true**: `issuedAt`, `publishedAt` are `Date` | [ ] `new Date(published_at)` |
-| `AlertsSheet` uses fixed unavailable states and sample data | **true** (4.6) | [ ] see 4.6 |
-| `WeatherStrip` takes `headline` and `detail`, the server sends `strip` | **true** (4.5) | [ ] see 4.5 |
+| `UpdatesTab` sorts official first and ignores pinned | **true**: sorts by `isOfficial`, then `publishedAt` | [x] Follow the server order, or sort pinned first (decision, 7) |
+| always shows "AI-summarized" chip and an AI note | **true**: `<span className="ai-chip">` on every card, and the footer says summaries are generated by AI | [x] Remove both for hand-written advisories (decision, 7) |
+| needs a link on every card | **true**: `sourceUrl` is required in `UpdateItem` | [x] No change: the server requires `source_url` |
+| advisory `id` is a number, screens type it as string | **true**: `id: string` in both item types | [x] `String(id)` |
+| times are ISO UTC, screens expect `Date` | **true**: `issuedAt`, `publishedAt` are `Date` | [x] `new Date(published_at)` |
+| `AlertsSheet` uses fixed unavailable states and sample data | **true** (4.6) | [x] see 4.6 |
+| `WeatherStrip` takes `headline` and `detail`, the server sends `strip` | **true** (4.5) | [x] see 4.5 |
 
 More found in the code:
 
-- [ ] `WarningsTab` field map: `title`, `details`, `organization`, `issuedAt` from `published_at`, `bulletinUrl` from `source_url`.
-- [ ] `UpdatesTab` field map: `organization`, `publishedAt` from `published_at`, `summary`, `sourceUrl` from `source_url`, `isOfficial` from `is_official`.
+- [x] `WarningsTab` field map: `title`, `details`, `organization`, `issuedAt` from `published_at`, `bulletinUrl` from `source_url`.
+- [x] `UpdatesTab` field map: `organization`, `publishedAt` from `published_at`, `summary`, `sourceUrl` from `source_url`, `isOfficial` from `is_official`.
 - [ ] `WarningsTab` shows the "Official" badge on every card without reading `is_official`. Fine if only `?official=true` data goes in. (check)
-- [ ] `WarningsTab` empty state says "no official weather warnings issued ... Source: PAGASA". Advisories are posted by hand and nothing is fetched automatically (README), so this may say more than the server knows. (check wording)
-- [ ] `WarningsTab` needs a `lastChecked` date. The server has none. Use the time of the fetch. (check)
+- [x] `WarningsTab` empty state says "no official weather warnings issued ... Source: PAGASA". Advisories are posted by hand and nothing is fetched automatically (README), so this may say more than the server knows. (check wording)
+- [x] `WarningsTab` needs a `lastChecked` date. The server has none. Use the time of the fetch. (check)
 - [ ] `pinned` and `updated_at` are not shown anywhere. Whether to show them is not in the docs. (check)
 
 ### 4.8 Emergency hotlines: `components/EmergencyHotlines.tsx`, `hotlineData.ts`
 
 Today: `NATIONAL_HOTLINES` is hardcoded with 911 "National Emergency" and 143 "Philippine Red Cross". The database has 911 only. 143 is not confirmed (REDESIGN, CHANGELOG Update 11).
 
-- [ ] Add `api.getEmergencyNumbers()`: `GET /api/emergency-numbers` (optional query `category`: `medical`, `accident`, `flood`, `violence`, `missing_person`; numbers without a category are left out when it is used). Items: `id`, `number`, `name`, `description`, `position`, `category` (null = a general number such as 911). Already in display order.
-- [ ] Replace `NATIONAL_HOTLINES` with this list. `description` is not shown today; show it or not (check).
-- [ ] The 143 line goes away unless an Admin adds it (7).
-- [ ] If the call fails, 911 must still be reachable. Other screens already have a static "Call 911" (`IncidentPanel`). What `EmergencyHotlines` shows on failure is not decided. (check)
-- [ ] Local hotlines come from the facilities already loaded (`buildLocalHotlines`, hospitals and clinics with a phone). No change.
+- [x] Add `api.getEmergencyNumbers()`: `GET /api/emergency-numbers` (optional query `category`: `medical`, `accident`, `flood`, `violence`, `missing_person`; numbers without a category are left out when it is used). Items: `id`, `number`, `name`, `description`, `position`, `category` (null = a general number such as 911). Already in display order.
+- [x] Replace `NATIONAL_HOTLINES` with this list. `description` is not shown today; show it or not (check).
+- [x] The 143 line goes away unless an Admin adds it (7).
+- [x] If the call fails, 911 must still be reachable. Other screens already have a static "Call 911" (`IncidentPanel`). What `EmergencyHotlines` shows on failure is not decided. (check)
+- [x] Local hotlines come from the facilities already loaded (`buildLocalHotlines`, hospitals and clinics with a phone). No change.
 
 ### 4.9 Chat: `components/AskSiloPanel.tsx`; `api.askSilo`
 
-- [ ] Shape already matches: `POST /api/chat` with `{question}` gives `{answer, topic}` (`SiloAnswer`). `topic` null means no guide entry matched.
-- [ ] Question limit: `MAX_LENGTH = 200` equals `CHAT_MAX_QUESTION_LENGTH` (200). No change.
-- [ ] **Ending line shows twice.** The answer text ends with "AI-generated. Follow official advisories first." and the footer (`AskSiloPanel.tsx`, online state) shows the same line. Remove one (decision, 7).
+- [x] Shape already matches: `POST /api/chat` with `{question}` gives `{answer, topic}` (`SiloAnswer`). `topic` null means no guide entry matched.
+- [x] Question limit: `MAX_LENGTH = 200` equals `CHAT_MAX_QUESTION_LENGTH` (200). No change.
+- [x] **Ending line shows twice.** Fixed: the footer no longer repeats it when online; the server adds it to every answer. The footer keeps only the offline line ("Call 911 still works without internet.").
 - [ ] 429: 15 questions per 10 minutes per IP. The retry button is enabled for 429 (`canRetry: true`). Use `Retry-After` if it can be read (7).
 - [ ] The 404, 405 and 501 "Silo is not available yet" branch is no longer needed; harmless.
-- [ ] **"Report a wrong answer" is not wired and there is no endpoint for it.** The button is already `disabled` in the options sheet. Keep it disabled or hide it. Do not call anything.
+- [x] **"Report a wrong answer" is not wired and there is no endpoint for it.** The button is already `disabled` in the options sheet. Removed: the option is gone from the chat options. Do not call anything.
 - [ ] Answers today are a fixed placeholder (no AI). Do not write UI that assumes follow-ups, history or place status.
 
 ### 4.10 My reports and my places: `components/myActivity.ts`, `MenuPages.tsx`, `HamburgerMenu.tsx`
@@ -236,28 +236,28 @@ Today both lists are read from localStorage by sync loaders (`loadMyReports`, `l
 
 My reports:
 
-- [ ] Call `GET /api/reports/mine` with `X-Phone-Id`. Items: `id`, `kind`, `status` (`new`, `being_handled`, `resolved`), `label`, `category`, `latitude`, `longitude`, `note`, `created_at`, `updated_at`.
-- [ ] Map to the list: `kind` to the "Needs help"/"Hazard" tag, `category` to the title, `label` instead of "Saved on this phone", `created_at` to "Sent ... ago".
-- [ ] The loaders become async: add loading and error states. `HamburgerMenu` uses them in `useState(loadMyReports)`.
-- [ ] Stop writing `REPORTS_KEY` (4.1). Remove the "kept on this phone" note for reports. Reports are deleted by the server after `REPORTS_KEEP_DAYS` (30).
+- [x] Call `GET /api/reports/mine` with `X-Phone-Id`. Items: `id`, `kind`, `status` (`new`, `being_handled`, `resolved`), `label`, `category`, `latitude`, `longitude`, `note`, `created_at`, `updated_at`.
+- [x] Map to the list: `kind` to the "Needs help"/"Hazard" tag, `category` to the title, `label` instead of "Saved on this phone", `created_at` to "Sent ... ago".
+- [x] The loaders become async: add loading and error states. `HamburgerMenu` uses them in `useState(loadMyReports)`.
+- [x] Stop writing `REPORTS_KEY` (4.1). Remove the "kept on this phone" note for reports. Reports are deleted by the server after `REPORTS_KEEP_DAYS` (30).
 - [ ] How a report marked false shows in this list is not in the docs. (check)
 
 My places:
 
-- [ ] There is no "my places" endpoint. Use `GET /api/facilities` with `X-Phone-Id`: this phone's pending places come back with `approval_status: "pending"`.
-- [ ] Keep `PLACES_KEY` (ids saved by `rememberMyPlace`) to know which facilities are the phone's own. Replace the fixed "On the map" with "Waiting for approval" or "On the map" from `approval_status`.
+- [x] There is no "my places" endpoint. Use `GET /api/facilities` with `X-Phone-Id`: this phone's pending places come back with `approval_status: "pending"`.
+- [x] Keep `PLACES_KEY` (ids saved by `rememberMyPlace`) to know which facilities are the phone's own. Replace the fixed "On the map" with "Waiting for approval" or "On the map" from `approval_status`.
 - [ ] A rejected place is not in `GET /api/facilities` and there is no call that says it was rejected. The list cannot tell "rejected" from "gone". (check, see 7)
 
 ### 4.11 Hide on this phone: `components/hiddenCenters.ts`, `FacilityPanel.tsx`, `MapPage.handleHide`
 
-- [ ] Nothing to connect. It never calls the server. It is kept in localStorage (`silong:hidden-centers`) and clearing browser data undoes it.
-- [ ] Evacuation centers only. Hospitals and clinics cannot be hidden (`toHiddenCenter`).
-- [ ] Do not add a server call. Hiding for everyone is an Admin action (4.12, 5.2).
+- [x] Nothing to connect. It never calls the server. It is kept in localStorage (`silong:hidden-centers`) and clearing browser data undoes it.
+- [x] Evacuation centers only. Hospitals and clinics cannot be hidden (`toHiddenCenter`).
+- [x] Do not add a server call. Hiding for everyone is an Admin action (4.12, 5.2).
 
 ### 4.12 Removed centers: `components/RemovedCenters.tsx`
 
-- [ ] **It is not mounted anywhere** (only defined; `getRemovedCenters` and `restoreEvacuationCenter` are used only inside it).
-- [ ] Its three routes are Admin only now (401 or 403 without a sign-in): `GET /api/evacuation-centers/removed`, `DELETE /api/evacuation-centers/{facility_id}`, `POST /api/evacuation-centers/{facility_id}/restore`. `client.ts` sends no `Authorization` header on them.
+- [x] **It is not mounted anywhere** (only defined; `getRemovedCenters` and `restoreEvacuationCenter` are used only inside it).
+- [x] Its three routes are Admin only now (401 or 403 without a sign-in): `GET /api/evacuation-centers/removed`, `DELETE /api/evacuation-centers/{facility_id}`, `POST /api/evacuation-centers/{facility_id}/restore`. `client.ts` sends no `Authorization` header on them.
 - [x] Do not mount it on the public map or anywhere in the user site. Move it (or rebuild it) in the admin console's Places screen (5.2).
 - [x] `RemovedCenters.tsx`, the `RemovedCenter` type and the client methods `removeEvacuationCenter`, `getRemovedCenters` and `restoreEvacuationCenter` were deleted from the user site (Part F2). The admin console builds its own.
 
@@ -275,21 +275,21 @@ The admin console has its own link (its own frontend and port). The user site do
 
 Today no screen shows hazards from other people. Only the sender's own reports exist (4.10).
 
-- [ ] Add `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`; the short `lat` and `lng` in the `docs/API.md` intro are wrong). Send `X-Phone-Id` (optional).
-- [ ] Items: `id`, `latitude`, `longitude` (approximate: the middle of a 250 m square, not the real spot), `status` (`unconfirmed` or `verified`), `label` ("Unconfirmed" or "Verified"), `category`. Nothing else is public.
-- [ ] Range is 1 km (`NEAR_ME_KM`) from the position you send. The position is not stored. Use the person's location, or the map centre if location is off (check).
+- [x] Add `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`; the short `lat` and `lng` in the `docs/API.md` intro are wrong). Send `X-Phone-Id` (optional).
+- [x] Items: `id`, `latitude`, `longitude` (approximate: the middle of a 250 m square, not the real spot), `status` (`unconfirmed` or `verified`), `label` ("Unconfirmed" or "Verified"), `category`. Nothing else is public.
+- [x] Range is 1 km (`NEAR_ME_KM`) from the position you send. The position is not stored. Use the person's location, or the map centre if location is off (check).
 - [ ] The map can read every Verified hazard with `GET /api/hazards/verified` (no position needed). `NEAR_ME_KM=30` is then no longer needed once the user site uses it. The user site has not been switched yet, and "Hazards near me" keeps its own 1 km filter and circle in the frontend.
 - [ ] Draw each hazard as an approximate area or marker (not an exact pin), with its `label` and `category`. Make "Unconfirmed" look different from "Verified". The look is not in the designs file (check).
-- [ ] Refresh when the person moves or the map refreshes. Reads are rate limited (429).
+- [x] Refresh when the person moves or the map refreshes. Reads are rate limited (429).
 - [ ] A hazard is hidden until 3 different phones report it, and leaves the map when an Admin resolves or marks it false.
-- [ ] A help request never appears here. The sender sees only their own status (4.10). Whether the sender also sees their own pin on the map is not in the code (check).
+- [x] A help request never appears here. The sender sees only their own status (4.10). Whether the sender also sees their own pin on the map is not in the code (check).
 
 ### 4.15 Contact support: `components/MenuPages.tsx`
 
-- [ ] Add `api.getSupportContact()`: `GET /api/support-contact` (public, no header). Answer: `support_email`, `support_number`; `null` means not set (show nothing, not a placeholder; the page's "not set yet" text may stay for null).
-- [ ] Replace `VITE_SUPPORT_EMAIL` and `VITE_SUPPORT_PHONE` with the server values.
+- [x] Add `api.getSupportContact()`: `GET /api/support-contact` (public, no header). Answer: `support_email`, `support_number`; `null` means not set (show nothing, not a placeholder; the page's "not set yet" text may stay for null).
+- [x] Replace `VITE_SUPPORT_EMAIL` and `VITE_SUPPORT_PHONE` with the server values.
 - [x] The footer line now says "Contact details are set by an Admin."
-- [ ] The control-room number is never in a public answer. Do not look for it here.
+- [x] The control-room number is never in a public answer. Do not look for it here.
 
 ## 5. Missing screens to build
 
@@ -402,8 +402,8 @@ Sizes: S = under half a day, M = about a day, L = several days. These are guesse
 - [x] Add place, pending result (4.2): S
 - [x] Status form: source label and label fix (4.3): S
 - [x] Pending pin look and panel text (4.4): S
-- [ ] My reports and my places (4.10): M
-- [ ] Nearby hazards on the map (4.14): M
+- [x] My reports and my places (4.10): M
+- [x] Nearby hazards on the map (4.14): M
 
 Done when (demo data, phone ID set):
 - [ ] A hazard sent from the form shows in "My reports" with a status label (New, Being handled or Resolved).
@@ -415,10 +415,10 @@ Done when (demo data, phone ID set):
 
 ### Phase 2: weather, alerts, hotlines, chat
 
-- [ ] Weather call, cards, strip (4.5): M
-- [ ] Alerts sheet cleanup, Warnings and Updates tabs (4.6, 4.7): M
-- [ ] Hotlines from the server (4.8): S
-- [ ] Chat fixes (4.9): S
+- [x] Weather call, cards, strip (4.5): M
+- [x] Alerts sheet cleanup, Warnings and Updates tabs (4.6, 4.7): M
+- [x] Hotlines from the server (4.8): S
+- [x] Chat fixes (4.9): S
 
 Done when:
 - [ ] The strip shows the server's `headline` and `detail`. With the network cut after one good load, the weather shows the last forecast with `notice`.
@@ -448,8 +448,8 @@ Done when (sign in as "Demo Admin"):
 
 ### Phase 4: admin content and account screens (computer)
 
-- [ ] Advisories and sources (5.2): M
-- [ ] Emergency numbers with order, contact settings (5.2): M
+- [x] Advisories and sources (5.2): M
+- [x] Emergency numbers with order, contact settings (5.2): M
 - [x] Accounts (5.2): M
 - [x] Audit log with filters and paging (5.2): M
 - [x] Blocked phones, delete for good (5.2): S
@@ -463,16 +463,16 @@ Done when (sign in as "Demo Admin", on a computer):
 
 ## 7. Known gaps and decisions
 
-- [ ] Where to keep the Admin token: memory (API.md example) or the browser. Not decided. Fixed rules whichever is chosen: never reachable from the user site (separate origin) and never in a URL.
+- [x] Where to keep the Admin token: memory (API.md example) or the browser. Not decided. Fixed rules whichever is chosen: never reachable from the user site (separate origin) and never in a URL.
 - [x] Phone ID storage: localStorage, key `silong:phone-id` (decided in Part F1).
-- [ ] 143 Philippine Red Cross: not confirmed by the Batangas City CDRRMO. It is in `hotlineData.ts` but not in the database. Keep, remove or add through the admin console.
-- [ ] The "AI-summarized" chip and "Summaries are generated by AI" note are wrong for advisories typed by a person.
-- [ ] Updates order: pinned first (server) or official first (current code).
-- [ ] The chat ending line: show it in the answer or in the footer, not both.
+- [x] 143 Philippine Red Cross: not confirmed by the Batangas City CDRRMO. It is in `hotlineData.ts` but not in the database. Keep, remove or add through the admin console.
+- [x] The "AI-summarized" chip and "Summaries are generated by AI" note are wrong for advisories typed by a person.
+- [x] Updates order: pinned first (server) or official first (current code).
+- [x] The chat ending line: show it in the answer or in the footer, not both.
 - [ ] `Retry-After`: `main.py` exposes only `X-Total-Count`. A browser on another origin probably cannot read `Retry-After`, so `ApiError.retryAfter` may stay empty. Several 429 messages already say how many minutes to wait. (check)
 - [ ] Rejected places: the sender's phone gets no signal (4.10).
-- [ ] In the admin console design, Content, Chatbot and Accounts are shown on a computer only; the phone has Reports, Map, Places and Me. The server does not enforce screen size, and every Admin can call every admin route. Any limit by screen size is a frontend choice.
-- [ ] Where Audit log, Blocked phones and Change password sit on the desktop console: not in the design (see `ADMIN_FRONTEND_HANDOFF.md`).
+- [x] In the admin console design, Content, Chatbot and Accounts are shown on a computer only; the phone has Reports, Map, Places and Me. The server does not enforce screen size, and every Admin can call every admin route. Any limit by screen size is a frontend choice.
+- [x] Where Audit log, Blocked phones and Change password sit on the desktop console: not in the design (see `ADMIN_FRONTEND_HANDOFF.md`).
 - [ ] Whether pending places appear in the list and search (4.4).
 - [ ] Warnings empty text may overclaim (4.7). Show `pinned` or `updated_at` or not.
 - [ ] `hazard_state: pending` has no label in the docs. (check)

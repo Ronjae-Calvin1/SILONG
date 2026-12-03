@@ -497,6 +497,7 @@
 
 .silo-counter {
   flex: none;
+  margin-left: auto; /* stays on the right when the offline line is not shown */
   font-variant-numeric: tabular-nums;
 }
 
