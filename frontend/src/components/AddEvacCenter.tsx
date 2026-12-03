@@ -36,9 +36,6 @@ function makeMarkerElement(): HTMLDivElement {
   el.className = "pin evac-marker";
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", "New evacuation center location. Drag to move it.");
-  const ring = document.createElement("span");
-  ring.className = "evac-marker-ring";
-  el.appendChild(ring);
   const body = document.createElement("div");
   body.className = "pin-body";
   const letter = document.createElement("span");

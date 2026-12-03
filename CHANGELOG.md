@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 47 — Frontend: small fixes (menu heading, no pulse ring, tap again to close)
+The menu header (logo and the SILONG meaning) has more space above and at the left. The pulsing ring behind the pin in "Add evacuation center" is removed (the hazard pulse on the map is not changed). On the map screen, tapping the Report button or the weather strip a second time now closes its panel, like the Emergency and Ask Silo buttons already did; the buttons and the strip also set `aria-expanded`. Frontend only: `HamburgerMenu.css`, `AddEvacCenter.css`, `AddEvacCenter.tsx`, `ActionRail.tsx`, `WeatherStrip.tsx`, `MapPage.tsx`.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 46 — Docs only: Chatbot tab and hazard buttons
 The admin docs no longer say the console has a Chatbot tab. The chatbot guide is the file `backend/app/chat_guide.json`, edited by a person in the repo. `docs/ADMIN_FRONTEND_HANDOFF.md` and `docs/FRONTEND_TODO.md` now say that hazards have Take it and Release, and that the map reads `GET /api/hazards/verified` every 20 seconds. Docs only; please review the wording.
 Backend owner: no backend change; please review the frontend files listed.
