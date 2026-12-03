@@ -125,7 +125,7 @@ button, select, textarea, input { font-family: inherit; }
 .report-statuses .pill { min-height: 32px; padding: 0 10px; font-size: 0.8rem; }
 .cards { overflow-y: auto; flex: 1; }
 
-/* The map, with the Map box (Show facilities and the legend) top right and the + and - under it */
+/* The map legend sits top right; zoom controls sit top left beside the report panel. */
 .live-map { flex: 1; position: relative; min-width: 0; }
 .map-legend { position: absolute; z-index: 2; top: var(--space-3); right: var(--space-3); background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); box-shadow: 0 2px 8px rgb(15 47 72 / 0.15); color: var(--admin-ink); font-size: 0.85rem; min-width: 160px; }
 .legend-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; border: 0; background: none; padding: 0; color: var(--admin-ink); font-family: var(--font-heading); font-size: 0.95rem; font-weight: 700; cursor: pointer; }
@@ -138,10 +138,8 @@ button, select, textarea, input { font-family: inherit; }
 .map-legend li { display: flex; align-items: center; gap: var(--space-2); }
 .map-legend .facility-key { border-top: 0; padding-top: 0; }
 .map-legend .is-off { opacity: 0.45; }
-.live-map .maplibregl-ctrl-top-right { top: 240px; } /* the + and - buttons: just under the Map box */
-.live-map.legend-closed .maplibregl-ctrl-top-right { top: 63px; } /* ...and higher when the box is folded */
 .live-map.legend-closed .map-legend { min-width: 0; }
-.shell .maplibregl-ctrl-group, .phone .maplibregl-ctrl-group { display: flex; flex-direction: column; gap: var(--space-2); border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.shell .maplibregl-ctrl-group:not(:empty), .phone .maplibregl-ctrl-group:not(:empty) { display: flex; flex-direction: column; gap: var(--space-2); border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .shell .maplibregl-ctrl-group button, .phone .maplibregl-ctrl-group button { position: relative; display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid rgb(255 255 255 / 0.35); border-radius: var(--radius-md); background-color: var(--color-primary); background-image: none; box-shadow: var(--shadow-card); cursor: pointer; }
 .shell .maplibregl-ctrl-group button + button, .phone .maplibregl-ctrl-group button + button { border-top: 1px solid rgb(255 255 255 / 0.35); }
 .shell .maplibregl-ctrl-group button .maplibregl-ctrl-icon, .phone .maplibregl-ctrl-group button .maplibregl-ctrl-icon { display: none; }
@@ -260,7 +258,7 @@ button, select, textarea, input { font-family: inherit; }
 
 /* ---------- 10. Phone layout ---------- */
 .phone { display: flex; flex-direction: column; height: 100%; }
-.phone-head { display: flex; align-items: center; gap: var(--space-3); background: var(--color-primary); color: #fff; padding: 0 var(--ui-gutter); height: 56px; flex: none; }
+.phone-head { display: flex; align-items: center; gap: var(--space-3); background: var(--color-primary); color: #fff; padding: 0 var(--ui-gutter); height: clamp(64px, 17vw, 72px); flex: none; }
 .phone-head img { height: 24px; }
 .phone-head .topbar-name { margin-left: auto; }
 .phone-main { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
@@ -271,9 +269,12 @@ button, select, textarea, input { font-family: inherit; }
 .phone .card.card-unread { background: #eff6ff; }
 .alert-phone { margin: var(--space-2) var(--ui-gutter) 0; }
 .phone-nav { display: flex; flex: none; background: #fff; border-top: 1px solid var(--admin-line); padding-bottom: env(safe-area-inset-bottom); }
-.phone-nav button { flex: 1; min-height: 56px; border: 0; background: none; font-weight: 700; color: #4a6479; position: relative; }
+.phone-nav button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: clamp(60px, 16vw, 64px); padding: 4px 0; border: 0; background: none; font-weight: 700; color: #4a6479; position: relative; }
 .phone-nav button.on { color: var(--color-primary); }
-.phone-nav em { position: absolute; top: 6px; margin-left: 4px; background: var(--admin-red); color: #fff; font-style: normal; font-size: 0.7rem; border-radius: var(--radius-pill); padding: 1px 6px; }
+.phone-nav button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -3px; }
+.phone-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.phone-nav span { font-size: 0.72rem; line-height: 1.2; }
+.phone-nav em { position: absolute; top: 3px; left: calc(50% + 8px); display: grid; min-width: 18px; height: 18px; box-sizing: border-box; place-items: center; margin: 0; padding: 0 4px; background: var(--admin-red); color: #fff; font-style: normal; font-size: 0.68rem; line-height: 1; border-radius: var(--radius-pill); }
 .phone-detail { display: flex; flex-direction: column; min-height: 100%; }
 .back { padding: var(--space-3) var(--ui-gutter); text-align: left; }
 .phone-detail-body { padding: var(--ui-gutter); padding-bottom: 150px; }
