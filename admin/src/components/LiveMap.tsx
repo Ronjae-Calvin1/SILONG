@@ -99,7 +99,7 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
       interactive: !compact,
       attributionControl: compact ? false : { compact: true },
     });
-    if (!compact) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    if (!compact) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
     mapRef.current = map;
     setReady(true);
     const pins = markers.current;

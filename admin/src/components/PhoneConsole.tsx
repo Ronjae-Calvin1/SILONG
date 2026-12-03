@@ -21,6 +21,37 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "resolved", label: "Resolved" },
 ];
 
+function PhoneNavIcon({ name }: { name: Tab }) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+      {name === "reports" && (
+        <>
+          <rect x="5" y="3.5" width="14" height="17" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </>
+      )}
+      {name === "map" && (
+        <>
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </>
+      )}
+      {name === "places" && (
+        <>
+          <path d="M3 20.5h18M5 20.5V7l7-4 7 4v13.5" />
+          <path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01" />
+        </>
+      )}
+      {name === "me" && (
+        <>
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 21v-1a7 7 0 0 1 14 0v1Z" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export default function PhoneConsole() {
   const { user, signOut } = useAuth();
   const [tab, setTab] = useState<Tab>("reports");
@@ -230,17 +261,23 @@ export default function PhoneConsole() {
       </main>
 
       <nav className="phone-nav" aria-label="Admin sections">
-        <button className={tab === "reports" ? "on" : ""} onClick={() => (setTab("reports"), setDetailId(null))}>
-          Reports{summary && summary.new_reports > 0 ? <em>{summary.new_reports}</em> : null}
+        <button className={tab === "reports" ? "on" : ""} aria-current={tab === "reports" ? "page" : undefined} onClick={() => (setTab("reports"), setDetailId(null))}>
+          <PhoneNavIcon name="reports" />
+          <span>Reports</span>
+          {summary && summary.new_reports > 0 ? <em aria-label={`${summary.new_reports} new reports`}>{summary.new_reports}</em> : null}
         </button>
-        <button className={tab === "map" ? "on" : ""} onClick={() => setTab("map")}>
-          Map
+        <button className={tab === "map" ? "on" : ""} aria-current={tab === "map" ? "page" : undefined} onClick={() => setTab("map")}>
+          <PhoneNavIcon name="map" />
+          <span>Map</span>
         </button>
-        <button className={tab === "places" ? "on" : ""} onClick={() => setTab("places")}>
-          Facilities{summary && summary.pending_places > 0 ? <em>{summary.pending_places}</em> : null}
+        <button className={tab === "places" ? "on" : ""} aria-current={tab === "places" ? "page" : undefined} onClick={() => setTab("places")}>
+          <PhoneNavIcon name="places" />
+          <span>Places</span>
+          {summary && summary.pending_places > 0 ? <em aria-label={`${summary.pending_places} places waiting for approval`}>{summary.pending_places}</em> : null}
         </button>
-        <button className={tab === "me" ? "on" : ""} onClick={() => setTab("me")}>
-          Me
+        <button className={tab === "me" ? "on" : ""} aria-current={tab === "me" ? "page" : undefined} onClick={() => setTab("me")}>
+          <PhoneNavIcon name="me" />
+          <span>Me</span>
         </button>
       </nav>
       {passwordDialog && <ChangePasswordDialog onClose={() => setPasswordDialog(false)} />}

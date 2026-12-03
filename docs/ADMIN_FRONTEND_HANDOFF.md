@@ -251,7 +251,7 @@ The Chatbot tab and its route were removed from the admin console (Update 45). T
 
 ## 3. Phone screens
 
-Header: logo, ADMIN badge (the mockup says STAFF and RESPONDER: use ADMIN), the Admin's name. Bottom bar: **Reports** (badge), **Map**, **Places** (badge), **Me**. Content, Accounts, Audit log and Blocked phones are **not on the phone** in the design (the server does not stop a phone from calling them).
+Header: logo, ADMIN badge (the mockup says STAFF and RESPONDER: use ADMIN), the Admin's name; its height matches the user site's mobile top bar. Bottom bar: icon-and-label navigation for **Reports** (new-report badge), **Map**, **Places** (pending-place badge), and **Me**. Content, Accounts, Audit log and Blocked phones are **not on the phone** in the design (the server does not stop a phone from calling them).
 
 Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `being_handled` ("Handling 3"), `mine` ("Mine 1"), `pending_places` (Places badge and "Approval 3"), `removed_centers` ("Removed 2"), `server_time`. A hazard counts once. There is no count for Resolved.
 
