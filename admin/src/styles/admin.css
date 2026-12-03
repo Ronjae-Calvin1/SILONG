@@ -141,6 +141,15 @@ button, select, textarea, input { font-family: inherit; }
 .live-map .maplibregl-ctrl-top-right { top: 240px; } /* the + and - buttons: just under the Map box */
 .live-map.legend-closed .maplibregl-ctrl-top-right { top: 63px; } /* ...and higher when the box is folded */
 .live-map.legend-closed .map-legend { min-width: 0; }
+.shell .maplibregl-ctrl-group, .phone .maplibregl-ctrl-group { display: flex; flex-direction: column; gap: var(--space-2); border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.shell .maplibregl-ctrl-group button, .phone .maplibregl-ctrl-group button { position: relative; display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid rgb(255 255 255 / 0.35); border-radius: var(--radius-md); background-color: var(--color-primary); background-image: none; box-shadow: var(--shadow-card); cursor: pointer; }
+.shell .maplibregl-ctrl-group button + button, .phone .maplibregl-ctrl-group button + button { border-top: 1px solid rgb(255 255 255 / 0.35); }
+.shell .maplibregl-ctrl-group button .maplibregl-ctrl-icon, .phone .maplibregl-ctrl-group button .maplibregl-ctrl-icon { display: none; }
+.shell .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in::before, .phone .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in::before { content: ""; width: 14px; height: 14px; background: linear-gradient(#fff, #fff) center / 2px 100% no-repeat, linear-gradient(#fff, #fff) center / 100% 2px no-repeat; }
+.shell .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out::before, .phone .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out::before { content: ""; width: 14px; height: 2px; background: #fff; }
+.shell .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in:hover, .shell .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out:hover, .phone .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in:hover, .phone .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out:hover { background-color: var(--color-primary-dark); }
+.shell .maplibregl-ctrl-group button:focus-visible, .phone .maplibregl-ctrl-group button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.shell .maplibregl-ctrl-group button:disabled, .phone .maplibregl-ctrl-group button:disabled { opacity: 0.7; cursor: not-allowed; }
 .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(15 47 72 / 0.25); flex: none; }
 .dot-help { background: #b94a48; }
 .dot-hazard { background: #c8962b; }
