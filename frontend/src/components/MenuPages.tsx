@@ -50,8 +50,8 @@ export function AboutPage({ onBack }: { onBack: () => void }) {
           storm or other emergency.
         </p>
         <p>
-          It shows where the nearest hospitals, clinics and evacuation centers are, and whether those places are open,
-          busy or full. Anyone can use the map and update a place&rsquo;s status. There is no sign-up and no login.
+          It shows where the nearest hospitals, clinics and evacuation centers are, and whether those facilities are open,
+          busy or full. Anyone can use the map and update a facility&rsquo;s status. There is no sign-up and no login.
         </p>
         <p>Official advisories from PAGASA, NDRRMC and the city always come first.</p>
         <p className="hm-prose-small">Map data &copy; OpenStreetMap contributors. Base map &copy; MapTiler.</p>
@@ -63,7 +63,7 @@ export function AboutPage({ onBack }: { onBack: () => void }) {
 // ---------- FAQs and help (+ Contact support) ----------
 const FAQS: { q: string; a: string }[] = [
   {
-    q: "How do I know a place has space?",
+    q: "How do I know a facility has space?",
     a: "Tap its pin. You see the status, how full it is, and when it was last updated.",
   },
   {
@@ -80,10 +80,10 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Is my location shared?",
-    a: "Your location is used on your phone to show where you are and to sort places by distance. When you send a report, the spot you choose (your GPS location or a point on the map) is saved with that report.",
+    a: "Your location is used on your phone to show where you are and to sort facilities by distance. When you send a report, the spot you choose (your GPS location or a point on the map) is saved with that report.",
   },
   {
-    q: "Can I add or hide a place?",
+    q: "Can I add or hide a facility?",
     a: "Yes, for evacuation centers. Use Add evac to put a center on the map. Use Hide on this phone to hide a center only on your phone: other people still see it, and you can show it again from this menu. Hospitals and clinics cannot be hidden.",
   },
 ];

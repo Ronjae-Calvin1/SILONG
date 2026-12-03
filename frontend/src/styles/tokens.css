@@ -32,6 +32,10 @@
   --status-full: #e8260f;
   --status-closed: #6b6f80;
 
+  /* Hazard circle colors (the "!" on the map). The Legend card reads these too. */
+  --hazard-unconfirmed: #b7791f;
+  --hazard-verified: #c8962b; /* amber, as in the admin console */
+
   /* ---------- Typography ---------- */
   --font-heading: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
