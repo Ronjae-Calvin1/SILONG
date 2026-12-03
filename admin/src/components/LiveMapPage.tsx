@@ -48,6 +48,11 @@ export default function LiveMapPage() {
     [summary, kind],
   );
 
+  function selectReport(id: number) {
+    markRead(id);
+    setSelectedId(id);
+  }
+
   function openAlert() {
     if (!newHelp) return;
     setFilter("all");
@@ -182,7 +187,7 @@ export default function LiveMapPage() {
             </ul>
           </div>
         </div>
-        <LiveMap reports={items} places={places} layers={layers} selectedId={selectedId} onSelect={setSelectedId} />
+        <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={selectedId} onSelect={selectReport} />
       </section>
     </div>
   );

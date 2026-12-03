@@ -16,15 +16,27 @@ interface Props {
   reports: AdminReport[];
   places: Place[];
   layers: Layers;
+  seenReportIds?: ReadonlySet<number>;
   selectedId: number | null;
   onSelect: (id: number) => void;
   compact?: boolean; // the small map on the phone's report detail
 }
 
-function pinClass(r: AdminReport): string {
+const PULSE_WINDOW_MS = 5 * 60 * 1000;
+const NO_SEEN_REPORTS: ReadonlySet<number> = new Set();
+
+function pulseClass(r: AdminReport, unread: boolean, now: number): string {
+  if (!unread || !isOpen(r) || r.status !== "new") return "";
+  const createdAt = Date.parse(r.created_at);
+  if (!Number.isFinite(createdAt) || now >= createdAt + PULSE_WINDOW_MS) return "";
+  return r.kind === "help" ? "pin-pulse-help" : "pin-pulse-hazard";
+}
+
+function pinClass(r: AdminReport, unread: boolean, now: number): string {
   if (!isOpen(r)) return "pin pin-closed";
-  if (r.is_new_help) return "pin pin-help pin-pulse"; // nobody has taken it yet: it pulses until someone does
-  return r.kind === "help" ? "pin pin-help" : "pin pin-hazard";
+  const base = r.kind === "help" ? "pin pin-help" : "pin pin-hazard";
+  const pulse = pulseClass(r, unread, now);
+  return pulse ? `${base} ${pulse}` : base;
 }
 
 // Facility pins carry the same letter and colour as the user site's type badge: E, H or C.
@@ -50,7 +62,7 @@ function facilityBox(f: Place): HTMLElement {
   return box;
 }
 
-export default function LiveMap({ reports, places, layers, selectedId, onSelect, compact = false }: Props) {
+export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markers = useRef(new Map<string, { marker: maplibregl.Marker; dot: HTMLElement }>());
@@ -58,10 +70,24 @@ export default function LiveMap({ reports, places, layers, selectedId, onSelect,
   const fitted = useRef(false);
   const popupRef = useRef<maplibregl.Popup | null>(null); // the open facility box (one at a time)
   const [ready, setReady] = useState(false);
+  const [pulseClock, setPulseClock] = useState(Date.now);
+  const nextPulseExpiry = reports.reduce((earliest, report) => {
+    if (seenReportIds.has(report.id) || !isOpen(report) || report.status !== "new") return earliest;
+    const createdAt = Date.parse(report.created_at);
+    if (!Number.isFinite(createdAt)) return earliest;
+    const expiresAt = createdAt + PULSE_WINDOW_MS;
+    return expiresAt > pulseClock ? Math.min(earliest, expiresAt) : earliest;
+  }, Number.POSITIVE_INFINITY);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
+
+  useEffect(() => {
+    if (!Number.isFinite(nextPulseExpiry)) return;
+    const timer = window.setTimeout(() => setPulseClock(Date.now()), Math.max(0, nextPulseExpiry - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [nextPulseExpiry, pulseClock]);
 
   useEffect(() => {
     if (!box.current) return;
@@ -96,7 +122,7 @@ export default function LiveMap({ reports, places, layers, selectedId, onSelect,
         wanted.set(`r${r.id}`, {
           lng: r.longitude,
           lat: r.latitude,
-          cls: pinClass(r) + (r.id === selectedId ? " pin-selected" : ""),
+          cls: pinClass(r, !seenReportIds.has(r.id), pulseClock) + (r.id === selectedId ? " pin-selected" : ""),
           label: r.category ?? r.kind,
           text: "!",
           id: r.id,
@@ -167,7 +193,7 @@ export default function LiveMap({ reports, places, layers, selectedId, onSelect,
         map.fitBounds(b, { padding: 70, maxZoom: 16, duration: 0 });
       }
     }
-  }, [ready, reports, places, layers, selectedId, compact]);
+  }, [ready, reports, places, layers, selectedId, compact, seenReportIds, pulseClock]);
 
   // Move to the selected report (or, on the small map, keep it centred).
   useEffect(() => {

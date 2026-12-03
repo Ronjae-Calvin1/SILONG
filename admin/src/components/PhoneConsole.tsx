@@ -62,6 +62,11 @@ export default function PhoneConsole() {
   const mapReport = items.find((r) => r.id === mapSelected);
   const showAlert = newHelp !== null && newHelp.id !== shownAlertId;
 
+  function selectMapReport(id: number) {
+    markRead(id);
+    setMapSelected(id);
+  }
+
   function openAlert() {
     if (!newHelp) return;
     setShownAlertId(newHelp.id);
@@ -116,7 +121,7 @@ export default function PhoneConsole() {
             <button className="link-btn back" onClick={() => setDetailId(null)}>
               ← Back to reports
             </button>
-            <LiveMap compact reports={[detail]} places={[]} layers={{ reports: true, hazards: true, resolved: true, places: false }} selectedId={detail.id} onSelect={() => undefined} />
+            <LiveMap compact reports={[detail]} places={[]} layers={{ reports: true, hazards: true, resolved: true, places: false }} seenReportIds={seenReportIds} selectedId={detail.id} onSelect={() => undefined} />
             <div className="phone-detail-body">
               <div className="card-top">
                 <span className={`card-kind kind-${detail.kind}`}>{detail.kind === "help" ? "Needs help" : "Hazard"}</span>
@@ -169,7 +174,7 @@ export default function PhoneConsole() {
                 </button>
               ))}
             </div>
-            <LiveMap reports={items} places={places} layers={layers} selectedId={mapSelected} onSelect={setMapSelected} />
+            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} />
             {mapReport && (
               <div className="map-card">
                 <div className="card-top">
