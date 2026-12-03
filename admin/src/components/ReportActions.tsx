@@ -79,7 +79,7 @@ export default function ReportActions({ report: r, onDone, onStale, bar = false 
                 Release
               </button>
             )}
-            {!bar && r.contacts[0] && (
+            {r.contacts[0] && (
               <a className="btn btn-outline" href={telHref(r.contacts[0])}>
                 Call
               </a>

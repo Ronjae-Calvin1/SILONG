@@ -8,15 +8,23 @@ import LiveMap, { type Layers } from "./LiveMap";
 import ReportActions from "./ReportActions";
 import ReportCard from "./ReportCard";
 import ReportDetails from "./ReportDetails";
-import { distanceText, placeText, reportTitle } from "./format";
+import { distanceText, placeText, reference, reportTitle } from "./format";
 import PhonePlaces from "./PhonePlaces";
-import { useReports, type Filter } from "./useReports";
+import { useReports, type Filter, type KindFilter } from "./useReports";
+import MiniIcon from "./MiniIcon";
+import PhonePageBar from "./PhonePageBar";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import ContentPage from "./ContentPage";
 import AccountsPage from "./AccountsPage";
 import AuditLogPanel from "./AuditLogPanel";
 
 type Tab = "reports" | "map" | "places" | "more";
+// Report-type tabs, the same as the computer Live map.
+const REPORT_TABS: { id: KindFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "help", label: "Help requests" },
+  { id: "hazard", label: "Hazards" },
+];
 // The pages under More: the same screens as the desktop Content and Accounts tabs.
 type MorePage = "content" | "accounts" | "audit";
 const MORE_PAGES: { id: MorePage; label: string; hint: string }[] = [
@@ -25,6 +33,7 @@ const MORE_PAGES: { id: MorePage; label: string; hint: string }[] = [
   { id: "audit", label: "Audit log", hint: "What each Admin did" },
 ];
 const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
   { id: "new", label: "New" },
   { id: "mine", label: "Mine" },
   { id: "handling", label: "Handling" },
@@ -67,6 +76,7 @@ export default function PhoneConsole() {
   const { user, signOut } = useAuth();
   const [tab, setTab] = useState<Tab>("reports");
   const [filter, setFilter] = useState<Filter>("new");
+  const [kind, setKind] = useState<KindFilter>("all");
   const [detailId, setDetailId] = useState<number | null>(null);
   const [mapSelected, setMapSelected] = useState<number | null>(null);
   const [layers, setLayers] = useState<Layers>({ reports: true, hazards: true, places: true, resolved: false });
@@ -77,9 +87,10 @@ export default function PhoneConsole() {
   const [passwordDialog, setPasswordDialog] = useState(false);
   const [morePage, setMorePage] = useState<MorePage | null>(null); // null = the More list
 
-  // The map tab always shows open reports.
+  // The map tab always shows every open report; the Reports tab follows its type tab and status chip.
   const listFilter: Filter = tab === "map" ? "all" : filter;
-  const { items, loaded, summary, seenReportIds, markRead, newHelp, error, apply, refresh } = useReports(listFilter, position);
+  const listKind: KindFilter = tab === "map" ? "all" : kind;
+  const { items, loaded, summary, tabCounts, seenReportIds, markRead, newHelp, error, apply, refresh } = useReports(listFilter, position, listKind);
 
   useEffect(() => {
     api.getPlaces().then(setPlaces).catch(() => undefined);
@@ -114,14 +125,18 @@ export default function PhoneConsole() {
     setShownAlertId(newHelp.id);
     setTab("reports");
     setFilter("new");
+    setKind("all");
     markRead(newHelp.id);
     setDetailId(newHelp.id);
   }
 
+  // The summary counts every type, so the chip counts show only on the All tab (as on the computer).
+  const allKinds = kind === "all";
   const counts: Record<string, number | null> = {
-    new: summary?.new_reports ?? null,
-    mine: summary?.mine ?? null,
-    handling: summary?.being_handled ?? null,
+    all: allKinds && summary ? summary.new_reports + summary.being_handled : null,
+    new: allKinds ? (summary?.new_reports ?? null) : null,
+    mine: allKinds ? (summary?.mine ?? null) : null,
+    handling: allKinds ? (summary?.being_handled ?? null) : null,
     resolved: null,
   };
 
@@ -160,13 +175,14 @@ export default function PhoneConsole() {
 
         {tab === "reports" && detail && (
           <section className="phone-detail">
-            <button className="link-btn back" onClick={() => setDetailId(null)}>
-              ← Back to reports
-            </button>
+            <PhonePageBar title={`Report ${reference(detail.id)}`} backLabel="Back to reports" onBack={() => setDetailId(null)} />
             <LiveMap compact reports={[detail]} places={[]} layers={{ reports: true, hazards: true, resolved: true, places: false }} seenReportIds={seenReportIds} selectedId={detail.id} onSelect={() => undefined} />
             <div className="phone-detail-body">
               <div className="card-top">
-                <span className={`card-kind kind-${detail.kind}`}>{detail.kind === "help" ? "Needs help" : "Hazard"}</span>
+                <span className={`card-kind kind-${detail.kind}`}>
+                  <MiniIcon name={detail.kind === "help" ? "help" : "hazard"} />
+                  {detail.kind === "help" ? "Needs help" : "Hazard"}
+                </span>
                 <Chips r={detail} phone />
               </div>
               <h1>{reportTitle(detail)}</h1>
@@ -178,7 +194,24 @@ export default function PhoneConsole() {
 
         {tab === "reports" && !detail && (
           <>
-            <div className="chip-row" role="group" aria-label="Filter reports">
+            <div className="report-tabs" role="group" aria-label="Filter reports by type">
+              {REPORT_TABS.map((t) => {
+                const count = t.id === "all" ? undefined : tabCounts?.[t.id];
+                return (
+                  <button
+                    key={t.id}
+                    className={t.id === kind ? "report-tab is-active" : "report-tab"}
+                    aria-pressed={t.id === kind}
+                    aria-label={count === undefined ? t.label : `${t.label}, ${count} unread open reports`}
+                    onClick={() => setKind(t.id)}
+                  >
+                    {t.label}
+                    {count !== undefined && count > 0 && <span className="report-tab-count" aria-hidden="true">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="chip-row chip-scroll" role="group" aria-label="Filter reports by status">
               {FILTERS.map((f) => (
                 <button key={f.id} className={f.id === filter ? "pill pill-on" : "pill"} aria-pressed={f.id === filter} onClick={() => setFilter(f.id)}>
                   {f.label}
@@ -186,7 +219,7 @@ export default function PhoneConsole() {
                 </button>
               ))}
             </div>
-            <p className="live-sub">Most urgent first</p>
+            <p className="live-sub">Help first · longest waiting first</p>
             <div className="cards">
               {items.map((r) => (
                 <ReportCard
