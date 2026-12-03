@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 66 — Admin computer: Mine chip
+The computer Live map status chips are now All, New, **Mine**, Being handled and Resolved, like the phone. Mine lists the reports you took that are still being handled (the server's `status=handling&mine=true`); its count shows on the All tab, like the others. Your own reports also show a "Mine" chip instead of "Being handled" on the computer cards (from Update 65's shared chip list).
+Backend owner: no backend change; admin owner, please review `LiveMapPage.tsx` and `useReports.ts`.
+
 ## Update 65 — Admin computer: short box over a report pin
 On the computer Live map, choosing a report (by its pin or its card in the list) now also opens a short box over its pin, like the facility box: the type, the chips, the title, the place and how long ago it was sent, and "Details and buttons are in the list." The full details and the buttons stay in the list card, which opens and scrolls into view as before. The box follows the selection, renews its text on every refresh, and stays closed after × until another report is chosen. The chip text now comes from one place (`reportChips` in `format.ts`) for the cards, the phone and this box.
 Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `LiveMapPage.tsx`, `Chips.tsx`, `format.ts` and `admin.css`.
