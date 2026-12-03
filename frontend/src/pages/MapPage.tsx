@@ -544,6 +544,21 @@ export function MapPage() {
     }
   }
 
+  // "It is gone": only asks an Admin to look again. The hazard stays on the map. The position is not kept.
+  async function handleGone(h: NearbyHazard) {
+    if (!userPos) {
+      showToast("Turn on location to say a hazard is gone.", "notice", 4000);
+      return;
+    }
+    try {
+      await api.markHazardGone(h.id, userPos.lat, userPos.lng);
+      showToast("Thanks. An Admin will check this again.", "ok", 4000);
+    } catch (e) {
+      const text = e instanceof ApiError ? e.detail : "Could not send. Check your connection and try again.";
+      showToast(text, "notice", 6000);
+    }
+  }
+
   // "I see this too": a hazard report with the same category, starting at the hazard's approximate spot.
   function handleSeeToo(h: NearbyHazard) {
     closeOtherPanels("incident");
@@ -722,6 +737,7 @@ export function MapPage() {
           now={now}
           onClose={() => setCard(null)}
           onSeeToo={handleSeeToo}
+          onGone={handleGone}
         />
       )}
       {cardMine && !busy && (

@@ -289,6 +289,15 @@
 .map-card-btn-danger {
   background: #c62222;
 }
+.map-card-btn-light {
+  background: transparent;
+  border: 2px solid var(--color-primary);
+  color: var(--color-primary);
+}
+.map-card-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .map-card-btn:focus-visible,
 .map-card-close:focus-visible {
   outline: 3px solid #1a202c;

@@ -969,4 +969,4 @@ Based on the project documentation (`docs/FRONTEND_TODO.md`, section 8) and `CHA
   Verified hazard in the city; the default is 1 km (`CHANGELOG.md`, Update 26). A public
   endpoint for Verified hazards only would remove that.
 - Cancel a report: the user site can cancel a report while it is New, from the map card and from My Reports.
-- "It is gone" button for hazards: the backend route `POST /api/hazards/{hazard_id}/gone` now exists (it needs the person's position as `latitude` and `longitude`, and the phone ID). The user site is NOT switched to it yet, and the admin console does not show `gone_reports` / `may_be_gone` yet.
+- "It is gone" button for hazards: the user site has an "It is gone" button on a hazard card. It needs location on, asks an Admin to check the hazard again, never hides it, and does not keep the position. The admin console does not show the gone flags yet.
