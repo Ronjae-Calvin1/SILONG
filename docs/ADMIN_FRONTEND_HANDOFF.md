@@ -86,7 +86,7 @@ Pause polling when the tab is hidden if you take option 2 in 1.1. Browsers slow 
 
 ## 2. Desktop screens
 
-Top bar: logo, **ADMIN** badge, five tabs (Live map, Places with a badge, Content, Chatbot, Accounts), the Admin's name, **Sign out**. No lock icons and no "Super admin only" text (the mockup pages 1, 4, 5, 38 still show them: ignore). Sign out: `POST /api/auth/sign-out` (no body, answer `{"message": "You are signed out."}`, safe to call twice), then drop the token and show the sign-in.
+Top bar: logo, **ADMIN** badge, four tabs (Live map, Places with a badge, Content, Accounts), the Admin's name, **Sign out**. No lock icons and no "Super admin only" text (the mockup pages 1, 4, 5, 38 still show them: ignore). Sign out: `POST /api/auth/sign-out` (no body, answer `{"message": "You are signed out."}`, safe to call twice), then drop the token and show the sign-in.
 
 ### 2.1 Sign in
 
@@ -134,7 +134,7 @@ Cancelled reports: a sender can now cancel their own report while it is still Ne
 
 Chips: New (red) = `status` `new`; Being handled (yellow) = `being_handled`; Resolved (green) = `resolved`; Hazard "Unconfirmed" = `hazard_state` `unconfirmed`; "Verified" = `verified`. **No design** for `status` `false` (closed as false; it is listed under the Resolved filter, so it needs a chip such as "False") and for `hazard_state` `pending` (a hazard with fewer than 3 phones, not public yet).
 
-Selected "Needs help" card: Take it, Call, Resolve, Mark false; shows exact location, contact, details. Hazard card: **Verify** and **Mark false**, plus the report count while unconfirmed. The server also allows take, release and resolve on hazards (a hazard moves as one group); the design shows only Verify and Mark false for them. After Take, show Release as well (not in the design).
+Selected "Needs help" card: Take it, Call, Resolve, Mark false; shows exact location, contact, details. Hazard card: **Verify**, **Take it**, **Release**, **Resolve** and **Mark false**, plus the report count while unconfirmed. The design showed only Verify and Mark false, but the server allows take, release and resolve on hazards (a hazard moves as one group), so the console has them too (Update 42). Resolving a hazard stays the Admin's own decision.
 
 Take: note (a). Resolve: ask what was done first (3.6 has the options). Mark false: 1.4.
 
@@ -212,9 +212,9 @@ Emergency numbers, advisories, official sources. **SUPPORTED** (add/reorder/sour
 
 - `GET /api/admin/contact-settings` -> `control_room_number`, `support_email`, `support_number`, `updated_at`, `updated_by` (`null` = not set). `PATCH` the same fields (send only what changes; `null` or empty clears; at least one field, else 422; email must look like an email; numbers follow the emergency number rules). The control-room number is never in a public answer. The support pair is what the user site's Contact support page shows.
 
-### 2.5 Chatbot
+### 2.5 Chatbot (removed)
 
-**NOT SUPPORTED YET.** The tab exists in the design ("Checked guide", Edit buttons on topics, the chatbot "Report a wrong answer" inbox) but the server has **no guide table, no guide editor and no wrong-answer route**. `POST /api/chat` is a public placeholder with a fixed answer. Mark the tab "Planned" (or disable it) and **call nothing**. When it is built, the backend owner adds the routes.
+The Chatbot tab and its route were removed from the admin console (Update 45). The checked guide is the file `backend/app/chat_guide.json`, edited by a person in the repo. There is no guide editor and no wrong-answer route. `POST /api/chat` stays a public route. The admin console calls nothing for it.
 
 ### 2.6 Accounts
 
@@ -251,7 +251,7 @@ Emergency numbers, advisories, official sources. **SUPPORTED** (add/reorder/sour
 
 ## 3. Phone screens
 
-Header: logo, ADMIN badge (the mockup says STAFF and RESPONDER: use ADMIN), the Admin's name. Bottom bar: **Reports** (badge), **Map**, **Places** (badge), **Me**. Content, Chatbot, Accounts, Audit log and Blocked phones are **not on the phone** in the design (the server does not stop a phone from calling them).
+Header: logo, ADMIN badge (the mockup says STAFF and RESPONDER: use ADMIN), the Admin's name. Bottom bar: **Reports** (badge), **Map**, **Places** (badge), **Me**. Content, Accounts, Audit log and Blocked phones are **not on the phone** in the design (the server does not stop a phone from calling them).
 
 Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `being_handled` ("Handling 3"), `mine` ("Mine 1"), `pending_places` (Places badge and "Approval 3"), `removed_centers` ("Removed 2"), `server_time`. A hazard counts once. There is no count for Resolved.
 
@@ -309,7 +309,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 
 | Design item | What the server has |
 | --- | --- |
-| Chatbot tab: checked guide, Edit topic, "Report a wrong answer" | nothing (2.5) |
+| Chatbot tab: checked guide, Edit topic, "Report a wrong answer" | nothing; the tab was removed (2.5) |
 | Two-step sign in | planned after Nov 20 |
 | Texts or pages to Admins | nothing; polling only |
 | "Expires tomorrow 6 PM" on an advisory | no expiry field |
@@ -336,7 +336,7 @@ Mobile hazard detail; desktop red alert; Place edit form, reject reason, Compare
 2. **Idle sign-out.** The design says "after 30 minutes without use". The server counts any request, so polling keeps a session alive (1.1).
 3. **Backend roles.** The design's section "Backend still has two roles" is out of date: Update 13 merged them; `role` is always `admin`, and old accounts were migrated.
 4. **Take over.** The design says to ask first; the server never asks and has no "handled by someone else" error any more (note (a)). `docs/API.md`'s table of common error codes still lists "already handled" under 409 and says to wait for `Retry-After`: both are out of date for the console (409 on take now means closed; `Retry-After` is not readable from the browser).
-5. **Hazard actions.** The design shows Verify and Mark false for hazards only; the server also accepts take, release and resolve on them.
+5. **Hazard actions.** The design showed Verify and Mark false for hazards only. The server also accepts take, release and resolve on them, and the console now has Take it and Release (Update 42).
 6. **Resolved filter.** In the design "Resolved" means done; the server's `resolved` filter also lists reports marked false.
 7. **Mockup wording.** Pages 1, 4, 5, 8, 11, 15, 16, 17, 18, 31, 38 still say Staff, Responder, Super admin, "Super admin only" or "Back to the public map", and page 30 shows an "Admin sign in" row in the user menu. The design notes override them: one role, one ADMIN badge, no locks, no back link, no admin row in the user menu.
 
