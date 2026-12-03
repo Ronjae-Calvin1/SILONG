@@ -266,7 +266,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 ### 3.2 Map
 
 - No + and − buttons on the phone (two fingers zoom). A **Legend** chip at the bottom left opens upward (report colors, facility E, H, C); folded at first, hidden while a report card is open.
-- Layers: **Reports**, **Hazards**, **Facilities** (no "Resolved" layer on the phone). Data as in 2.2. The selected report shows a card (at most about two thirds of the map, × closes it): kind with icon, chip, title, then Location, Distance, **Same area** (other open reports within 200 m, counted in the frontend from the reports on the map), Reports (hazard: N from M phones) and Contact (help request); then the buttons in two columns: the report buttons (as 3.5) and **Open** (-> 3.5). Take it follows note (a).
+- Layers: **Help N**, **Hazards N** (open ones on the map), **Facilities** (no "Resolved" layer on the phone). A round **My location** button (bottom right) asks the browser for the position again and moves the map to a blue dot; the position is only drawn, never sent or kept for it (it is already sent for distance, see 2.2). The red new-help alert has **Map** (shows the pin with its card) and **Open** (the report page). Data as in 2.2. The selected report shows a card (at most about two thirds of the map, × closes it): kind with icon, chip, title, then Location, Distance, **Same area** (other open reports within 200 m, counted in the frontend from the reports on the map), Reports (hazard: N from M phones) and Contact (help request); then the buttons in two columns: the report buttons (as 3.5) and **Open** (-> 3.5). Take it follows note (a).
 - Navigate: a link built from `latitude` and `longitude`. **Which maps app it opens is undecided.**
 
 ### 3.3 Places
@@ -276,9 +276,11 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 - "Looks wrong? Fix a status": a list of places with their latest status and a **Fix** button (Override latest and Correct capacity, 2.3). The server has **no list of suspicious statuses**; build it from `GET /api/facilities` (for example places whose `status.source` is `user`).
 - Removed on the phone, Restore: calls as in 2.3 (**NOT DESIGNED** on the phone).
 
+**Built (Update 63):** four tabs like the computer: **Waiting** (Approve, Reject, Edit), **Removed** (Restore, Delete now), **Rejected** (Approve, Delete now) and **History** (pick a facility on the map, a user-sent status first; Now line; Fix the status = Override latest, Correct capacity and Remove for evacuation centers; the full status history). "Fix a status" is gone: History does it. Editing a facility already on the map stays on the computer.
+
 ### 3.4 More (was "Me")
 
-The last tab is **More** (three dots). It shows the cards below, then a list: **Content**, **Accounts** (Admins, Blocked phones, Audit log) and **Audit log** (a short way to the same log). Each opens the desktop screen inside More with "← Back to More" at the top. Tapping More in the bottom bar again shows the list.
+The last tab is **More** (three dots). It starts with a name card (initials in a circle, the name, "Admin"), then the cards below, then a list: **Content**, **Accounts** (Admins, Blocked phones, Audit log) and **Audit log** (a short way to the same log). Each opens the desktop screen inside More under a white top bar with a back chevron and the page name (the same bar as a report page). On the phone, Content's Refresh is a small round icon at the right and the section buttons are a 2 x 2 grid (Accounts: two, then one full row). Tapping More in the bottom bar again shows the list.
 
 
 - Name: `GET /api/me` (or the sign-in answer). The mockup shows "Responder · jsantos": there is **one** `name` field (also the sign-in name); show the name only, no role, no separate username.

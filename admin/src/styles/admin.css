@@ -312,6 +312,13 @@ button, select, textarea, input { font-family: inherit; }
 .phone-legend li { display: flex; align-items: center; gap: var(--space-2); }
 .phone-legend .is-off { opacity: 0.45; }
 @keyframes legend-up { from { opacity: 0; transform: translateY(8px); } }
+/* Phone map: My location button (bottom right, above the map credits), the Admin's blue dot, a short message */
+.locate-btn { position: absolute; z-index: 3; right: var(--space-3); bottom: 40px; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--admin-line); border-radius: 50%; background: #fff; color: var(--color-primary); box-shadow: var(--shadow-card); cursor: pointer; }
+.locate-btn:disabled { opacity: 0.6; cursor: progress; }
+.locate-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.me-dot { width: 16px; height: 16px; border-radius: 50%; background: #1b6fd1; border: 3px solid #fff; box-shadow: 0 0 0 6px rgb(27 111 209 / 0.22), 0 1px 4px rgb(0 0 0 / 0.35); }
+.map-toast { position: absolute; z-index: 4; left: 50%; top: 64px; transform: translateX(-50%); box-sizing: border-box; max-width: calc(100% - 2 * var(--space-3)); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); background: var(--admin-ink); color: #fff; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow-card); } /* one line */
+.alert-buttons { display: flex; flex: none; gap: var(--space-2); }
 @media (prefers-reduced-motion: reduce) { .phone-legend-body { animation: none; } }
 .map-card { position: absolute; z-index: 3; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); background: #fff; border-radius: var(--radius-lg); padding: var(--space-3); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: var(--space-2); }
 /* Phone map card: info rows, then the buttons in two columns; at most about two thirds of the map, scrolling inside */
@@ -331,6 +338,15 @@ button, select, textarea, input { font-family: inherit; }
 .phone-me { padding: var(--ui-gutter); display: flex; flex-direction: column; gap: var(--space-3); }
 .me-card { background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .me-signout { width: 100%; }
+/* More: the name card (initials, name, role) */
+.me-profile { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); }
+.me-avatar { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--color-primary); color: #fff; font-family: var(--font-heading); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.02em; }
+.me-who { display: flex; flex-direction: column; min-width: 0; }
+.me-who strong { font-family: var(--font-heading); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-who small { color: #4a6479; }
+/* Content Refresh: an icon and a word on the computer, a small round icon on the phone */
+.btn-refresh { gap: 6px; }
+.btn-refresh svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* More (phone): the list of pages, and the desktop Content, Accounts and Audit log pages fitted to a phone */
 .more-list { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--admin-line); border-radius: var(--radius-md); overflow: hidden; }
 .more-list li + li { border-top: 1px solid var(--admin-line); }
@@ -340,7 +356,13 @@ button, select, textarea, input { font-family: inherit; }
 .more-row > span:last-child { color: #4a6479; font-size: 1.4rem; line-height: 1; }
 .more-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -3px; }
 .phone .content-page { height: auto; overflow: visible; padding: 0 var(--ui-gutter) var(--space-5); }
-.phone .content-heading { flex-wrap: wrap; }
+.phone .content-heading { flex-wrap: nowrap; align-items: center; margin-top: var(--space-3); }
+.phone .phone-more-page .content-heading h1 { display: none; } /* the page bar already shows the title */
+.phone .btn-refresh { flex: none; width: var(--tap-min); padding: 0; border-radius: 50%; }
+.phone .btn-refresh-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.phone .content-sections { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.phone .content-sections .pill { min-height: 48px; padding: 0 var(--space-2); border-radius: var(--radius-md); }
+.phone .content-sections .pill:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .phone .content-heading h1 { font-size: 1.4rem; }
 .phone .panel-head { flex-wrap: wrap; padding: var(--space-3) var(--space-4); }
 .phone .content-item { padding: var(--space-3) var(--space-4); }
@@ -474,6 +496,14 @@ button, select, textarea, input { font-family: inherit; }
 .phone-places .notice-ok, .phone-places .phone-error { margin: 0 var(--ui-gutter) var(--space-2); }
 .pcard { background: #fff; border: 1px solid var(--admin-line); border-left: 5px solid var(--color-primary); border-radius: var(--radius-md); margin-bottom: var(--space-2); padding: var(--space-3); display: flex; flex-direction: column; gap: 6px; }
 .pcard a { color: var(--color-primary); font-weight: 700; }
+.pcard-grey { border-left-color: #8aa; }
+.pcard-red { border-left-color: #b94a48; }
+.pcard .actions { margin-top: var(--space-1); }
+/* Phone Facilities tabs: four parts in a 2 x 2 grid (Waiting, Removed / Rejected, History) */
+.phone .places-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phone .places-tabs .report-tab { padding: 0 6px; }
+.history-card { gap: var(--space-2); }
+.history-card .history-list { max-height: none; }
 
 /* ---------- Accounts (computer) ---------- */
 .accounts-table .row-actions .btn { white-space: nowrap; }
@@ -531,6 +561,9 @@ button, select, textarea, input { font-family: inherit; }
   .phone .report-tab { min-height: 40px; font-size: var(--ph-sm); }
   .phone .report-tab-count { font-size: var(--ph-xs); }
   .page-bar-title { font-size: var(--ph-title); }
+  .phone .content-sections .pill { font-size: var(--ph-body); }
+  .me-who strong { font-size: var(--ph-title); }
+  .me-who small { font-size: var(--ph-sm); }
   .phone-legend-toggle, .phone-legend ul { font-size: var(--ph-sm); }
   .phone-legend-title { font-size: var(--ph-sm); }
   .map-card .card-title { font-size: var(--ph-title); }

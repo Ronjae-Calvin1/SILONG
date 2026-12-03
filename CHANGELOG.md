@@ -2,6 +2,18 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 64 — Admin phone: More screen polish
+The phone More screen starts with a name card: the initials in a blue circle, the name and "Admin". Content, Accounts and Audit log now open under the same white top bar as a report page (a large back chevron and the page name) instead of the "← Back to More" link, and the page name is not repeated below it. On the phone, Content's Refresh is a small round icon at the right of the description (on the computer it keeps the word, with an icon), and the section buttons (Advisories, Official sources, Emergency numbers, Contact settings; Admins, Blocked phones, Audit log) are bigger, in a 2 x 2 grid. The four Facilities tabs (Update 63) are also a 2 x 2 grid, so they fit on a 320 px screen.
+Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `ContentPage.tsx` and `admin.css`.
+
+## Update 63 — Admin phone: Facilities tabs like the computer
+The phone Facilities screen now has the same four parts as the computer, as tabs: **Waiting** (for approval: Approve, Reject, Edit), **Removed** (Restore, and Delete now with the typed-name check), **Rejected** (Approve, Delete now) and **History**. History picks a facility on the map (one whose latest status was sent by a user comes first, as on the computer), shows its status now and its whole status history, and has Fix the status, Correct capacity and Remove (evacuation centers). This replaces the old "Fix a status" list. Editing the details of a facility already on the map stays on the computer.
+Backend owner: no backend change; admin owner, please review `PhonePlaces.tsx` and `admin.css`.
+
+## Update 62 — Admin phone: My location, layer counts, alert to map
+The phone map has a round **My location** button (bottom right): it asks the browser for the position, moves the map there and shows a blue dot; with location off it says "Turn on location to see where you are." The dot is drawn only on this phone. The layer buttons now show how many open reports are on the map: **Help N** and **Hazards N** (the first button was called "Reports" but only showed help requests). The red "New: Needs help" alert has a new **Map** button that opens the map on that pin with its card; **Open** still opens the report page.
+Backend owner: no backend change; admin owner, please review `LiveMap.tsx`, `PhoneConsole.tsx` and `admin.css`.
+
 ## Update 61 — Admin phone: clearer map card
 Tapping a pin on the phone map still opens the floating card, now with more to read: the type with its icon, the chip, the title, then Location, Distance from you, Same area (other open reports within 200 m, counted on the phone from the reports already on the map; the server only groups hazards), Reports (hazard: how many from how many phones) and Contact (help request). The buttons are the same as on the report page (Take it or Release, Call, Verify, Navigate, Resolve, Mark false) plus Open, in two columns; an odd last button takes the whole row. The card is at most about two thirds of the map and scrolls inside, and a × button closes it (the Legend comes back).
 Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `ReportActions.tsx` and `admin.css`.

@@ -21,6 +21,8 @@ interface Props {
   onSelect: (id: number) => void;
   compact?: boolean; // the small map on the phone's report detail
   zoomButtons?: boolean; // + and - buttons (computer); a phone zooms with two fingers
+  me?: { latitude: number; longitude: number } | null; // the Admin's own position: a blue dot (phone)
+  locate?: number; // each new number moves the map to `me` (the phone's My location button)
 }
 
 const PULSE_WINDOW_MS = 5 * 60 * 1000;
@@ -63,7 +65,7 @@ function facilityBox(f: Place): HTMLElement {
   return box;
 }
 
-export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false, zoomButtons = true }: Props) {
+export default function LiveMap({ reports, places, layers, seenReportIds = NO_SEEN_REPORTS, selectedId, onSelect, compact = false, zoomButtons = true, me = null, locate = 0 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markers = useRef(new Map<string, { marker: maplibregl.Marker; dot: HTMLElement }>());
@@ -195,6 +197,37 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
       }
     }
   }, [ready, reports, places, layers, selectedId, compact, seenReportIds, pulseClock]);
+
+  // The Admin's own position: one blue dot, shown only on this screen (nothing is sent or kept for it).
+  const meMarker = useRef<{ marker: maplibregl.Marker; map: maplibregl.Map } | null>(null);
+  const meRef = useRef(me);
+  useEffect(() => {
+    meRef.current = me;
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (!me) {
+      meMarker.current?.marker.remove();
+      meMarker.current = null;
+      return;
+    }
+    // A new map (or none yet): make the dot on it. Removing the map removes its markers.
+    if (!meMarker.current || meMarker.current.map !== map) {
+      const dot = document.createElement("div");
+      dot.className = "me-dot";
+      dot.title = "You are here";
+      meMarker.current = { marker: new maplibregl.Marker({ element: dot }).setLngLat([me.longitude, me.latitude]).addTo(map), map };
+    } else {
+      meMarker.current.marker.setLngLat([me.longitude, me.latitude]);
+    }
+  }, [ready, me]);
+
+  // My location button: move to the Admin's position (zoom in a little if the map is far out).
+  useEffect(() => {
+    const map = mapRef.current;
+    const here = meRef.current;
+    if (!ready || !map || !locate || !here) return;
+    map.easeTo({ center: [here.longitude, here.latitude], zoom: Math.max(map.getZoom(), 15), duration: 500 });
+  }, [ready, locate]);
 
   // Move to the selected report (or, on the small map, keep it centred).
   useEffect(() => {

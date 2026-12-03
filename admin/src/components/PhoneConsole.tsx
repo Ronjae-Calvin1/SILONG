@@ -50,6 +50,14 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "resolved", label: "Resolved" },
 ];
 
+// "Juan Santos" -> "JS", "dimmy" -> "DI": the round badge on the More screen.
+function initials(name: string): string {
+  const words = name.trim().split(/[\s._-]+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+
 function PhoneNavIcon({ name }: { name: Tab }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
@@ -96,6 +104,9 @@ export default function PhoneConsole() {
   const [contact, setContact] = useState<ContactSettings | null>(null);
   const [passwordDialog, setPasswordDialog] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false); // folded at first, every time the console opens
+  const [locate, setLocate] = useState(0); // My location: each tap moves the map to the Admin
+  const [locating, setLocating] = useState(false);
+  const [locMessage, setLocMessage] = useState("");
   const [morePage, setMorePage] = useState<MorePage | null>(null); // null = the More list
 
   // The map tab always shows every open report; the Reports tab follows its type tab and status chip.
@@ -127,6 +138,45 @@ export default function PhoneConsole() {
   const sameArea = mapReport ? items.filter((r) => r.id !== mapReport.id && isOpen(r) && metresBetween(r, mapReport) <= SAME_AREA_M).length : 0;
   const mapDistance = mapReport ? distanceText(mapReport.distance_m) : null;
   const showAlert = newHelp !== null && newHelp.id !== shownAlertId;
+  // Layer chip counts: the open help requests and hazards on the map (the map tab reads every open report).
+  const layerCount = { reports: items.filter((r) => r.kind === "help").length, hazards: items.filter((r) => r.kind === "hazard").length };
+
+  // My location: ask the browser again (the position may be old or missing), then move the map there.
+  function findMe() {
+    if (!("geolocation" in navigator)) {
+      setLocMessage("This browser cannot share your location.");
+      return;
+    }
+    setLocating(true);
+    setLocMessage("");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setPosition({ latitude: Number(p.coords.latitude.toFixed(4)), longitude: Number(p.coords.longitude.toFixed(4)) });
+        setLocate((n) => n + 1);
+        setLocating(false);
+      },
+      () => {
+        setLocMessage("Turn on location to see where you are.");
+        setLocating(false);
+      },
+      { maximumAge: 30_000, timeout: 10_000 },
+    );
+  }
+  useEffect(() => {
+    if (!locMessage) return;
+    const timer = window.setTimeout(() => setLocMessage(""), 3500);
+    return () => window.clearTimeout(timer);
+  }, [locMessage]);
+
+  // The red alert's Map button: show the new help request on the map, with its card open.
+  function showAlertOnMap() {
+    if (!newHelp) return;
+    setShownAlertId(newHelp.id);
+    setDetailId(null);
+    setTab("map");
+    markRead(newHelp.id);
+    setMapSelected(newHelp.id);
+  }
 
   function selectMapReport(id: number) {
     markRead(id);
@@ -170,9 +220,14 @@ export default function PhoneConsole() {
               {distanceText(newHelp.distance_m) ? ` · ${distanceText(newHelp.distance_m)}` : ""} · just now
             </span>
           </div>
-          <button className="btn btn-white" onClick={openAlert}>
-            Open
-          </button>
+          <span className="alert-buttons">
+            <button className="btn btn-white" onClick={showAlertOnMap}>
+              Map
+            </button>
+            <button className="btn btn-white" onClick={openAlert}>
+              Open
+            </button>
+          </span>
         </div>
       )}
 
@@ -258,11 +313,24 @@ export default function PhoneConsole() {
             <div className="layer-row" role="group" aria-label="Map layers">
               {(["reports", "hazards", "places"] as const).map((k) => (
                 <button key={k} className={layers[k] ? "pill pill-dark" : "pill"} aria-pressed={layers[k]} onClick={() => setLayers((s) => ({ ...s, [k]: !s[k] }))}>
-                  {k === "places" ? "Facilities" : k[0].toUpperCase() + k.slice(1)}
+                  {k === "places" ? "Facilities" : k === "reports" ? `Help ${layerCount.reports}` : `Hazards ${layerCount.hazards}`}
                 </button>
               ))}
             </div>
-            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} zoomButtons={false} />
+            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} zoomButtons={false} me={position} locate={locate} />
+            {!mapReport && (
+              <button className="locate-btn" aria-label="Show my location" title="My location" disabled={locating} onClick={findMe}>
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+                </svg>
+              </button>
+            )}
+            {locMessage && (
+              <p className="map-toast" role="status">
+                {locMessage}
+              </p>
+            )}
             {/* Legend above the bottom bar: it opens upward, and it is hidden while a report card is open. */}
             {!mapReport && (
               <div className="phone-legend">
@@ -371,9 +439,7 @@ export default function PhoneConsole() {
 
         {tab === "more" && morePage !== null && (
           <section className="phone-more-page">
-            <button className="link-btn back" onClick={() => setMorePage(null)}>
-              ← Back to More
-            </button>
+            <PhonePageBar title={MORE_PAGES.find((p) => p.id === morePage)?.label ?? "More"} backLabel="Back to More" onBack={() => setMorePage(null)} />
             {morePage === "content" && <ContentPage />}
             {morePage === "accounts" && <AccountsPage />}
             {morePage === "audit" && (
@@ -386,8 +452,14 @@ export default function PhoneConsole() {
 
         {tab === "more" && morePage === null && (
           <section className="phone-me">
-            <div className="me-card">
-              <strong>{user?.name}</strong>
+            <div className="me-profile">
+              <span className="me-avatar" aria-hidden="true">
+                {initials(user?.name ?? "")}
+              </span>
+              <span className="me-who">
+                <strong>{user?.name}</strong>
+                <small>Admin</small>
+              </span>
             </div>
             <div className="me-card">
               <strong>Signs out by itself</strong>
