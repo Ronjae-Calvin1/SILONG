@@ -369,7 +369,7 @@ Accounts (computer):
 
 Audit log and blocked phones (computer):
 
-- [x] `GET /api/admin/audit-log`, newest first. Filters: `action`, `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC). Pages use `limit=50`, `offset` and `X-Total-Count`. Detail has a readable summary and expandable redacted JSON; a blocked-phone target is shown as "A phone".
+- [x] `GET /api/admin/audit-log`, newest first. Plain-language action sentences include the Admin and target; reports use `SIL-0008` references. Group by day and show colored action tags with concise, redacted detail summaries in normal text. Filters: `action`, `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC). Pages use `limit=50`, `offset` and `X-Total-Count`; a blocked-phone target is shown as "A phone".
 - [x] `GET /api/admin/blocked-phones` (`id`, `blocked_at`, `false_reports`, `expires_at`; never the phone ID). `POST /api/admin/blocked-phones/{block_id}/unblock`. The phone's false-report count starts again.
 
 Me (phone; the same data is useful on a computer):

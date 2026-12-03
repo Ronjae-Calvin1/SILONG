@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 54 — Admin: make the Audit log easier to read
+Audit entries now show plain-language sentences with colored action tags, concise readable detail summaries, day grouping, and `SIL-0008` report references. Sensitive values remain redacted; unknown actions keep a readable fallback. Filters, paging and total counts are unchanged.
+Backend owner: no backend change; admin owner, please review `AuditLogPanel.tsx`, `activityUtils.ts` and `admin.css`.
+
 ## Update 53 — Admin: remove My recent actions
 Removed the My recent actions panel and its Handled today number from the desktop name menu and phone Me screen. Change password and Sign out remain. The backend activity endpoint remains available; the admin frontend no longer calls it. `activityUtils.ts` stays because the Audit log uses it.
 Backend owner: no backend change; admin owner, please review `UserMenu.tsx`, `PhoneConsole.tsx`, `admin.css` and `admin/README.md`.

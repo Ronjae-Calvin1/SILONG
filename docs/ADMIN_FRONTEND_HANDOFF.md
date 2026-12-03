@@ -80,7 +80,7 @@ There is no push, no text and no page to Admins (**NOT SUPPORTED YET**); screens
 | Report list and red alert | `GET /api/admin/reports` | every `refresh_seconds` from the answer (10), with `since` = last `server_time` (see 2.2) |
 | Badges (Reports, Places, chips) | `GET /api/admin/summary` | with the report poll |
 | Lists on Places, Content, Accounts, Audit log, Blocked phones | their `GET` | when the screen opens, after every action of yours, and on a Refresh button. The design gives no interval for these; a 30 to 60 second poll while the screen is open is a reasonable choice, not a rule |
-| Me: recent actions | `GET /api/admin/me/activity` | when Me opens and after an action |
+| Me | No recent-actions request; A4 removed the panel. The backend route remains available. | |
 
 Pause polling when the tab is hidden if you take option 2 in 1.1. Browsers slow timers in a background tab, so the red alert can be late there.
 
@@ -232,7 +232,7 @@ The Chatbot tab and its route were removed from the admin console (Update 45). T
 
 - `GET /api/admin/audit-log` query: `limit` (1 to 200, default 50), `offset`, `before_id`, `action` (exact, for example `report.resolve`), `actor` (exact name), `person` (part of a name), `from`, `to` (`YYYY-MM-DD`, UTC, whole days). A bad date or `from` after `to` is 422.
 - Newest first. **Total in the `X-Total-Count` response header** (matches before `limit`/`offset`): use it for paging.
-- Item: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target`, `detail`. The UI shows newest first, redacts secret-like values and phone hash fragments, and summarizes detail before the expandable raw JSON. `report.phone_blocked` targets are displayed as "A phone".
+- Item: `id`, `created_at`, `actor_id`, `actor_name`, `actor_role`, `action`, `target`, `detail`. The UI shows one plain-language sentence per action, including the Admin and target; report targets use `SIL-0008` references. Entries are grouped by day, newest first, with colored action tags and concise detail summaries in normal text. Secret-like values and phone hash fragments are redacted. Unknown actions fall back to their action and target text. `report.phone_blocked` targets are displayed as "A phone".
 - New `report.phone_blocked` entries have target `blocked_phone:<id>` (the row in Blocked phones); entries written before this update may still have `phone:` plus 8 characters and must be shown as "A phone".
 
 ### 2.8 Blocked phones
@@ -352,7 +352,7 @@ Recorded decisions:
 - Taking over a report asks for confirmation first. The server takes it over when the action is confirmed.
 - Status-filtered report lists re-read the full list on every poll so entries leaving a filter disappear promptly.
 - The former Places tab is **Facilities**.
-- Content, Accounts, Audit log and Blocked phones are computer-only. Phone Me includes Change password and recent actions.
-- Audit log is a sub-tab of Accounts; Change password and personal recent actions are in the name menu.
+- Content, Accounts, Audit log and Blocked phones are computer-only. Phone Me includes Change password; the recent-actions panel was removed in A4.
+- Audit log is a sub-tab of Accounts; Change password is in the name menu. The backend personal-activity route remains available but is not called by the admin frontend.
 
 Still open: which maps app **Navigate** opens; how place names are shown on a report; and any future changes to the false-report reasons (1.4).

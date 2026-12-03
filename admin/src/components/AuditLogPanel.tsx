@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { AuditEntry } from "../api/types";
-import { actionLabel, safeDetail, targetLabel } from "./activityUtils";
+import { actionSentence, actionTag, auditDetailSummary, auditTime, groupAuditRows } from "./activityUtils";
 
 const PAGE_SIZE = 50;
 type Filters = { action: string; actor: string; person: string; from: string; to: string };
@@ -54,26 +54,33 @@ export default function AuditLogPanel() {
     {rows && !loading && rows.length === 0 && <p className="empty">No audit entries match these filters.</p>}
     {rows && rows.length > 0 && <>
       <p className="audit-count">{offset + 1} to {offset + rows.length} of {total}</p>
-      <ol className="audit-list">
-        {rows.map((row) => <li key={row.id}>
-          <div className="audit-summary"><strong>{actionLabel(row.action)}</strong><span>{targetLabel(row.action, row.target)}</span></div>
-          <div className="audit-meta">{row.actor_name} · <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleString()}</time></div>
-          {row.detail != null && <><p className="audit-detail-summary">{detailSummary(row.detail)}</p><details><summary>Raw JSON</summary><pre>{safeDetail(row.detail)}</pre></details></>}
-        </li>)}
-      </ol>
+      <div className="audit-days">
+        {groupAuditRows(rows).map((group) => (
+          <section className="audit-day" key={group.key}>
+            <h3 className="audit-day-title">{group.label}</h3>
+            <ol className="audit-list">
+              {group.entries.map((row) => {
+                const tag = actionTag(row.action);
+                const details = auditDetailSummary(row);
+                return (
+                  <li key={row.id}>
+                    <div className="audit-entry-heading">
+                      <span className={`audit-tag audit-tag-${tag.tone}`}>{tag.label}</span>
+                      <p className="audit-sentence">{actionSentence(row)}</p>
+                    </div>
+                    <p className="audit-meta">
+                      <time dateTime={row.created_at}>{auditTime(row.created_at)}</time>
+                      {details && <span> · {details}</span>}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
+      </div>
       <div className="audit-paging"><button className="btn btn-outline" disabled={loading || offset === 0} onClick={() => void load(Math.max(0, offset - PAGE_SIZE), filters)}>Previous</button>
         <button className="btn btn-outline" disabled={loading || offset + rows.length >= total} onClick={() => void load(offset + PAGE_SIZE, filters)}>Next</button></div>
     </>}
   </section>;
-}
-
-function detailSummary(value: unknown): string {
-  const safe = safeDetail(value);
-  if (!safe) return "No additional detail.";
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const safeValue = JSON.parse(safe);
-    return Object.entries(safeValue as Record<string, unknown>)
-      .map(([key, item]) => `${key.replaceAll("_", " ")}: ${typeof item === "string" ? item : JSON.stringify(item)}`).join(" · ") || "Additional detail hidden.";
-  }
-  return safe.replaceAll("{", "").replaceAll("}", "").replaceAll("[", "").replaceAll("]", "").replaceAll('"', "").slice(0, 240);
 }
