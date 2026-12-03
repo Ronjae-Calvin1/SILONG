@@ -444,3 +444,61 @@ button, select, textarea, input { font-family: inherit; }
 .audit-filters, .audit-count, .audit-days, .audit-paging { padding-left: var(--space-5); padding-right: var(--space-5); }
 .audit-panel > .notice-error, .audit-panel > .empty { margin-left: var(--space-5); margin-right: var(--space-5); }
 .audit-filters input { box-sizing: border-box; height: 40px; border: 1px solid #9fb4c6; border-radius: var(--radius-md); padding: 0 var(--space-2); font-size: 0.95rem; background: #fff; color: inherit; }
+
+/* ---------- 14. Phone text and touch sizes (below 768 px) ----------
+   One scale for every phone screen, from 320 px to 430 px wide. The smallest text is 12 px, body text 15 to 16 px,
+   card titles 17 to 18 px. Inputs are 16 px: a smaller input makes an iPhone zoom in when it is tapped.
+   Buttons and chips are at least 40 px tall, the main buttons 44 px (--tap-min). */
+@media (max-width: 767px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  .phone {
+    --ph-xs: 0.75rem;                              /* 12 px: badges, tags */
+    --ph-sm: clamp(0.8125rem, 3.5vw, 0.875rem);    /* 13 to 14 px: second lines, buttons, chips */
+    --ph-body: clamp(0.9375rem, 4vw, 1rem);        /* 15 to 16 px: normal text */
+    --ph-title: clamp(1.0625rem, 4.6vw, 1.125rem); /* 17 to 18 px: card titles */
+    --ph-h1: clamp(1.25rem, 5.6vw, 1.375rem);      /* 20 to 22 px: page titles */
+    font-size: var(--ph-body);
+    line-height: 1.45;
+  }
+  .phone button { font-size: inherit; } /* a button does not take the page size by itself (it was about 13 px) */
+
+  /* Header and bottom bar */
+  .phone-head { gap: var(--space-2); }
+  .phone-head img { height: clamp(22px, 6.5vw, 26px); }
+  .phone-head .topbar-name { min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ph-body); font-weight: 600; }
+  .phone-nav span { font-size: var(--ph-xs); }
+  .phone-nav em { min-width: 20px; height: 20px; font-size: var(--ph-xs); }
+
+  /* Buttons, chips, tags */
+  .phone .btn { min-height: var(--tap-min); font-size: var(--ph-sm); }
+  .phone .btn-sm { min-height: 36px; font-size: var(--ph-sm); }
+  .phone .pill { min-height: 40px; font-size: var(--ph-sm); }
+  .phone .link-btn { font-size: var(--ph-sm); }
+  .phone .chip, .phone .audit-tag, .phone .tab-badge { font-size: var(--ph-xs); }
+
+  /* Report cards and the report screen */
+  .phone .card-kind { font-size: var(--ph-sm); }
+  .phone .card .card-title { font-size: var(--ph-title); }
+  .phone .card-place, .phone .card-gone, .phone .live-sub { font-size: var(--ph-sm); }
+  .phone .details { font-size: var(--ph-sm); }
+  .phone-detail-body h1 { font-size: var(--ph-h1); }
+
+  /* More, Content, Accounts, Audit log, Facilities */
+  .phone .more-row { font-size: var(--ph-body); }
+  .phone .more-row small { font-size: var(--ph-sm); }
+  .phone .content-heading h1 { font-size: var(--ph-h1); }
+  .phone .content-heading p, .phone .panel-head p, .phone .content-meta, .phone .cell-sub, .phone .cell-warn, .phone .audit-meta, .phone .field-note { font-size: var(--ph-sm); }
+  .phone .panel-head h2, .phone .content-item h3, .phone .audit-day-title { font-size: var(--ph-title); }
+  .phone .ptable, .phone .history-item, .phone .history-now, .phone .history-msg { font-size: var(--ph-sm); }
+  .phone .field-label, .phone .chars, .phone .history-sub, .phone .history-foot { font-size: var(--ph-xs); }
+  .phone .dialog h2 { font-size: var(--ph-title); }
+
+  /* Inputs: 16 px, so an iPhone does not zoom in */
+  .phone input:not([type="checkbox"]):not([type="radio"]), .phone select, .phone textarea { font-size: 16px; }
+}
+
+/* A short phone screen (for example 640 px tall): a lower header and bottom bar leave more room for the content. */
+@media (max-width: 767px) and (max-height: 680px) {
+  .phone-head { height: 56px; }
+  .phone-nav button { min-height: 56px; }
+}
