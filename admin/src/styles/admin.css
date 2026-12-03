@@ -104,22 +104,21 @@ button, select, textarea, input { font-family: inherit; }
 /* ---------- 6. Live map (computer) ---------- */
 .live { display: flex; height: 100%; }
 
-/* Left panel: Reports heading, Status and Type chips, the report cards */
+/* Left panel: Reports heading, type tabs, status chips and report cards */
 .live-list { width: min(520px, 45vw); flex: none; background: #fff; border-right: 1px solid var(--admin-line); display: flex; flex-direction: column; min-height: 0; }
 .live-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
 .live-head h1 { margin: 0; font-family: var(--font-heading); font-size: 1.35rem; color: var(--admin-ink); }
 .live-head p { margin: 2px 0 0; color: #4a6479; font-size: var(--ui-text-small); }
 .live-sub { color: #4a6479; font-size: var(--ui-text-small); margin: var(--space-2) var(--space-4); }
-.filter-toggle { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1.5px solid var(--admin-line); background: #fff; color: var(--admin-ink); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
-.filter-toggle:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.filter-toggle.is-open { background: #eaf2fa; border-color: var(--color-primary); color: var(--color-primary); }
+.report-tabs { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 4px; margin: var(--space-3) var(--space-4) 0; padding: 4px; border-radius: var(--radius-md); background: #edf3f8; }
+.report-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 38px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: #4a6479; font-size: 0.82rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.report-tab:hover { color: var(--color-primary); }
+.report-tab.is-active { background: #fff; color: var(--admin-ink); box-shadow: 0 1px 3px rgb(15 47 72 / 0.16); }
+.report-tab-count { min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: var(--radius-pill); background: #dfeaf3; color: var(--admin-ink); font-size: 0.72rem; line-height: 20px; text-align: center; }
+.report-tab.is-active .report-tab-count { background: var(--color-primary); color: #fff; }
 .filter-chevron { font-size: 0.75rem; }
-.filter-summary { margin: var(--space-3) 0 var(--space-2); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--admin-line); color: #4a6479; font-size: 0.85rem; }
-.filter-summary strong { color: var(--admin-ink); }
-.filter-block { display: flex; flex-direction: column; padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--admin-line); margin-bottom: var(--space-2); }
-.filter-block[hidden] { display: none; } /* "display: flex" above would otherwise keep it visible */
-.filter-block .chip-row { padding-top: 4px; }
-.filter-label { padding: var(--space-3) var(--space-4) 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #4a6479; }
+.report-statuses { margin-bottom: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--admin-line); }
+.report-statuses .pill { min-height: 32px; padding: 0 10px; font-size: 0.8rem; }
 .cards { overflow-y: auto; flex: 1; }
 
 /* The map, with the Map box (Show facilities and the legend) top right and the + and - under it */

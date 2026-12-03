@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 50 — Admin: Live map report type tabs
+The Live map list now has All, Help requests and Hazards tabs with counts of open reports. A tab filters both the report list and map; the status chips and Show facilities control remain. Frontend only: `LiveMapPage.tsx`, `useReports.ts`, `admin.css`.
+Backend owner: no backend change; admin owner, please review the listed admin files.
+
 ## Update 49 — Frontend: smooth menu exit
 On phones, closing the menu now slides it off screen while the backdrop fades away. The menu stays mounted until the 200 ms exit finishes; when reduced motion is enabled, it closes immediately. Dashboard action-panel exits are unchanged.
 Backend owner: no backend change; please review `HamburgerMenu.tsx`, `HamburgerMenu.css` and `MapPage.tsx`.

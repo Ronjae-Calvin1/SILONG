@@ -4,10 +4,16 @@ import type { AdminReport, ReportQuery } from "../api/types";
 import { useSummary } from "../summary";
 import { isOpen } from "./format";
 
-// Desktop: all, new, handling, resolved. Phone: new, mine, handling, resolved.
+// Desktop status filters: all, new, handling, resolved. Phone: new, mine, handling, resolved.
 export type Filter = "all" | "new" | "handling" | "resolved" | "mine";
-// Desktop "Type" chips: every report, only help requests, or only hazards (the server's `kind`).
+// Report-type tabs: every report, only help requests, or only hazards (the server's `kind`).
 export type KindFilter = "all" | "help" | "hazard";
+
+export interface ReportTabCounts {
+  all: number;
+  help: number;
+  hazard: number;
+}
 
 // "All" sends no status at all: open reports only, as decided.
 function queryFor(f: Filter): ReportQuery {
@@ -69,10 +75,11 @@ interface Data {
 
 export function useReports(filter: Filter, position: { latitude: number; longitude: number } | null, kind: KindFilter = "all") {
   const [data, setData] = useState<Data | null>(null);
-  // The badge counts are polled once for the whole console (SummaryProvider), on the same 10-second rhythm.
+  // Summary provides status totals; tab counts come from the open report list below.
   const { summary, refreshSummary } = useSummary();
   const [hasNewHelp, setHasNewHelp] = useState(false);
   const [newHelp, setNewHelp] = useState<AdminReport | null>(null);
+  const [tabCounts, setTabCounts] = useState<ReportTabCounts | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [reload, setReload] = useState(0);
   const lat = position?.latitude;
@@ -94,10 +101,15 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
           query.longitude = lng;
         }
         if (!full && since) query.since = since;
-        const answer = await api.getReports(query);
+        const [answer, openReports] = await Promise.all([api.getReports(query), api.getReports({})]);
         if (cancelled) return;
         polls += 1;
         since = answer.server_time;
+        setTabCounts({
+          all: openReports.items.length,
+          help: openReports.items.filter((r) => r.kind === "help").length,
+          hazard: openReports.items.filter((r) => r.kind === "hazard").length,
+        });
         setData((prev) => ({
           filter,
           kind,
@@ -153,6 +165,7 @@ export function useReports(filter: Filter, position: { latitude: number; longitu
     loaded: current !== null,
     serverTime: current?.serverTime ?? null,
     summary,
+    tabCounts,
     hasNewHelp,
     newHelp,
     error,
