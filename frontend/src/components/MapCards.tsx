@@ -45,9 +45,19 @@ type HazardProps = Where & {
   hazard: NearbyHazard;
   onClose: () => void;
   onSeeToo: (hazard: NearbyHazard) => void;
+  onGone: (hazard: NearbyHazard) => Promise<void>;
 };
 
-export function HazardCard({ hazard, origin, hasUserLocation, facilities, now, onClose, onSeeToo }: HazardProps) {
+export function HazardCard({ hazard, origin, hasUserLocation, facilities, now, onClose, onSeeToo, onGone }: HazardProps) {
+  const [working, setWorking] = useState(false);
+  async function sendGone() {
+    setWorking(true);
+    try {
+      await onGone(hazard);
+    } finally {
+      setWorking(false);
+    }
+  }
   return (
     <CardShell label={`Hazard: ${hazard.category ?? "Hazard"}`} onClose={onClose}>
       <p className="map-card-kicker map-card-kicker-hazard">Verified hazard</p>
@@ -56,6 +66,9 @@ export function HazardCard({ hazard, origin, hasUserLocation, facilities, now, o
       <p className="map-card-note">Checked by an Admin. This is the approximate spot, not the exact place.</p>
       <button type="button" className="map-card-btn" onClick={() => onSeeToo(hazard)}>
         I see this too
+      </button>
+      <button type="button" className="map-card-btn map-card-btn-light" disabled={working} onClick={sendGone}>
+        It is gone
       </button>
     </CardShell>
   );

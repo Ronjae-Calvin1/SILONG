@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 43 — Frontend: "It is gone" button for hazards
+A hazard card of another person now has an "It is gone" button next to "I see this too". It sends the person's position once to `POST /api/hazards/{id}/gone` (not stored) and shows "Thanks. An Admin will check this again."; without location it shows "Turn on location to say a hazard is gone." and sends nothing. Server errors such as "You need to be near this hazard to say it is gone." are shown as written. The hazard is never hidden.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 42 — Take it for hazards, and faster refresh on the user site
 The hazard card in the admin console now has "Take it" and "Release", like a help request: taking a hazard marks its group as Being handled and the sender sees it in the tracker. The user site now reads its own reports and the Verified hazards every 20 seconds instead of every 60, so an Admin's Verify, Take it or Resolve shows up sooner (the server limit of 60 reads a minute per phone and per IP is not reached). No route or field changed.
 Backend owner: no backend change; admin owner, please review `admin/src/components/ReportActions.tsx`.

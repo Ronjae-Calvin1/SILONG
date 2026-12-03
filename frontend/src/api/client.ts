@@ -106,6 +106,9 @@ export const api = {
   getMyReports: () => request<MyReportItem[]>("/reports/mine", { phone: true }),
   // Cancel one of this phone's own reports. The server only allows it while the report is still New.
   cancelReport: (id: number) => request<ReportCancelled>(`/reports/${id}/cancel`, { method: "POST", phone: true }),
+  // "It is gone": ask an Admin to check a hazard again. The position is used for this answer only; the server does not keep it.
+  markHazardGone: (id: number, latitude: number, longitude: number) =>
+    request<{ ok: boolean }>(`/hazards/${id}/gone`, { method: "POST", body: { latitude, longitude }, phone: true }),
   // Weather for Batangas City: now and the next days. The server keeps it for 10 minutes.
   getWeather: () => request<Weather>("/weather"),
   // Advisories posted by Admins: pinned first, then newest first.
