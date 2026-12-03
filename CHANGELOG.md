@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 55 — Admin phone: bottom bar icons and "Facilities" name
+The phone admin bottom bar now shows an icon above each label, a taller header, and new-item badges that screen readers can read (merged from `feature/fix-admins`). The third tab is now called **Facilities** instead of Places, the same name as the desktop tab and the user site. Also in `main` without a pull request: the All tab on the Live map no longer shows a count badge (`2d59373`), and the map zoom + and − buttons have a new look (`10f3eef`).
+Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `LiveMapPage.tsx`, `admin.css` and `docs/ADMIN_FRONTEND_HANDOFF.md`.
+
 ## Update 54 — Admin: make the Audit log easier to read
 Audit entries now show plain-language sentences with colored action tags, concise readable detail summaries, day grouping, and `SIL-0008` report references. Sensitive values remain redacted; unknown actions keep a readable fallback. Filters, paging and total counts are unchanged.
 Backend owner: no backend change; admin owner, please review `AuditLogPanel.tsx`, `activityUtils.ts` and `admin.css`.
