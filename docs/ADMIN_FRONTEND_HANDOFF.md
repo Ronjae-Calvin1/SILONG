@@ -278,7 +278,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 
 - Name: `GET /api/me` (or the sign-in answer). The mockup shows "Responder · jsantos": there is **one** `name` field (also the sign-in name); show the name only, no role, no separate username.
 - **Change password** -> 2.9. **Signs out by itself after 30 minutes without use**: `idle_timeout_minutes` (1.1).
-- **My recent actions**: `GET /api/admin/me/activity?limit=20` (1 to 100) -> `handled_today` ("Handled 6 reports today": different reports you took and kept, resolved, marked false or verified since local midnight, `today_starts_at`), `server_time`, `items` (`id`, `created_at`, `action`, `target`, `detail`; your own actions only; every `auth.*` entry (sign-ins, sign-outs, automatic locks and password changes) is left out). "Today" uses the server setting `ADMIN_DAY_UTC_OFFSET_HOURS` (default 8). The name menu says "My recent actions (sign-ins are not listed)". Sign out is above the activity list on phone Me.
+- The **My recent actions** panel and **Handled today** number are no longer shown in the admin name menu or phone Me screen (A4). The backend route `GET /api/admin/me/activity` remains available, but the admin frontend no longer calls it.
 - **Call the control room**: `control_room_number` from `GET /api/admin/contact-settings`; `null` = not set: show "Number not set yet" and no call button; else a `tel:` link. The mockup says "Number set by the Super admin": say "set by an Admin". (There is no designed screen to set it: 2.4.)
 - **Sign out**: `POST /api/auth/sign-out`.
 - Footnote in the mockup ("managed by a Super admin on a computer"): say "managed by an Admin on a computer".

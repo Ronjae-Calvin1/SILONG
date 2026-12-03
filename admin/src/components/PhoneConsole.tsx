@@ -12,7 +12,6 @@ import { distanceText, placeText, reportTitle } from "./format";
 import PhonePlaces from "./PhonePlaces";
 import { useReports, type Filter } from "./useReports";
 import ChangePasswordDialog from "./ChangePasswordDialog";
-import { ActivityPanel } from "./ActivityPanel";
 
 type Tab = "reports" | "map" | "places" | "me";
 const FILTERS: { id: Filter; label: string }[] = [
@@ -226,7 +225,6 @@ export default function PhoneConsole() {
             <p className="live-sub">Accounts, emergency numbers and advisories are managed by an Admin on a computer.</p>
             <button className="btn btn-outline" onClick={() => setPasswordDialog(true)}>Change password</button>
             <button className="btn btn-danger me-signout" onClick={signOut}>Sign out</button>
-            <ActivityPanel />
           </section>
         )}
       </main>
