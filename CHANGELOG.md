@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 57 — Admin phone: one text size scale
+On a phone, the admin console now uses one text scale: nothing smaller than 12 px, body text 15 to 16 px, card titles 17 to 18 px and page titles 20 to 22 px, growing a little from 320 px to 430 px wide. Buttons now use the page size (before, the browser made them about 13 px); main buttons are 44 px tall and chips 40 px. Inputs are 16 px so an iPhone does not zoom in. A long Admin name in the header ends with "…", and on a short screen the header and bottom bar are lower. `docs/FRONTEND_TODO.md` has a new section 9 with the agreed admin phone parts P0 to P7. Computer layout unchanged.
+Backend owner: no backend change; admin owner, please review `admin.css`.
+
 ## Update 56 — Admin phone: "More" tab with Content, Accounts and Audit log
 The last tab of the phone admin bottom bar is now **More** (three dots) instead of Me. It keeps the name, the sign-out time, the control-room call, Change password and Sign out, and adds a list: Content, Accounts and Audit log. Each opens the same screen as the desktop, with "← Back to More" at the top; on a phone the Accounts and Blocked phones tables show one card per row. The README line about the admin side is also corrected (the recent-actions panel was removed in Update 53), and `docs/ADMIN_FRONTEND_HANDOFF.md` is restored: in Update 55 it was replaced by a copy of `CHANGELOG.md` by mistake.
 Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `BlockedPhonesPanel.tsx` and `admin.css`.

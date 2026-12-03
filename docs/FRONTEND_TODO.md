@@ -546,3 +546,16 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 - [ ] Admin facility box: coordinates and a Navigate link when the address is only "Batangas City".
 - [ ] Highlight hazards with no new reports for 6 hours.
 - [ ] `fix/maplibre-6`, the 4 old lint warnings in `frontend/`, tick the finished user-site items in section 4.
+
+## 9. Next: admin console on a phone (agreed 2026-12-04)
+
+One branch per part, in this order. Tick a part only when it is merged; write "not tested" in the PR for anything not checked on a phone.
+
+- [x] **P0** `fix/admin-phone-type-scale`: one text scale for phone screens (12 px smallest, body 15 to 16 px, card titles 17 to 18 px, inputs 16 px), buttons and chips at least 40 px tall, long names cut with "…", a lower header and bottom bar on short screens. Check at 320, 360, 390, 412 and 430 px wide and on a 640 px tall screen.
+- [ ] **P1** `feature/admin-report-card-style`: new report card look like the phone mockup (white rounded card, thicker color edge, bigger title, chip with an icon), the same card on phone and desktop; keep the unread dot, light blue background and bold title. The order stays (server rule); clearer label "Help requests first, then longest waiting" if Diana agrees.
+- [ ] **P2** `feature/admin-phone-report-tabs`: phone Reports tabs All / Help requests / Hazards with unread badges; status chips All, New, Mine, Handling, Resolved in one row that scrolls sideways.
+- [ ] **P3** `feature/admin-phone-map-legend`: no zoom + and - on the phone (desktop keeps them); a Legend like the desktop one (facilities included) just above the bottom bar, opening upward, folded at first, hidden while a pin card is open.
+- [ ] **P4** `feature/admin-phone-map-card`: the floating pin card keeps its style; its content follows the mockup detail (kind, chip, title, Location, Distance, Same area, Contact for a help request); buttons stay as today (Take it or Release, Call, Navigate, Resolve, Mark false, Open) in two columns; at most about half the screen, scrolling inside.
+- [ ] **P5** `feature/admin-phone-map-extras`: a My location button and a blue dot for the Admin; counts on the Reports and Hazards layer chips; tapping the red "New: Needs help" alert moves the map to its pin. Later: grouping pins when zoomed out.
+- [ ] **P6** `feature/admin-phone-facilities-tabs`: phone Facilities tabs Waiting for approval, Removed, Rejected, History (as the desktop). History: pick a facility (one with a status sent by a user first), see its history, fix the status there; this replaces "Fix a status".
+- [ ] **P7** `feature/admin-phone-more-polish`: More shows a name card with initials and "Admin"; Content, Accounts, Audit log and the report detail get a top bar like the user site menu pages (blue bar, back chevron, page title); Content Refresh becomes a small icon button at the right; the section chips are bigger, in a 2 x 2 grid.
