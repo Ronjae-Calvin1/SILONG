@@ -558,7 +558,7 @@ One branch per part, in this order. Tick a part only when it is merged; write "n
 - [x] **P4** `feature/admin-phone-map-card`: the floating pin card keeps its style; its content follows the mockup detail (kind, chip, title, Location, Distance, Same area, Contact for a help request); buttons stay as today (Take it or Release, Call, Navigate, Resolve, Mark false, Open) in two columns; at most about half the screen, scrolling inside.
 - [x] **P5** `feature/admin-phone-map-extras`: a My location button and a blue dot for the Admin; counts on the Reports and Hazards layer chips; tapping the red "New: Needs help" alert moves the map to its pin. Later: grouping pins when zoomed out.
 - [x] **P6** `feature/admin-phone-facilities-tabs`: phone Facilities tabs Waiting for approval, Removed, Rejected, History (as the desktop). History: pick a facility (one with a status sent by a user first), see its history, fix the status there; this replaces "Fix a status".
-- [ ] **P7** `feature/admin-phone-more-polish`: More shows a name card with initials and "Admin"; Content, Accounts, Audit log and the report detail get a top bar like the user site menu pages (blue bar, back chevron, page title); Content Refresh becomes a small icon button at the right; the section chips are bigger, in a 2 x 2 grid.
+- [x] **P7** `feature/admin-phone-more-polish`: More shows a name card with initials and "Admin"; Content, Accounts, Audit log and the report detail get a top bar like the user site menu pages (blue bar, back chevron, page title); Content Refresh becomes a small icon button at the right; the section chips are bigger, in a 2 x 2 grid.
 
 Desktop and user site (added 2026-12-04):
 

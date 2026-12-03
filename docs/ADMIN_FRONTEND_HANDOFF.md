@@ -280,7 +280,7 @@ Badges: `GET /api/admin/summary` -> `new_reports` (Reports badge and "New 4"), `
 
 ### 3.4 More (was "Me")
 
-The last tab is **More** (three dots). It shows the cards below, then a list: **Content**, **Accounts** (Admins, Blocked phones, Audit log) and **Audit log** (a short way to the same log). Each opens the desktop screen inside More with "← Back to More" at the top. Tapping More in the bottom bar again shows the list.
+The last tab is **More** (three dots). It starts with a name card (initials in a circle, the name, "Admin"), then the cards below, then a list: **Content**, **Accounts** (Admins, Blocked phones, Audit log) and **Audit log** (a short way to the same log). Each opens the desktop screen inside More under a white top bar with a back chevron and the page name (the same bar as a report page). On the phone, Content's Refresh is a small round icon at the right and the section buttons are a 2 x 2 grid (Accounts: two, then one full row). Tapping More in the bottom bar again shows the list.
 
 
 - Name: `GET /api/me` (or the sign-in answer). The mockup shows "Responder · jsantos": there is **one** `name` field (also the sign-in name); show the name only, no role, no separate username.

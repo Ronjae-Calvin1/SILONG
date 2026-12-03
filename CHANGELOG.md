@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 64 — Admin phone: More screen polish
+The phone More screen starts with a name card: the initials in a blue circle, the name and "Admin". Content, Accounts and Audit log now open under the same white top bar as a report page (a large back chevron and the page name) instead of the "← Back to More" link, and the page name is not repeated below it. On the phone, Content's Refresh is a small round icon at the right of the description (on the computer it keeps the word, with an icon), and the section buttons (Advisories, Official sources, Emergency numbers, Contact settings; Admins, Blocked phones, Audit log) are bigger, in a 2 x 2 grid. The four Facilities tabs (Update 63) are also a 2 x 2 grid, so they fit on a 320 px screen.
+Backend owner: no backend change; admin owner, please review `PhoneConsole.tsx`, `ContentPage.tsx` and `admin.css`.
+
 ## Update 63 — Admin phone: Facilities tabs like the computer
 The phone Facilities screen now has the same four parts as the computer, as tabs: **Waiting** (for approval: Approve, Reject, Edit), **Removed** (Restore, and Delete now with the typed-name check), **Rejected** (Approve, Delete now) and **History**. History picks a facility on the map (one whose latest status was sent by a user comes first, as on the computer), shows its status now and its whole status history, and has Fix the status, Correct capacity and Remove (evacuation centers). This replaces the old "Fix a status" list. Editing the details of a facility already on the map stays on the computer.
 Backend owner: no backend change; admin owner, please review `PhonePlaces.tsx` and `admin.css`.

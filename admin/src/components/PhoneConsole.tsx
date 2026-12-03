@@ -50,6 +50,14 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "resolved", label: "Resolved" },
 ];
 
+// "Juan Santos" -> "JS", "dimmy" -> "DI": the round badge on the More screen.
+function initials(name: string): string {
+  const words = name.trim().split(/[\s._-]+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+
 function PhoneNavIcon({ name }: { name: Tab }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
@@ -431,9 +439,7 @@ export default function PhoneConsole() {
 
         {tab === "more" && morePage !== null && (
           <section className="phone-more-page">
-            <button className="link-btn back" onClick={() => setMorePage(null)}>
-              ← Back to More
-            </button>
+            <PhonePageBar title={MORE_PAGES.find((p) => p.id === morePage)?.label ?? "More"} backLabel="Back to More" onBack={() => setMorePage(null)} />
             {morePage === "content" && <ContentPage />}
             {morePage === "accounts" && <AccountsPage />}
             {morePage === "audit" && (
@@ -446,8 +452,14 @@ export default function PhoneConsole() {
 
         {tab === "more" && morePage === null && (
           <section className="phone-me">
-            <div className="me-card">
-              <strong>{user?.name}</strong>
+            <div className="me-profile">
+              <span className="me-avatar" aria-hidden="true">
+                {initials(user?.name ?? "")}
+              </span>
+              <span className="me-who">
+                <strong>{user?.name}</strong>
+                <small>Admin</small>
+              </span>
             </div>
             <div className="me-card">
               <strong>Signs out by itself</strong>
