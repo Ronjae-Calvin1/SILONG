@@ -190,15 +190,22 @@ button, select, textarea, input { font-family: inherit; }
 .pin-place-clinic { background: #00838f; }
 .pin-selected { outline: 3px solid #0f2f48; transform: scale(1.2); }
 
-.pin-pulse { animation: pin-pulse 1.6s ease-out infinite; }
-@keyframes pin-pulse {
-  0% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 0 rgb(185 74 72 / 0.7); }
-  70% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 16px rgb(185 74 72 / 0); }
-  100% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 0 rgb(185 74 72 / 0); }
+.pin-pulse-help { animation: pin-pulse-help 1.6s ease-out infinite; }
+@keyframes pin-pulse-help {
+  0% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 3px rgb(185 74 72 / 0.9); }
+  55% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 20px rgb(185 74 72 / 0.35); }
+  100% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 22px rgb(185 74 72 / 0); }
+}
+.pin-pulse-hazard { animation: pin-pulse-hazard 1.8s ease-out infinite; }
+@keyframes pin-pulse-hazard {
+  0% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 3px rgb(200 150 43 / 0.7); }
+  55% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 14px rgb(200 150 43 / 0.3); }
+  100% { box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 16px rgb(200 150 43 / 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pin-pulse { animation: none; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 5px rgb(185 74 72 / 0.45); }
+  .pin-pulse-help { animation: none; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 5px rgb(185 74 72 / 0.75); }
+  .pin-pulse-hazard { animation: none; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4), 0 0 0 4px rgb(200 150 43 / 0.65); }
 }
 
 .facility-popup { z-index: 3; }

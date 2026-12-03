@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 52 — Admin: unread map-pin pulses
+New unread reports pulse on the admin map: help requests in red and hazards in softer amber. Pulsing stops when a report is opened or taken, or five minutes after it was created; reduced-motion users see a still ring. The original missing-pulse symptom was caused by reduced-motion settings: enabling Windows animation effects restored the pulse.
+Backend owner: no backend change; please review `LiveMap.tsx`, `LiveMapPage.tsx`, `PhoneConsole.tsx` and `admin.css`.
+
 ## Update 51 — Admin: unread report indicators
 Unread open reports are highlighted with a blue dot and stronger title. Opening a report marks it as read; unread counts appear on the Live map type tabs. Read ids are stored per browser in localStorage and pruned after reports leave the open list.
 Backend owner: no backend change; please review `LiveMapPage.tsx`, `PhoneConsole.tsx`, `ReportCard.tsx`, `useReports.ts` and `admin.css`.
