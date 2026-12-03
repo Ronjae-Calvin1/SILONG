@@ -10,8 +10,7 @@ gives short, clear answers.
   chatbot right away, with no sign-up and no login.
 - Admin accounts: **Admins** sign in (one role; every Admin can do everything). There is no
   public sign-up. The admin console has sign-in, Live map, Facilities, Content, Accounts (Admins,
-  Blocked phones and Audit log), Change password and personal recent actions. Only the Chatbot tab
-  remains a placeholder.
+  Blocked phones and Audit log), Change password and personal recent actions.
 - Mobile first, but online only. There is no offline mode and the site is not
   meant to be installed on the home screen.
 - Official advisories (PAGASA, NDRRMC, the city) always come first.
@@ -40,12 +39,12 @@ Admin frontend developer: [`docs/ADMIN_FRONTEND_HANDOFF.md`](docs/ADMIN_FRONTEND
 | Emergency contacts | Red phone button that opens numbers to call with one tap. An Admin edits the numbers; 911 and 143 Philippine Red Cross are filled in until the Batangas City CDRRMO confirms the others. | Working on the server (`GET /api/emergency-numbers`, Admin edit endpoints). The user site reads the server list and keeps a fixed 911 and 143 list only as a fallback |
 | Early warning alerts | Bottom panel with weather, official warnings and updates. Advisories are posted by hand by an Admin and can be pinned; only sources on the official list count as official. Nothing is fetched automatically. | Working on the server (`GET /api/advisories`, Admin endpoints). The user site reads it |
 | Incident report | Report an incident with a location from GPS or a point on the map. | Working. The form sends the report to the server (`POST /api/reports`, see the next rows). Only an unfinished form is kept on the phone |
-| AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder by default; Gemini provider built but OFF.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). With `CHAT_PROVIDER=gemini` and a key, the model only picks a guide entry and the answer is that entry's own text. No key or AI is needed for the default or the tests. The guide editor is not built |
+| AI chatbot | One question in, one short answer out, from a checked guide only. No follow-ups and no live place status. Every answer ends with "AI-generated. Follow official advisories first." | **Placeholder by default; Gemini provider built but OFF.** `POST /api/chat` works and gives a fixed answer (Silo is not available yet, call 911, follow official advisories). With `CHAT_PROVIDER=gemini` and a key, the model only picks a guide entry and the answer is that entry's own text. No key or AI is needed for the default or the tests. The guide is the file `backend/app/chat_guide.json`, edited by a person in the repo (there is no editor in the admin console) |
 | Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working. The user site sends reports, shows My Reports and your own report pins, shows nearby Verified hazards on the map and has a "Hazards near me" button. The admin console Live map lists reports and has the actions |
 | Admin side | Reports list, map, places and a resolve step. Phone and computer layouts. | The endpoints work on the server: reports (list, take, resolve, mark false, verify), places (approve, reject, remove, restore) and status corrections (override, capacity). The admin console has the screens for these: the Live map (reports) and Facilities (places and status corrections), on computer and phone (the phone has fewer place actions) |
 | Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | The admin console has sign in, session handling, idle sign-out, the Accounts screens for Admins and Blocked phones, and Change password on desktop and phone |
 | Audit log | Every admin action is recorded with the person's name. Admins can review and filter the log. | The desktop Accounts tab has a newest-first Audit log with action, actor, person and date filters, paging and a total count. The name menu and phone Me show the signed-in Admin's recent actions |
-| Admin side (content and accounts) | Reports, map, Facilities, advisories, emergency numbers, accounts and audit log. Computer and phone layouts where specified. | The admin console has Live map, Facilities, desktop Content and Accounts (Admins, Blocked phones, Audit log), Change password and personal recent actions. Accounts, Audit log and Blocked phones are computer-only; phone Me has Change password and recent actions. Only the Chatbot tab remains a placeholder. Permanent delete of a place is in Facilities |
+| Admin side (content and accounts) | Reports, map, Facilities, advisories, emergency numbers, accounts and audit log. Computer and phone layouts where specified. | The admin console has Live map, Facilities, desktop Content and Accounts (Admins, Blocked phones, Audit log), Change password and personal recent actions. Accounts, Audit log and Blocked phones are computer-only; phone Me has Change password and recent actions. Permanent delete of a place is in Facilities |
 | FAQs, support and "My reports and places" | Menu pages. | Working. The menu has About SILONG, My Suggested Places, My Reports and FAQs and help, with Contact support (email and number read from the server). The FAQs are a fixed list in the code |
 
 Status is based on the code in this repository. Anything marked "Not built
@@ -515,7 +514,7 @@ Admin set by hand stays until unlocked. An Admin cannot reset their own password
 that way (use change-password). Both actions are audited; passwords are never logged or
 sent back.
 
-The admin console has sign-in, account management, the audit log and Change password. The Chatbot tab is the only placeholder.
+The admin console has sign-in, account management, the audit log and Change password. It has no placeholder tabs.
 
 ## Help requests and hazard reports
 
@@ -961,12 +960,8 @@ SILONG/
 
 Based on the project documentation (`docs/FRONTEND_TODO.md`, section 8) and `CHANGELOG.md`:
 
-- Admin console: only the Chatbot tab is still a placeholder; its guide and editor have no backend support.
-- Chatbot: the fixed placeholder answer works. A checked guide, editor and wrong-answer report need backend support,
-  followed by an AI provider (see "Plugging in an AI later").
+- Chatbot: the fixed placeholder answer works. The guide is a file in the repo (`backend/app/chat_guide.json`) that a person edits; a wrong-answer report needs backend support, followed by an AI provider (see "Plugging in an AI later").
 - User site, Part 3: the phone layout, following the phone mockup.
-- Verified hazards: today `NEAR_ME_KM=30` in `backend/.env` is needed to see every
-  Verified hazard in the city; the default is 1 km (`CHANGELOG.md`, Update 26). A public
-  endpoint for Verified hazards only would remove that.
+- Verified hazards: the map reads `GET /api/hazards/verified`, so it no longer needs `NEAR_ME_KM=30` in `backend/.env`. "Hazards near me" is a 1 km filter in the frontend (`NEAR_ME_KM = 1` in `MapPage.tsx`).
 - Cancel a report: the user site can cancel a report while it is New, from the map card and from My Reports.
-- "It is gone" button for hazards: the user site has an "It is gone" button on a hazard card. It needs location on, asks an Admin to check the hazard again, never hides it, and does not keep the position. The admin console does not show the gone flags yet.
+- "It is gone" button for hazards: the user site has an "It is gone" button on a hazard card. It needs location on, asks an Admin to check the hazard again, never hides it, and does not keep the position. The admin console shows an amber "May be gone: please check again" chip when two or more phones said it, and the Admin decides whether to resolve the hazard.

@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 46 — Docs only: Chatbot tab and hazard buttons
+The admin docs no longer say the console has a Chatbot tab. The chatbot guide is the file `backend/app/chat_guide.json`, edited by a person in the repo. `docs/ADMIN_FRONTEND_HANDOFF.md` and `docs/FRONTEND_TODO.md` now say that hazards have Take it and Release, and that the map reads `GET /api/hazards/verified` every 20 seconds. Docs only; please review the wording.
+Backend owner: no backend change; please review the frontend files listed.
+
 ## Update 45 — Admin console: Chatbot tab removed
 The admin console no longer has the "Planned" Chatbot tab or its route. The chatbot guide is a file in the repo (`backend/app/chat_guide.json`) that a person edits, so there is nothing to manage in the console. The phone Me tab text now says that accounts, emergency numbers and advisories are managed by an Admin on a computer. Frontend only.
 Backend owner: no backend change; admin owner, please review `DesktopConsole.tsx` and `PhoneConsole.tsx`.

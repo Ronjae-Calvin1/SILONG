@@ -271,16 +271,16 @@ The admin console has its own link (its own frontend and port). The user site do
 - [x] No admin link, button or text anywhere else on the user screens, the landing page, the FAQs or Contact support.
 - [x] The full list of places that still say Responder, Super admin or Admin sign in is in [`ADMIN_FRONTEND_HANDOFF.md`](ADMIN_FRONTEND_HANDOFF.md), "Leftovers in the user site".
 
-### 4.14 Nearby hazards on the map (not built): `pages/MapPage.tsx`, `components/MapPins.css`, `types/index.ts`
+### 4.14 Hazards on the map: `pages/MapPage.tsx`, `components/MapPins.css`, `types/index.ts`
 
-Today no screen shows hazards from other people. Only the sender's own reports exist (4.10).
+The map shows Verified hazards from other people. "Hazards near me" is a 1 km filter in the frontend.
 
-- [x] Add `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`; the short `lat` and `lng` in the `docs/API.md` intro are wrong). Send `X-Phone-Id` (optional).
+- [x] Add `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`; the short `lat` and `lng` in the `docs/API.md` intro are wrong). Send `X-Phone-Id` (optional). The map no longer calls it; it reads the verified route (see below).
 - [x] Items: `id`, `latitude`, `longitude` (approximate: the middle of a 250 m square, not the real spot), `status` (`unconfirmed` or `verified`), `label` ("Unconfirmed" or "Verified"), `category`. Nothing else is public.
 - [x] Range is 1 km (`NEAR_ME_KM`) from the position you send. The position is not stored. Use the person's location, or the map centre if location is off (check).
-- [x] The map reads every Verified hazard with `GET /api/hazards/verified` (no position needed), once at start and every 60 seconds. `NEAR_ME_KM=30` can be deleted from `backend\.env` after "It is gone" is added (Update 41).
+- [x] The map reads every Verified hazard with `GET /api/hazards/verified` (no position needed), once at start and every 20 seconds (Update 42). `NEAR_ME_KM=30` can be deleted from `backend\.env` now that "It is gone" is in (Update 43).
 - [ ] Draw each hazard as an approximate area or marker (not an exact pin), with its `label` and `category`. Make "Unconfirmed" look different from "Verified". The look is not in the designs file (check).
-- [x] Refresh when the person moves or the map refreshes. Reads are rate limited (429).
+- [x] The map reads again by a timer (every 20 seconds), not when the person moves. Reads are rate limited (429).
 - [ ] A hazard is hidden until 3 different phones report it, and leaves the map when an Admin resolves or marks it false.
 - [x] A help request never appears here. The sender sees only their own status (4.10). Whether the sender also sees their own pin on the map is not in the code (check).
 
@@ -309,7 +309,7 @@ One sign-in screen: name, password, show or hide password. No sign-up. No "Back 
 
 ### 5.2 Admin console (computer: full; phone: simple)
 
-One role, so one console. Computer: top bar with the logo, the ADMIN badge, five tabs (Live map, Places, Content, Chatbot, Accounts), the person's name and Sign out. Phone: header with the logo, the ADMIN badge and the person's name, and a bottom bar with four tabs (Reports, Map, Places, Me). Content, Chatbot and Accounts are computer only in the design.
+One role, so one console. Computer: top bar with the logo, the ADMIN badge, four tabs (Live map, Places, Content, Accounts), the person's name and Sign out. Phone: header with the logo, the ADMIN badge and the person's name, and a bottom bar with four tabs (Reports, Map, Places, Me). Content and Accounts are computer only in the design.
 
 Reports (Live map on a computer; Reports and Map on a phone):
 
@@ -357,7 +357,7 @@ Content (computer):
 - [x] Emergency numbers (`number` max 30, digits and `+ - ( ) * #`, at least 3 digits; `name` max 80; `description` max 140; `category` optional): add `POST /api/admin/emergency-numbers`, edit `PATCH /api/admin/emergency-numbers/{number_id}`, remove `DELETE /api/admin/emergency-numbers/{number_id}` (204), order `PUT /api/admin/emergency-numbers/order` with `ids`: every id once, in the order to show.
 - [x] Contact settings: `GET /api/admin/contact-settings` and `PATCH /api/admin/contact-settings` (`control_room_number`, `support_email`, `support_number`; send only what changes; `null` or empty clears). The control-room number feeds the phone "Call the control room" button; the support pair feeds the user site's Contact support page.
 
-Chatbot (computer): not built on the server. See 5.3.
+Chatbot (computer): the tab was removed (Update 45). The guide is the file `backend/app/chat_guide.json`.
 
 Accounts (computer):
 
@@ -471,7 +471,7 @@ Done when (sign in as "Demo Admin", on a computer):
 - [x] The chat ending line: show it in the answer or in the footer, not both.
 - [ ] `Retry-After`: `main.py` exposes only `X-Total-Count`. A browser on another origin probably cannot read `Retry-After`, so `ApiError.retryAfter` may stay empty. Several 429 messages already say how many minutes to wait. (check)
 - [ ] Rejected places: the sender's phone gets no signal (4.10).
-- [x] In the admin console design, Content, Chatbot and Accounts are shown on a computer only; the phone has Reports, Map, Places and Me. The server does not enforce screen size, and every Admin can call every admin route. Any limit by screen size is a frontend choice.
+- [x] In the admin console design, Content and Accounts are shown on a computer only; the phone has Reports, Map, Places and Me. The server does not enforce screen size, and every Admin can call every admin route. Any limit by screen size is a frontend choice.
 - [x] Where Audit log, Blocked phones and Change password sit on the desktop console: not in the design (see `ADMIN_FRONTEND_HANDOFF.md`).
 - [ ] Whether pending places appear in the list and search (4.4).
 - [ ] Warnings empty text may overclaim (4.7). Show `pinned` or `updated_at` or not.
@@ -535,8 +535,10 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 - [ ] Admin console and user site, following the phone mockup.
 
 ### Later (not planned yet)
-- [x] "It is gone" button for hazards: the user site has it on the public hazard card (needs location on; the position is sent once and not kept; the hazard stays on the map). The admin console shows the gone flags in a later part.
-- [x] Cancel a report: the user site has a "Cancel report" button (map card and My Reports) while the report is New. It asks first, shows the server's message, and takes the pin off the map.
+- [x] "It is gone" button for hazards: the user site has it on the public hazard card (needs location on; the position is sent once and not kept; the hazard stays on the map). The admin console shows an amber "May be gone" chip once 2 phones said it (Update 44).
+- [x] Cancel a report: the user site has a "Cancel report" button (map card and My Reports) while the report is New. It asks first, shows the server's message, and takes the pin off the map. The admin console shows a grey "Cancelled by sender" chip and no buttons (Update 44).
+- [x] Take it and Release for hazards in the admin console (Update 42).
+- [x] The "Planned" Chatbot tab and its route are removed from the admin console (Update 45).
 - [ ] Street or barangay names for report locations (address lookup): to discuss.
 - [ ] README: the admin tab is now "Facilities"; describe the Live map (filters, map box, hazard Resolve).
 - [ ] Admin report cards: "Needs help" (handoff wording) or "Help request" (filter wording).
