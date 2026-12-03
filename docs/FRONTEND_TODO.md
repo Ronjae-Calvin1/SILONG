@@ -278,7 +278,7 @@ Today no screen shows hazards from other people. Only the sender's own reports e
 - [x] Add `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`; the short `lat` and `lng` in the `docs/API.md` intro are wrong). Send `X-Phone-Id` (optional).
 - [x] Items: `id`, `latitude`, `longitude` (approximate: the middle of a 250 m square, not the real spot), `status` (`unconfirmed` or `verified`), `label` ("Unconfirmed" or "Verified"), `category`. Nothing else is public.
 - [x] Range is 1 km (`NEAR_ME_KM`) from the position you send. The position is not stored. Use the person's location, or the map centre if location is off (check).
-- [ ] The map can read every Verified hazard with `GET /api/hazards/verified` (no position needed). `NEAR_ME_KM=30` is then no longer needed once the user site uses it. The user site has not been switched yet, and "Hazards near me" keeps its own 1 km filter and circle in the frontend.
+- [x] The map reads every Verified hazard with `GET /api/hazards/verified` (no position needed), once at start and every 60 seconds. `NEAR_ME_KM=30` can be deleted from `backend\.env` after "It is gone" is added (Update 41).
 - [ ] Draw each hazard as an approximate area or marker (not an exact pin), with its `label` and `category`. Make "Unconfirmed" look different from "Verified". The look is not in the designs file (check).
 - [x] Refresh when the person moves or the map refreshes. Reads are rate limited (429).
 - [ ] A hazard is hidden until 3 different phones report it, and leaves the map when an Admin resolves or marks it false.
