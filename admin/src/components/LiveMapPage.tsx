@@ -73,7 +73,7 @@ export default function LiveMapPage() {
 
         <div className="report-tabs" role="group" aria-label="Filter reports by type">
           {REPORT_TABS.map((tab) => {
-            const count = tabCounts?.[tab.id];
+            const count = tab.id === "all" ? undefined : tabCounts?.[tab.id];
             return (
               <button
                 key={tab.id}
