@@ -10,7 +10,7 @@ gives short, clear answers.
   chatbot right away, with no sign-up and no login.
 - Admin accounts: **Admins** sign in (one role; every Admin can do everything). There is no
   public sign-up. The admin console has sign-in, Live map, Facilities, Content, Accounts (Admins,
-  Blocked phones and Audit log), Change password and personal recent actions.
+  Blocked phones and Audit log) and Change password.
 - Mobile first, but online only. There is no offline mode and the site is not
   meant to be installed on the home screen.
 - Official advisories (PAGASA, NDRRMC, the city) always come first.
@@ -43,7 +43,7 @@ Admin frontend developer: [`docs/ADMIN_FRONTEND_HANDOFF.md`](docs/ADMIN_FRONTEND
 | Help requests and hazard reports (replaces the incident report form) | "I need help" goes to Admins only and is never shown on the map. A hazard report shows to nearby people as an approximate spot, "Unconfirmed" after 3 reports from 3 phones, "Verified" once an admin checks it. | Working. The user site sends reports, shows My Reports and your own report pins, shows nearby Verified hazards on the map and has a "Hazards near me" button. The admin console Live map lists reports and has the actions |
 | Admin side | Reports list, map, places and a resolve step. Phone and computer layouts. | The endpoints work on the server: reports (list, take, resolve, mark false, verify), places (approve, reject, remove, restore) and status corrections (override, capacity). The admin console has the screens for these: the Live map (reports) and Facilities (places and status corrections), on computer and phone (the phone has fewer place actions) |
 | Admin accounts and sign in | Admin accounts (one role), sign in and out, lock after 5 wrong tries, sign out after 30 minutes idle, role checks on the server. | The admin console has sign in, session handling, idle sign-out, the Accounts screens for Admins and Blocked phones, and Change password on desktop and phone |
-| Audit log | Every admin action is recorded with the person's name. Admins can review and filter the log. | The desktop Accounts tab has a newest-first Audit log with action, actor, person and date filters, paging and a total count. The name menu and phone Me show the signed-in Admin's recent actions |
+| Audit log | Every admin action is recorded with the person's name. Admins can review and filter the log. | The desktop Accounts tab has a newest-first Audit log with action, actor, person and date filters, paging and a total count (on a phone: More, then Audit log). The Audit log is the history; there is no separate "My recent actions" panel (removed in Update 53) |
 | Admin side (content and accounts) | Reports, map, Facilities, advisories, emergency numbers, accounts and audit log. Computer and phone layouts where specified. | The admin console has Live map, Facilities, desktop Content and Accounts (Admins, Blocked phones, Audit log), and Change password. On a phone the bottom bar is Reports, Map, Facilities and More; More opens Content, Accounts (Admins, Blocked phones, Audit log) and Change password. Permanent delete of a place is in Facilities |
 | FAQs, support and "My reports and places" | Menu pages. | Working. The menu has About SILONG, My Suggested Places, My Reports and FAQs and help, with Contact support (email and number read from the server). The FAQs are a fixed list in the code |
 
@@ -515,6 +515,25 @@ that way (use change-password). Both actions are audited; passwords are never lo
 sent back.
 
 The admin console has sign-in, account management, the audit log and Change password. It has no placeholder tabs.
+
+**The admin console tabs.** On a computer: Live map, Facilities, Content and Accounts. On a phone
+the bottom bar is Reports, Map, Facilities and More (More opens Content, Accounts, Audit log and
+Change password).
+
+- **Live map** (computer): the report list on the left and the map on the right; the list refreshes
+  about every 10 seconds. A red bar at the top shows a new help request, with Open. Filters: type
+  tabs All, Help requests and Hazards (with counts), and status chips All, New, Mine, Being handled
+  and Resolved (Mine = reports you took that are still being handled). Help requests come first,
+  then the longest waiting (server order). Unread reports have a blue dot and a pulsing pin.
+- **Map box**: the "Map" box at the top right of the map is the legend (Help request, Hazard,
+  Resolved) with a "Show facilities" box for the facility pins. Clicking a report pin shows a short
+  box (kind, chip, title, place and time); the full details and buttons stay in the list card.
+- **Report actions** (open a card): Take it or Release, Navigate, Resolve and Mark false; a hazard
+  also has Verify, and a help request has Call. Hazards are resolved with Resolve like help
+  requests: it takes the hazard off the public map and nobody gets a strike. Mark false needs a
+  reason and counts toward the 3-strike phone block.
+- **Facilities**: Waiting for approval, Removed, Rejected and Status history (override a status,
+  correct the capacity, edit details, remove).
 
 ## Help requests and hazard reports
 
