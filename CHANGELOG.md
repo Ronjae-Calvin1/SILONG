@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 72 — Docs: README admin tabs and the frontend to-do brought up to date
+Docs only. README: the admin console list no longer mentions personal recent actions (removed in Update 53), the Audit log row says it is the history, and a new "The admin console tabs" paragraph describes the Live map (type tabs, status chips with Mine, the red new-help bar, unread dots), the "Map" box and pin box, the report actions (hazards are resolved with Resolve) and Facilities. `docs/FRONTEND_TODO.md`: boxes in sections 3 and 4 that the code already does are ticked, with what the code does (phone ID on every call that takes it, one advisories call split by `is_official`, chat answers from the guide, a report marked false shows as Resolved, only Verified hazards on the map); 4.12 is one line; Part 3 is split (admin console done, user site open); the "Later" list gains the seed test fix, the takeover improvements, the tablet layout and the route line. Rejected places, pending places in the list and the address lookup stay open.
+Backend owner: no code change; please review `README.md` and `docs/FRONTEND_TODO.md`.
+
 ## Update 71 — Backend: Silo asks to try again when the AI is slow
 When the Gemini provider times out, cannot be reached, or Google answers HTTP 429 or 5xx, Silo now answers "Silo is taking too long to answer right now. Please ask again in a moment. If you are in danger, call 911." (`BUSY_TEXT` in `chat_service.py`) instead of "Silo is not available yet". Every other failure (no key, a bad reply, HTTP 400 or 403) still gives the placeholder, and the default placeholder provider never says "busy". Nothing about the question is logged; the log line names only the provider and the error type. The answer still ends with the usual ending. Tests: the failure test is split, and a new test checks each "busy" case. Tip: `CHAT_TIMEOUT_SECONDS` in `backend/.env` (default 15) gives Gemini longer to answer.
 Backend owner: please review `backend/app/chat_service.py` and `backend/tests/test_content.py`.

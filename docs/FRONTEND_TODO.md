@@ -52,14 +52,14 @@ Calls that take it (API.md):
 | `POST /api/facilities/{facility_id}/status` | optional, but a pending place accepts updates only from the phone that added it |
 | `GET /api/facilities/{facility_id}/status/history` | optional |
 
-- [ ] Send it on all seven (done for five: `getFacilities`, `submitStatus`, `addEvacuationCenter`, `sendReport`, `getMyReports`; `GET /api/hazards/nearby` and the status history are added with their screens, pass `phone: true`). No other route lists it (chat, weather, advisories, emergency numbers and every Admin route do not).
+- [x] Sent on every call the user site makes that takes it: `getFacilities`, `submitStatus`, `addEvacuationCenter`, `sendReport`, `getMyReports`, `getNearbyHazards`, `getVerifiedHazards` (and `cancelReport`, `markHazardGone`). The status history route has no screen in the user site, so it is not called. No other route lists it (chat, weather, advisories, emergency numbers and every Admin route do not).
 - [x] `MapPage.tsx` refreshes `getFacilities()` every 60 seconds (`REFRESH_MS`). Each refresh needs the header, or a pending place disappears at the next refresh.
 
 ### 3.2 Central request helper (`src/api/client.ts`)
 
 Every call goes through `request()` in `src/api/client.ts`: JSON in and out, `X-Phone-Id` when a call passes `phone: true`, errors as `ApiError` (`status`, `detail`), status 0 when the server cannot be reached.
 
-- [ ] Add `X-Phone-Id` to the seven calls above (five of seven today, see 3.1).
+- [x] Add `X-Phone-Id` to the calls above (done, see 3.1).
 - [x] Add `Authorization: Bearer <token>` when an Admin is signed in, on every Admin route. Only the admin console does this; the user site never has a token.
 - [x] `POST /api/facilities/{facility_id}/status` with an Admin token is saved as "Confirmed by official". A wrong or expired token there counts as a user, not an error (API.md). The user site sends no token, so its updates are always "Reported by a user".
 - [x] Keep `ApiError` and `messageFromBody()`. They already handle `detail` as a string and as a 422 list.
@@ -182,8 +182,8 @@ Today: `AlertsSheet.tsx` has `WEATHER_STATUS = "unavailable"` fixed and passes e
 
 - [x] Delete the block marked "TEMPORARY, FOR A SCREENSHOT ONLY. DELETE BEFORE SUBMITTING" (`UPDATE_SAMPLE`).
 - [x] Replace the three fixed constants `WEATHER_STATUS`, `WARNINGS_STATUS`, `UPDATES_STATUS` and the empty `onRefresh` / `onRetry` props with real state and calls.
-- [ ] Warnings tab: `GET /api/advisories?official=true`. Updates tab: `GET /api/advisories` (check that this is the split the design wants; the API only says `official=true` is "the Warnings tab").
-- [ ] `limit` is an optional query field on `GET /api/advisories`.
+- [x] One call, `GET /api/advisories`: the Warnings tab shows the items with `is_official` true (`AlertsSheet.tsx`), the Updates tab shows all of them in server order.
+- [x] `limit` is an optional query field on `GET /api/advisories`; the user site does not use it.
 
 ### 4.7 Warnings and Updates tabs: `components/WarningsTab.tsx`, `UpdatesTab.tsx`
 
@@ -205,10 +205,10 @@ More found in the code:
 
 - [x] `WarningsTab` field map: `title`, `details`, `organization`, `issuedAt` from `published_at`, `bulletinUrl` from `source_url`.
 - [x] `UpdatesTab` field map: `organization`, `publishedAt` from `published_at`, `summary`, `sourceUrl` from `source_url`, `isOfficial` from `is_official`.
-- [ ] `WarningsTab` shows the "Official" badge on every card without reading `is_official`. Fine if only `?official=true` data goes in. (check)
+- [x] `WarningsTab` shows the "Official" badge on every card; only `is_official` items go in (`AlertsSheet.tsx` filters them).
 - [x] `WarningsTab` empty state says "no official weather warnings issued ... Source: PAGASA". Advisories are posted by hand and nothing is fetched automatically (README), so this may say more than the server knows. (check wording)
 - [x] `WarningsTab` needs a `lastChecked` date. The server has none. Use the time of the fetch. (check)
-- [ ] `pinned` and `updated_at` are not shown anywhere. Whether to show them is not in the docs. (check)
+- [x] `pinned` shows only through the order (the server sends pinned first). `updated_at` is not shown.
 
 ### 4.8 Emergency hotlines: `components/EmergencyHotlines.tsx`, `hotlineData.ts`
 
@@ -225,10 +225,10 @@ Today: `NATIONAL_HOTLINES` is hardcoded with 911 "National Emergency" and 143 "P
 - [x] Shape already matches: `POST /api/chat` with `{question}` gives `{answer, topic}` (`SiloAnswer`). `topic` null means no guide entry matched.
 - [x] Question limit: `MAX_LENGTH = 200` equals `CHAT_MAX_QUESTION_LENGTH` (200). No change.
 - [x] **Ending line shows twice.** Fixed: the footer no longer repeats it when online; the server adds it to every answer. The footer keeps only the offline line ("Call 911 still works without internet.").
-- [ ] 429: 15 questions per 10 minutes per IP. The retry button is enabled for 429 (`canRetry: true`). Use `Retry-After` if it can be read (7).
-- [ ] The 404, 405 and 501 "Silo is not available yet" branch is no longer needed; harmless.
+- [x] 429: 15 questions per 10 minutes per IP. The retry button is enabled for 429 (`canRetry: true`); `Retry-After` cannot be read from the browser (7), and the server's message says when to try again.
+- [x] The 404, 405 and 501 "Silo is not available yet" branch is kept; harmless.
 - [x] **"Report a wrong answer" is not wired and there is no endpoint for it.** The button is already `disabled` in the options sheet. Removed: the option is gone from the chat options. Do not call anything.
-- [ ] Answers today are a fixed placeholder (no AI). Do not write UI that assumes follow-ups, history or place status.
+- [x] Answers are the fixed placeholder by default; with `CHAT_PROVIDER=gemini` the AI only picks an entry of the checked guide (Updates 70 and 71). Still one question in, one answer out: no UI for follow-ups, history or place status.
 
 ### 4.10 My reports and my places: `components/myActivity.ts`, `MenuPages.tsx`, `HamburgerMenu.tsx`
 
@@ -240,7 +240,7 @@ My reports:
 - [x] Map to the list: `kind` to the "Needs help"/"Hazard" tag, `category` to the title, `label` instead of "Saved on this phone", `created_at` to "Sent ... ago".
 - [x] The loaders become async: add loading and error states. `HamburgerMenu` uses them in `useState(loadMyReports)`.
 - [x] Stop writing `REPORTS_KEY` (4.1). Remove the "kept on this phone" note for reports. Reports are deleted by the server after `REPORTS_KEEP_DAYS` (30).
-- [ ] How a report marked false shows in this list is not in the docs. (check)
+- [x] A report marked false shows as "Resolved" in this list; the sender never learns it was marked false.
 
 My places:
 
@@ -254,12 +254,9 @@ My places:
 - [x] Evacuation centers only. Hospitals and clinics cannot be hidden (`toHiddenCenter`).
 - [x] Do not add a server call. Hiding for everyone is an Admin action (4.12, 5.2).
 
-### 4.12 Removed centers: `components/RemovedCenters.tsx`
+### 4.12 Removed centers
 
-- [x] **It is not mounted anywhere** (only defined; `getRemovedCenters` and `restoreEvacuationCenter` are used only inside it).
-- [x] Its three routes are Admin only now (401 or 403 without a sign-in): `GET /api/evacuation-centers/removed`, `DELETE /api/evacuation-centers/{facility_id}`, `POST /api/evacuation-centers/{facility_id}/restore`. `client.ts` sends no `Authorization` header on them.
-- [x] Do not mount it on the public map or anywhere in the user site. Move it (or rebuild it) in the admin console's Places screen (5.2).
-- [x] `RemovedCenters.tsx`, the `RemovedCenter` type and the client methods `removeEvacuationCenter`, `getRemovedCenters` and `restoreEvacuationCenter` were deleted from the user site (Part F2). The admin console builds its own.
+- [x] Done. `RemovedCenters.tsx` and its client methods were deleted from the user site (Part F2). Removing, restoring and deleting centers is Admin only and lives in the admin console (Facilities, Removed).
 
 ### 4.13 Admin sign in link: remove it from the user site: `components/HamburgerMenu.tsx`, `pages/AdminSignInPage.tsx`, `App.tsx`
 
@@ -275,13 +272,13 @@ The admin console has its own link (its own frontend and port). The user site do
 
 The map shows Verified hazards from other people. "Hazards near me" is a 1 km filter in the frontend.
 
-- [x] Add `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`; the short `lat` and `lng` in the `docs/API.md` intro are wrong). Send `X-Phone-Id` (optional). The map no longer calls it; it reads the verified route (see below).
+- [x] `api.getNearbyHazards(latitude, longitude)`: `GET /api/hazards/nearby?latitude=..&longitude=..` (query names are `latitude` and `longitude`). The map reads the verified route instead (see below).
 - [x] Items: `id`, `latitude`, `longitude` (approximate: the middle of a 250 m square, not the real spot), `status` (`unconfirmed` or `verified`), `label` ("Unconfirmed" or "Verified"), `category`. Nothing else is public.
-- [x] Range is 1 km (`NEAR_ME_KM`) from the position you send. The position is not stored. Use the person's location, or the map centre if location is off (check).
+- [x] "Hazards near me" is a 1 km filter in the frontend (`NEAR_ME_KM = 1` in `MapPage.tsx`), around the person's location, or the map centre if location is off.
 - [x] The map reads every Verified hazard with `GET /api/hazards/verified` (no position needed), once at start and every 20 seconds (Update 42). `NEAR_ME_KM=30` can be deleted from `backend\.env` now that "It is gone" is in (Update 43).
-- [ ] Draw each hazard as an approximate area or marker (not an exact pin), with its `label` and `category`. Make "Unconfirmed" look different from "Verified". The look is not in the designs file (check).
+- [x] Each Verified hazard is the amber "!" circle at its approximate spot, with its category on the card. Unconfirmed hazards are not on the public map (only Verified are public).
 - [x] The map reads again by a timer (every 20 seconds), not when the person moves. Reads are rate limited (429).
-- [ ] A hazard is hidden until 3 different phones report it, and leaves the map when an Admin resolves or marks it false.
+- [x] A hazard is public only once an Admin verifies it, and leaves the map when an Admin resolves or marks it false.
 - [x] A help request never appears here. The sender sees only their own status (4.10). Whether the sender also sees their own pin on the map is not in the code (check).
 
 ### 4.15 Contact support: `components/MenuPages.tsx`
@@ -533,7 +530,8 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
   Why: the group wants hazards near the person on request, but a safety app should still show every Verified hazard by default.
   
 ### Part 3: phone layout
-- [ ] Admin console and user site, following the phone mockup.
+- [x] Admin console, following the phone mockup (Updates 55 to 64, section 9).
+- [ ] User site, following the phone mockup.
 
 ### Later (not planned yet)
 - [x] "It is gone" button for hazards: the user site has it on the public hazard card (needs location on; the position is sent once and not kept; the hazard stays on the map). The admin console shows an amber "May be gone" chip once 2 phones said it (Update 44).
@@ -541,11 +539,16 @@ Order: Part 1, then the backend part, then Part 2, then Part 3. One branch each.
 - [x] Take it and Release for hazards in the admin console (Update 42).
 - [x] The "Planned" Chatbot tab and its route are removed from the admin console (Update 45).
 - [ ] Street or barangay names for report locations (address lookup): to discuss.
-- [ ] README: the admin tab is now "Facilities"; describe the Live map (filters, map box, hazard Resolve).
+- [x] README: the admin tab is now "Facilities"; describe the Live map (filters, map box, hazard Resolve) (Update 72).
 - [ ] Admin report cards: "Needs help" (handoff wording) or "Help request" (filter wording).
 - [ ] Admin facility box: coordinates and a Navigate link when the address is only "Batangas City".
 - [ ] Highlight hazards with no new reports for 6 hours.
-- [ ] `fix/maplibre-6`, the 4 old lint warnings in `frontend/`, tick the finished user-site items in section 4.
+- [ ] `fix/maplibre-6`, the 4 old lint warnings in `frontend/`.
+- [x] Tick the finished user-site items in sections 3 and 4 (Update 72).
+- [ ] Seed test: `test_seed_refuses_the_default_database_without_force` fails when `backend\.env` sets `DATABASE_URL` (the seed script reads `.env`); make the test ignore `backend\.env`, like the chat tests (B7c).
+- [ ] Takeover: show how long ago a report was taken in the "Take over?" box (needs `taken_at` in the admin report answer first), and tell the first Admin when someone takes over their report.
+- [ ] Tablet layout: both sites work at 1024 x 1365 (an iPad in portrait at 150%) and 768 x 1024, checked in a browser on 2026-12-04; a tablet range with a wider map is still to do.
+- [ ] Route line to a facility that avoids reported hazards (needs a routing service and a backend route first).
 
 ## 9. Next: admin console on a phone (agreed 2026-12-04)
 
