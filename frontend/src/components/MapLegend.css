@@ -1,51 +1,161 @@
-/* Compact status key shown above the weather strip. */
+/* Map Legend (same build as the admin console's map box).
+   Phone: a chip in the dock above the weather strip; the list opens upward (column-reverse).
+   Computer (1024 px and up): a card at the top right of the map, open at first. It stays inside the dock's
+   layer (z-index 1040), so the side panels (Emergency, Report, Add evacuation center, Ask Silo) cover it. */
 .maplegend {
   box-sizing: border-box;
-  width: min(100%, 520px);
-  max-width: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: var(--space-2);
   font-family: var(--font-body);
+  color: var(--color-primary-dark);
 }
 
-.maplegend-list {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: nowrap;
-  width: fit-content;
+.dock > .maplegend {
+  align-self: flex-start;
+  width: auto;
   max-width: 100%;
-  gap: 6px 12px;
   margin: 0;
-  padding: 6px 12px;
+  pointer-events: none; /* only the chip and the card take taps, not the space beside them */
+}
+.dock > .maplegend > * {
+  pointer-events: auto;
+}
+
+.maplegend-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgb(15 47 72 / 0.15);
   border-radius: var(--radius-pill);
   background: #fff;
   color: var(--color-primary-dark);
   box-shadow: var(--shadow-card);
+  font: 700 0.875rem/1 var(--font-heading);
+  cursor: pointer;
+}
+.maplegend-toggle:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.maplegend-chevron {
+  font-size: 0.75rem;
+}
+
+.maplegend-body {
+  box-sizing: border-box;
+  min-width: 180px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  animation: maplegend-up 0.18s ease-out;
+}
+@keyframes maplegend-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maplegend-body { animation: none; }
+}
+
+.maplegend-title {
+  margin: 0 0 6px;
+  font: 600 0.8125rem/1.2 var(--font-heading);
+  color: var(--color-primary-dark);
+}
+.maplegend-list + .maplegend-title {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid rgb(15 47 72 / 0.12);
+}
+
+.maplegend-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .maplegend-item {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
 .maplegend-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgb(15 47 72 / 0.25);
 }
-
 .maplegend-dot[data-status="open"] { background: var(--status-open); }
 .maplegend-dot[data-status="almost-full"] { background: var(--status-almost-full); }
 .maplegend-dot[data-status="full"] { background: var(--status-full); }
 .maplegend-dot[data-status="closed"] { background: var(--status-closed); }
+.maplegend-dot[data-status="unknown"] { background: #fff; border-color: var(--color-primary-dark); box-shadow: none; } /* white with a dark edge, as the "unknown" pin */
 
-.dock > .maplegend {
-  align-self: center;
-  width: min(100%, 520px);
-  margin: 0;
+.maplegend-hazard {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font: 800 11px/1 var(--font-body);
+}
+.maplegend-hazard[data-state="unconfirmed"] { background: var(--hazard-unconfirmed); }
+.maplegend-hazard[data-state="verified"] { background: var(--hazard-verified); }
+
+.maplegend-desktop-only { display: none; }
+
+@media (min-width: 1024px) {
+  /* Top right of the map, under the top bar; the card opens downward from its header. */
+  .dock > .maplegend {
+    position: fixed;
+    top: calc(var(--topbar-h) + var(--space-3));
+    right: var(--space-3);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    pointer-events: auto;
+  }
+  .maplegend-toggle {
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 1rem;
+  }
+  .maplegend-body {
+    min-width: 170px;
+    max-height: none;
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0 0;
+    border-top: 1px solid rgb(15 47 72 / 0.12);
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .maplegend-desktop-only { display: flex; }
+  .maplegend-phone-only { display: none; }
 }
