@@ -14,7 +14,9 @@ a provider class below, register it in `_PROVIDERS` and set CHAT_PROVIDER. The r
 Rules that hold for EVERY provider, enforced here so a provider cannot forget them:
   - every answer ends with ENDING (added once, in `_with_ending`, after the provider has answered);
   - an unknown CHAT_PROVIDER, a provider that fails, or an empty answer falls back to the
-    placeholder and never crashes the request;
+    placeholder and never crashes the request; a provider that is only slow or unreachable for a
+    moment (timeout, network error, HTTP 429 or 5xx) answers BUSY_TEXT instead, which asks the
+    person to try again;
   - nothing about the question or the person asking is stored or logged. Do not add logging of
     `question`, the key or a response body here or in a provider.
 
@@ -24,6 +26,8 @@ checked guide content, say it does not know when unsure, no live place status, n
 import json
 import logging
 import re
+import socket
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,6 +49,13 @@ PLACEHOLDER_TEXT = (
 NOT_IN_GUIDE_TEXT = (
     "I don't have that in my guide. If you are in danger, call 911. "
     "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
+)
+
+# What any built provider says when the AI is slow or cannot be reached for a moment (a timeout,
+# a network error, or HTTP 429 or 5xx). Asking again usually works, so the text says so.
+BUSY_TEXT = (
+    "Silo is taking too long to answer right now. Please ask again in a moment. "
+    "If you are in danger, call 911."
 )
 
 # The checked guide (README: "Chatbot"). The Gemini provider answers with these entries only.
@@ -215,6 +226,17 @@ def _with_ending(text: str) -> str:
     return f"{text}\n\n{ENDING}" if text else ENDING
 
 
+def _is_busy(error: Exception) -> bool:
+    """
+    True for a failure that asking again may fix: a timeout, a network error, or HTTP 429 or 5xx.
+    Anything else (no key, a bad reply, HTTP 400 or 403, a broken guide) is not "busy": the
+    placeholder answers as before.
+    """
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return isinstance(error, (TimeoutError, urllib.error.URLError, ConnectionError, socket.timeout))
+
+
 def answer(question: str) -> ChatAnswer:
     """
     THE entry point: one question in, one answer out. No history, nothing stored.
@@ -226,6 +248,11 @@ def answer(question: str) -> ChatAnswer:
         if not result.answer or not result.answer.strip():
             raise ValueError("empty answer")
     except Exception as e:  # noqa: BLE001  (a broken provider must never break the screen)
-        log.warning("Chat provider '%s' failed (%s). Using the placeholder.", provider.name, type(e).__name__)
-        result = PlaceholderProvider().answer(question, config.CHAT_TIMEOUT_SECONDS)
+        if _is_busy(e):
+            log.warning("Chat provider '%s' was slow or unreachable (%s). Asking the person to try again.",
+                        provider.name, type(e).__name__)
+            result = ChatAnswer(answer=BUSY_TEXT, topic=None)
+        else:
+            log.warning("Chat provider '%s' failed (%s). Using the placeholder.", provider.name, type(e).__name__)
+            result = PlaceholderProvider().answer(question, config.CHAT_TIMEOUT_SECONDS)
     return ChatAnswer(answer=_with_ending(result.answer), topic=result.topic)

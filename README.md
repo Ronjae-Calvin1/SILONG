@@ -757,7 +757,10 @@ The Gemini provider is built (`GeminiProvider` in `backend/app/chat_service.py`)
 - **Turn it on:** put `GEMINI_API_KEY=...` and `CHAT_PROVIDER=gemini` in `backend/.env` (see
   `backend/.env.example`), then restart the backend. `GEMINI_MODEL` is optional (default
   `gemini-3.1-flash-lite`). The key is read from the environment only. Never write it in code and
-  never commit it. No key, or any failure (HTTP error, timeout, bad reply): the placeholder answer.
+  never commit it. No key, or any failure (bad reply, HTTP 400 or 403): the placeholder answer. If
+  Gemini is only slow or unreachable for a moment (timeout, network error, HTTP 429 or 5xx), the
+  answer is `BUSY_TEXT`: "Silo is taking too long to answer right now. Please ask again in a
+  moment." A longer wait can be set with `CHAT_TIMEOUT_SECONDS` in `backend/.env`.
 - **Test it by hand:** `cd backend` then `py scripts/try_chat.py "What should I put in a go-bag?"`.
   It prints the provider, the topic and the answer, using the real provider from `.env`, and never
   prints the key. The automated tests use a fake and need no key or network.
