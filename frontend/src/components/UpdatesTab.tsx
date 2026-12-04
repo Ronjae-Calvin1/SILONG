@@ -1,3 +1,4 @@
+import { AlertsRefreshBar } from "./AlertsRefreshBar";
 import "./AlertsTabs.css";
 
 export type UpdatesStatus = "loading" | "error" | "unavailable" | "empty" | "ready";
@@ -17,7 +18,11 @@ type Props = {
   status: UpdatesStatus;
   errorMessage: string | null;
   updates?: UpdateItem[];
+  lastChecked: Date | null; // null = never checked
   onRetry: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  refreshError: string | null;
 };
 
 function formatDateTime(d: Date): string {
@@ -31,10 +36,14 @@ function initials(name: string): string {
   return letters.toUpperCase();
 }
 
-export function UpdatesTab({ status, errorMessage, updates = [], onRetry }: Props) {
+export function UpdatesTab({ status, errorMessage, updates = [], lastChecked, onRetry, onRefresh, refreshing, refreshError }: Props) {
   // The server already sends them in the right order: pinned first, then the newest first.
   return (
     <div className="updates-tab">
+      {(status === "ready" || status === "empty") && (
+        <AlertsRefreshBar what="updates" lastChecked={lastChecked} onRefresh={onRefresh} refreshing={refreshing} refreshError={refreshError} />
+      )}
+
       {status === "loading" && (
         <div className="state-box" role="status">
           <strong>Loading updates…</strong>
@@ -68,7 +77,7 @@ export function UpdatesTab({ status, errorMessage, updates = [], onRetry }: Prop
       {status === "empty" && (
         <div className="state-box">
           <strong>No recent updates</strong>
-          <p>No updates have been posted in SILONG right now.</p>
+          <p>No local news or posts have been shared in SILONG right now.</p>
         </div>
       )}
 
@@ -96,7 +105,7 @@ export function UpdatesTab({ status, errorMessage, updates = [], onRetry }: Prop
       )}
 
       <p className="alerts-disclaimer">
-        Updates are posted by SILONG Admins. Always read the original source.{" "}
+        Updates are local news and social media posts shared by SILONG Admins. Always read the original source.{" "}
         <strong>Official advisories come first.</strong>
       </p>
     </div>

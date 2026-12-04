@@ -24,11 +24,13 @@ async function fetchAdvisories(): Promise<AdvisoriesState> {
   }
 }
 
-// One list from the server feeds both tabs:
-// - Warnings = only the advisories from official sources (PAGASA, NDRRMC, CDRRMO, ...)
-// - Updates  = every advisory, official or not
+// One list from the server feeds both tabs (AlertsSheet splits it by `kind`):
+// - Warnings = posts an Admin added as warnings, from official sources only (PAGASA, NDRRMC, CDRRMO, ...)
+// - Updates  = posts an Admin added as updates: local news and social media posts, any source
 export function useAdvisories() {
   const [advisories, setAdvisories] = useState<AdvisoriesState>({ kind: "loading" });
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   useEffect(() => {
     let stillHere = true;
@@ -47,11 +49,28 @@ export function useAdvisories() {
 
   // The "Try again" buttons in both tabs.
   function retryAdvisories() {
+    setRefreshError(null);
     setAdvisories({ kind: "loading" });
     fetchAdvisories().then(setAdvisories);
   }
 
-  return { advisories, retryAdvisories };
+  // The "Refresh" buttons in both tabs: the list stays on screen while it loads, and stays after a failed call.
+  function refreshAdvisories() {
+    if (refreshing) return;
+    setRefreshing(true);
+    setRefreshError(null);
+    fetchAdvisories().then((result) => {
+      if (result.kind === "error") {
+        setAdvisories((prev) => (prev.kind === "ready" ? prev : result));
+        setRefreshError(result.message);
+      } else {
+        setAdvisories(result);
+      }
+      setRefreshing(false);
+    });
+  }
+
+  return { advisories, retryAdvisories, refreshAdvisories, refreshing, refreshError };
 }
 
 // ---------- Turning a server advisory into what each tab shows ----------
