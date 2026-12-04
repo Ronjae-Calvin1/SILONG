@@ -736,8 +736,10 @@ an answer.
 **Checked guide.** The text Silo may answer from is `backend/app/chat_guide.json`: a list of
 entries with four fields each. `id` is a short unique name (lowercase letters, digits and
 hyphens), `title` is the topic, `text` is the full answer in plain English (under 450
-characters), and `source` names the source family (PAGASA, NDRRMC, DOH or Philippine Red Cross).
-An owner must read and check every entry before an AI is connected: it is safety advice.
+characters), and `source` names where the advice comes from (PAGASA, NDRRMC, DOH, DILG, DENR-MGB,
+Philippine Coast Guard, UNICEF Philippines or Philippine Red Cross). The `hello` entry (source
+SILONG) is the answer to a greeting or "what can you do?"; it lists a few topics and is not
+safety advice. An owner must read and check every entry before an AI is connected: it is safety advice.
 `chat_service.load_guide()` reads the file once, and `NOT_IN_GUIDE_TEXT` is the answer for a
 question the guide does not cover. They are used only by the Gemini provider; with the default
 placeholder the answers have not changed.
