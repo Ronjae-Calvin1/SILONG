@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 69 — Frontend: map Legend like the admin console's
+The user map's color key is now a Legend built like the admin console's: a "Legend" header with a chevron that folds it, then three sections. **Facility status**: Open, Almost full, Full, Closed and No status yet (white with a dark edge). **Hazards**: one "Hazard" line (the amber "!"). **Your reports**: small copies of your own pins, the red "!" for a help request and the amber circle with a white triangle for a hazard report. On the computer it sits at the top right of the map, open at first; a side panel (Emergency, Report, Add evacuation center, Ask Silo) covers it while open. On a phone it is a "Legend" chip just above the weather strip, folded at first, and the list opens upward. Every color has its word beside it and matches the pins. Facility types (E, H, C), an Unconfirmed hazard line and "Waiting approval" are left out on purpose.
+Backend owner: no backend change; please review `frontend/src/components/MapLegend.tsx` and `MapLegend.css`.
+
 ## Update 68 — Frontend: Early Warning Alerts tabs as one segmented control
 The Weather, Warnings and Updates tabs in the Early Warning Alerts panel are now one segmented control, like the admin console's type tabs: a light track on the blue panel, white text and icons, and the chosen tab as a raised white segment with blue text. The icons stay beside the labels. Same on the computer and the phone; only `MapPage.css` changed (the phone sizes in `PanelUpdates.css` still apply).
 Backend owner: no backend change; please review `frontend/src/pages/MapPage.css`.
