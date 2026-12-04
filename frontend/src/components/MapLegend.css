@@ -117,10 +117,31 @@
   color: #fff;
   font: 800 11px/1 var(--font-body);
 }
-.maplegend-hazard[data-state="unconfirmed"] { background: var(--hazard-unconfirmed); }
 .maplegend-hazard[data-state="verified"] { background: var(--hazard-verified); }
 
-.maplegend-desktop-only { display: none; }
+/* Your reports: small copies of the "Your report" pins (HazardsNearMe.css .my-report-dot):
+   red with "!" for a help request, amber with a white triangle for a hazard report. */
+.maplegend-mine {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  color: #fff;
+  font: 800 10px/1 var(--font-body);
+}
+.maplegend-mine[data-kind="help"] { background: #e05a5a; }
+.maplegend-mine[data-kind="hazard"] { background: #d9a43a; }
+.maplegend-mine[data-kind="hazard"]::after {
+  content: "";
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 6px solid #fff;
+}
 
 @media (min-width: 1024px) {
   /* Top right of the map, under the top bar; the card opens downward from its header. */
@@ -156,6 +177,4 @@
     box-shadow: none;
     animation: none;
   }
-  .maplegend-desktop-only { display: flex; }
-  .maplegend-phone-only { display: none; }
 }
