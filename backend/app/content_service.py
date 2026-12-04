@@ -44,6 +44,7 @@ def prepare_tables(engine=default_engine) -> None:
                 db.add(EmergencyNumber(number=number, name=name, position=position))
         db.commit()
     upgrade_number_columns(engine)
+    upgrade_advisory_columns(engine)
 
 
 def upgrade_number_columns(engine) -> List[str]:
@@ -62,6 +63,31 @@ def upgrade_number_columns(engine) -> List[str]:
         for name in added:
             conn.execute(text(f"ALTER TABLE {EmergencyNumber.__tablename__} ADD COLUMN {name} VARCHAR"))
     return added
+
+
+def upgrade_advisory_columns(engine) -> List[str]:
+    """
+    Add the `kind` column to an advisories table made before it existed. An old advisory from an official
+    source becomes a "warning"; any other becomes an "update", so each stays in the tab people already saw it
+    in (before, the Warnings tab showed official ones and the Updates tab showed all). Keeps every row. Does
+    nothing on a new or already upgraded database. Returns the columns it added.
+    """
+    from sqlalchemy import text
+    insp = inspect(engine)
+    if not insp.has_table(Advisory.__tablename__):
+        return []
+    have = {c["name"] for c in insp.get_columns(Advisory.__tablename__)}
+    if "kind" in have:
+        return []
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {Advisory.__tablename__} ADD COLUMN kind VARCHAR NOT NULL DEFAULT 'warning'"))
+        keys = set()
+        if insp.has_table(AdvisorySource.__tablename__):
+            keys = {row[0] for row in conn.execute(text(f"SELECT name_key FROM {AdvisorySource.__tablename__}"))}
+        for row_id, source in conn.execute(text(f"SELECT id, source FROM {Advisory.__tablename__}")).fetchall():
+            if normalize_name(source or "") not in keys:
+                conn.execute(text(f"UPDATE {Advisory.__tablename__} SET kind = 'update' WHERE id = :id"), {"id": row_id})
+    return ["kind"]
 
 
 def _get_or_404(db: Session, model, row_id: int, what: str):
@@ -115,10 +141,13 @@ def remove_source(db: Session, user: User, source_id: int, request: Request) -> 
 
 # ---------------------------------------------------------------- advisories
 
-def list_advisories(db: Session, official_only: bool = False, limit: int = 50):
-    """(advisory, is_official) pairs: pinned first, then newest first."""
+def list_advisories(db: Session, official_only: bool = False, limit: int = 50, kind: Optional[str] = None):
+    """(advisory, is_official) pairs: pinned first, then newest first. `kind` = only warnings or only updates."""
     keys = official_keys(db)
-    rows = db.query(Advisory).order_by(Advisory.pinned.desc(), Advisory.created_at.desc(), Advisory.id.desc()).all()
+    q = db.query(Advisory)
+    if kind is not None:
+        q = q.filter(Advisory.kind == kind)
+    rows = q.order_by(Advisory.pinned.desc(), Advisory.created_at.desc(), Advisory.id.desc()).all()
     pairs = [(a, normalize_name(a.source) in keys) for a in rows]
     if official_only:
         pairs = [p for p in pairs if p[1]]
@@ -132,13 +161,13 @@ def _out_pair(db: Session, a: Advisory):
 def create_advisory(db: Session, user: User, payload, request: Request):
     a = Advisory(
         title=payload.title, details=payload.details, source=payload.organization,
-        source_url=payload.source_url, pinned=payload.pinned, created_by=user.name,
+        source_url=payload.source_url, pinned=payload.pinned, kind=payload.kind, created_by=user.name,
     )
     db.add(a)
     db.flush()
     audit.record(
         db, user, "advisory.create", target=f"advisory:{a.id} ({a.title})",
-        detail={"organization": a.source, "pinned": a.pinned}, request=request,
+        detail={"organization": a.source, "pinned": a.pinned, "kind": a.kind}, request=request,
     )
     db.commit()
     return _out_pair(db, a)
@@ -147,7 +176,7 @@ def create_advisory(db: Session, user: User, payload, request: Request):
 def update_advisory(db: Session, user: User, advisory_id: int, payload, request: Request):
     a = _get_or_404(db, Advisory, advisory_id, "advisory")
     changed = []
-    for field, column in (("title", "title"), ("details", "details"), ("organization", "source"), ("source_url", "source_url")):
+    for field, column in (("title", "title"), ("details", "details"), ("organization", "source"), ("source_url", "source_url"), ("kind", "kind")):
         value = getattr(payload, field)
         if field in payload.model_fields_set and value is not None and getattr(a, column) != value:
             setattr(a, column, value)

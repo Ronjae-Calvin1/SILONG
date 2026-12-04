@@ -287,6 +287,10 @@ class Advisory(Base):
     source = Column(String, nullable=False)  # who issued it, e.g. "PAGASA"
     source_url = Column(String, nullable=False)  # link to the original (http or https)
     pinned = Column(Boolean, nullable=False, default=False)
+    # Which tab it is for: "warning" (Warnings tab, shown only when the source is official) or "update"
+    # (Updates tab: local news and social media posts, any source). Older rows get it on start
+    # (content_service.upgrade_advisory_columns).
+    kind = Column(String, nullable=False, default="warning", server_default="warning")
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
     updated_at = Column(DateTime, nullable=True)
     created_by = Column(String, nullable=True)  # staff name, kept as text

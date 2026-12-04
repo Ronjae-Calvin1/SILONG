@@ -2,9 +2,9 @@
 Weather, advisories, official sources and emergency numbers (redesign part 4).
 
     GET    /api/weather                              public                 Batangas City forecast (cached; last good one if Open-Meteo is down)
-    GET    /api/advisories                           public                 pinned first, then newest. ?official=true for official sources only
-    POST   /api/admin/advisories                     admin                  body: title, details, organization, source_url, pinned
-    PATCH  /api/admin/advisories/{id}                admin                  change any of title, details, organization, source_url
+    GET    /api/advisories                           public                 pinned first, then newest. ?official=true for official sources only, ?kind=warning|update
+    POST   /api/admin/advisories                     admin                  body: title, details, organization, source_url, pinned, kind
+    PATCH  /api/admin/advisories/{id}                admin                  change any of title, details, organization, source_url, kind
     POST   /api/admin/advisories/{id}/pin            admin
     POST   /api/admin/advisories/{id}/unpin          admin
     DELETE /api/admin/advisories/{id}                admin
@@ -55,12 +55,13 @@ def get_weather(db: Session = Depends(get_db)):
 
 @router.get("/api/advisories", response_model=List[AdvisoryOut])
 def list_advisories(
-    official: Optional[bool] = Query(None, description="true = only advisories from official sources (the Warnings tab)"),
+    official: Optional[bool] = Query(None, description="true = only advisories from official sources"),
+    kind: Optional[Literal["warning", "update"]] = Query(None, description="warning = the Warnings tab (shown when official), update = the Updates tab"),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     """Pinned first, then newest first. `is_official` is true when the organization is on the official list."""
-    return [advisory_out(a, is_official) for a, is_official in content_service.list_advisories(db, bool(official), limit)]
+    return [advisory_out(a, is_official) for a, is_official in content_service.list_advisories(db, bool(official), limit, kind)]
 
 
 # ---- Advisories: Admin ----
