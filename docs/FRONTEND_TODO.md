@@ -563,6 +563,6 @@ One branch per part, in this order. Tick a part only when it is merged; write "n
 Desktop and user site (added 2026-12-04):
 
 - [x] **D1** `feature/admin-map-pin-popup`: clicking a report pin on the computer map shows a short popup (kind, chip, title, place · time), like the facility popup; the full details stay in the list card.
-- [ ] **D2** `fix/admin-selected-card-color`: a new color for the selected card in the computer list (today a blue ring). Diana chooses: (a) light blue fill and thin blue edge, unread blue changed so they differ; (b) strong blue fill, white text; (c) white card, thick blue left edge and shadow.
+- [x] **D2** `fix/admin-selected-card-color` (chose (a)): a new color for the selected card in the computer list (today a blue ring). Diana chooses: (a) light blue fill and thin blue edge, unread blue changed so they differ; (b) strong blue fill, white text; (c) white card, thick blue left edge and shadow.
 - [x] **D3** `feature/admin-desktop-mine-filter`: computer status chips All, New, Mine, Being handled, Resolved (Mine = reports you took, still being handled; count on the All tab only); cards show "Mine" for your own reports.
-- [ ] **U6** `fix/alerts-tabs-segmented`: user site Early Warning Alerts tabs (Weather, Warnings, Updates) as a segmented control like the admin type tabs, colors adapted to the blue panel. Ask: computer only or phone too; icon beside the label or text only.
+- [x] **U6** `fix/alerts-tabs-segmented` (computer and phone, icon beside the label): user site Early Warning Alerts tabs (Weather, Warnings, Updates) as a segmented control like the admin type tabs, colors adapted to the blue panel. Ask: computer only or phone too; icon beside the label or text only.
