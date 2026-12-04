@@ -809,15 +809,35 @@ def test_bad_replies_and_failures_fall_back_to_the_placeholder():
         FakeGemini({}),                                                                       # no candidates
         FakeGemini({"candidates": []}),
         FakeGemini(error=RuntimeError("boom")),                                               # exception
-        FakeGemini(error=TimeoutError("timed out")),                                          # timeout
-        FakeGemini(error=urllib.error.URLError("unreachable")),                               # network error
-        FakeGemini(error=urllib.error.HTTPError("https://x.example", 429, "Too Many", {}, None)),  # HTTP error
+        FakeGemini(error=urllib.error.HTTPError("https://x.example", 400, "Bad Request", {}, None)),  # not "busy"
+        FakeGemini(error=urllib.error.HTTPError("https://x.example", 403, "Forbidden", {}, None)),    # bad key
     ]
     for fake in fakes:
         with gemini_on(fake):
             got = chat_service.answer("What should I put in a go-bag?")
         assert got.answer == placeholder and got.topic is None, (fake.reply, fake.error)
         assert len(fake.calls) == 1
+
+
+def test_a_slow_or_unreachable_ai_asks_the_person_to_try_again():
+    busy = chat_service.BUSY_TEXT + "\n\n" + chat_service.ENDING
+    assert "again" in chat_service.BUSY_TEXT and "911" in chat_service.BUSY_TEXT
+    assert "http" not in chat_service.BUSY_TEXT.lower()
+    fakes = [
+        FakeGemini(error=TimeoutError("timed out")),                                          # timeout
+        FakeGemini(error=socket.timeout("timed out")),                                        # socket timeout
+        FakeGemini(error=urllib.error.URLError("unreachable")),                               # network error
+        FakeGemini(error=ConnectionResetError("reset")),                                      # dropped connection
+        FakeGemini(error=urllib.error.HTTPError("https://x.example", 429, "Too Many", {}, None)),  # rate limit
+        FakeGemini(error=urllib.error.HTTPError("https://x.example", 503, "Unavailable", {}, None)),  # Google busy
+    ]
+    for fake in fakes:
+        with gemini_on(fake):
+            got = chat_service.answer("What should I put in a go-bag?")
+        assert got.answer == busy and got.topic is None, fake.error
+        assert len(fake.calls) == 1
+    # The placeholder provider never says "busy".
+    assert chat_service.BUSY_TEXT not in chat_service.answer("hi").answer
 
 
 def test_no_key_falls_back_to_the_placeholder_without_any_call():

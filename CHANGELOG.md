@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 71 — Backend: Silo asks to try again when the AI is slow
+When the Gemini provider times out, cannot be reached, or Google answers HTTP 429 or 5xx, Silo now answers "Silo is taking too long to answer right now. Please ask again in a moment. If you are in danger, call 911." (`BUSY_TEXT` in `chat_service.py`) instead of "Silo is not available yet". Every other failure (no key, a bad reply, HTTP 400 or 403) still gives the placeholder, and the default placeholder provider never says "busy". Nothing about the question is logged; the log line names only the provider and the error type. The answer still ends with the usual ending. Tests: the failure test is split, and a new test checks each "busy" case. Tip: `CHAT_TIMEOUT_SECONDS` in `backend/.env` (default 15) gives Gemini longer to answer.
+Backend owner: please review `backend/app/chat_service.py` and `backend/tests/test_content.py`.
+
 ## Update 70 — Backend: Silo answers greetings, loosely worded questions and 10 more topics
 The checked guide (`backend/app/chat_guide.json`) has 26 entries now (was 15). New: `hello`, the answer to a greeting, a thank-you or "what can you do?" (source SILONG, not safety advice), and ten safety topics: storm surge, trapped by rising water, during the storm, landslide warning signs, securing your house, generators and candles, leptospirosis after wading in floodwater, dengue after floods, boats and sea travel, and power outage. The Gemini instruction in `chat_service.py` now picks `hello` for greetings and picks the closest entry even when a question is worded loosely, has typos or is in Filipino, Tagalog or Taglish; questions about now and questions that are not about typhoon safety still get "not in my guide". The model still only CHOOSES an entry; the answer is always the entry's own text. `backend/tests/test_content.py` now allows 12 to 30 guide entries (was 12 to 16). The default placeholder provider is unchanged.
 Backend owner: please read the 11 new entries in `chat_guide.json`: they are safety advice and must be checked by a person.
