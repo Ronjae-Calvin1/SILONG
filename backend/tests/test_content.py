@@ -670,9 +670,9 @@ def test_the_old_stub_files_and_routes_are_gone_and_existing_endpoints_work():
 
 # ---------------------------------------------------------------- chat guide
 
-def test_the_chat_guide_loads_with_12_to_16_entries_and_the_loader_caches_it():
+def test_the_chat_guide_loads_with_12_to_30_entries_and_the_loader_caches_it():
     guide = chat_service.load_guide()
-    assert isinstance(guide, list) and 12 <= len(guide) <= 16, len(guide)
+    assert isinstance(guide, list) and 12 <= len(guide) <= 30, len(guide)
     assert chat_service.load_guide() is guide  # read once, then kept
 
 

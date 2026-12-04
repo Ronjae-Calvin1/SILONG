@@ -1,5 +1,11 @@
 [
   {
+    "id": "hello",
+    "title": "Greeting and what Silo can help with",
+    "text": "Hi, I'm Silo. I answer questions about getting ready for a typhoon, staying safe during one, and what to do after. Try asking what to put in a go-bag, when to evacuate, what the wind signals mean, or when to call 911.",
+    "source": "SILONG"
+  },
+  {
     "id": "go-bag",
     "title": "What to put in a go-bag",
     "text": "A go-bag is a bag you can grab quickly. Pack drinking water, ready-to-eat food, a flashlight, a first aid kit and any medicines you take. Add copies of your IDs in a waterproof bag, a whistle, a phone power bank, some cash and a change of clothes.",
@@ -88,5 +94,65 @@
     "title": "When and how to call 911",
     "text": "Call 911 if someone's life is in danger or you need police, fire or medical help. Say clearly what happened, where you are, such as your barangay and a landmark, and how many people need help. Stay on the line and follow what the operator tells you. You can also reach the Philippine Red Cross at 143.",
     "source": "NDRRMC"
+  },
+  {
+    "id": "storm-surge",
+    "title": "Storm surge on the coast",
+    "text": "A storm surge is a sudden rise of the sea during a typhoon. It can flood the coast fast and is worse at high tide. If you live near the shore, know your quickest way to high ground and where the evacuation building is. When officials or your barangay say to evacuate, leave right away with your go-bag. Turn off the power and the gas before you go.",
+    "source": "PAGASA"
+  },
+  {
+    "id": "trapped-by-flood",
+    "title": "Trapped by rising water",
+    "text": "If water is rising around you and you cannot leave safely, move to the highest floor. Go onto the roof only if the water keeps rising and there is no other way. Do not go into the water. Bring your phone, a flashlight and a whistle, and signal for help with the light, the whistle or a bright cloth. Call 911 if you can and say where you are and how many people are with you.",
+    "source": "NDRRMC"
+  },
+  {
+    "id": "during-storm",
+    "title": "During the storm",
+    "text": "Stay calm and stay indoors, at home or in the evacuation center, and keep following official updates. Stay away from glass windows, which can break. Keep your go-bag ready in case you need to move. If the wind suddenly stops, the eye of the storm may be passing over: stay inside, because strong winds can come back quickly from the other side.",
+    "source": "DILG"
+  },
+  {
+    "id": "landslide-signs",
+    "title": "Landslide warning signs",
+    "text": "Watch for new cracks in the ground, roads or house floors, especially cracks that grow. Other signs are trees, posts or fences that start to lean, step-like ground on a slope, and new springs or ground that turns wet or muddy. If you see these signs, tell your barangay officials and move to a safer place right away. During heavy rain, stay away from steep slopes.",
+    "source": "DENR-MGB"
+  },
+  {
+    "id": "secure-house",
+    "title": "Securing your house before the storm",
+    "text": "Before the storm, fix leaks and weak parts of the roof, doors and windows. Tie down the roof and anything outside that the wind could carry away. Trim tree branches that could fall on the house. If your area floods, move valuables to a higher place. When you evacuate, turn off the power and the gas and lock the doors.",
+    "source": "UNICEF Philippines"
+  },
+  {
+    "id": "generators-and-candles",
+    "title": "Generators, candles and oil lamps",
+    "text": "Never run a generator inside the house or any closed space. It gives off carbon monoxide, a gas you cannot see or smell that can kill. Keep it outside, about 20 feet from the house. Be extra careful with candles and oil lamps: never leave them burning alone or near curtains, and keep them away from children. Use flashlights when you can.",
+    "source": "DOH"
+  },
+  {
+    "id": "leptospirosis",
+    "title": "After wading in floodwater: leptospirosis",
+    "text": "If you waded in floodwater, wash your whole body with soap and clean water and cover any wounds with a waterproof bandage. Go to your nearest health center for advice, because floodwater can cause leptospirosis. Do not take medicine for it without a doctor's prescription. Get medical help right away if you have a fever that lasts two days or more.",
+    "source": "DOH"
+  },
+  {
+    "id": "dengue-after-floods",
+    "title": "Dengue after floods",
+    "text": "Rain and floods leave standing water where dengue mosquitoes breed. Empty, cover or throw away anything that holds water, such as cans, old tires, pots and buckets. Wear long sleeves and long pants and use insect repellent. See a health worker early if someone has a fever.",
+    "source": "DOH"
+  },
+  {
+    "id": "sea-travel",
+    "title": "Boats and sea travel in bad weather",
+    "text": "Do not go out to sea when a storm is coming or a gale warning is up. The Philippine Coast Guard can stop sea trips and fishing by small boats in bad weather, so follow its advisories. Bring your boat to a safe place on shore early. If you are not sure the sea is safe, do not sail.",
+    "source": "Philippine Coast Guard"
+  },
+  {
+    "id": "power-outage",
+    "title": "Power outage",
+    "text": "Keep flashlights and spare batteries ready and use them instead of candles when you can. During the storm, turn off the main switch if officials advise it. Unplug appliances so they are not damaged when the power comes back. Keep the fridge closed to keep food cold longer, and throw away food that smells or looks bad. After a flood, have the wiring checked before you turn the power back on.",
+    "source": "DILG"
   }
 ]
