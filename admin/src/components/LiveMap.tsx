@@ -27,6 +27,9 @@ interface Props {
 }
 
 const PULSE_WINDOW_MS = 5 * 60 * 1000;
+// Zoomed out further than this (the whole province or Luzon in view), every pin is replaced by one plain pin,
+// because they are too close together to tell apart. Tapping it zooms back in. The same rule as the user site.
+const ONE_PIN_BELOW_ZOOM = 11;
 const NO_SEEN_REPORTS: ReadonlySet<number> = new Set();
 
 function pulseClass(r: AdminReport, unread: boolean, now: number): string {
@@ -103,6 +106,8 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
   const fitted = useRef(false);
   const popupRef = useRef<maplibregl.Popup | null>(null); // the open facility box (one at a time)
   const [ready, setReady] = useState(false);
+  const [far, setFar] = useState(false); // zoomed out below ONE_PIN_BELOW_ZOOM: one plain pin instead of all pins
+  const onePinRef = useRef<maplibregl.Marker | null>(null);
   const [pulseClock, setPulseClock] = useState(Date.now);
   const nextPulseExpiry = reports.reduce((earliest, report) => {
     if (seenReportIds.has(report.id) || !isOpen(report) || report.status !== "new") return earliest;
@@ -134,10 +139,13 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
     });
     if (!compact && zoomButtons) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
     mapRef.current = map;
+    if (!compact) map.on("zoom", () => setFar(map.getZoom() < ONE_PIN_BELOW_ZOOM));
     setReady(true);
     const pins = markers.current;
     return () => {
       popupRef.current?.remove();
+      onePinRef.current?.remove();
+      onePinRef.current = null;
       pins.forEach((m) => m.marker.remove());
       pins.clear();
       map.remove();
@@ -305,8 +313,52 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
     const map = mapRef.current;
     if (!ready || !map || selectedId === null) return;
     const r = reports.find((x) => x.id === selectedId);
-    if (r) map.easeTo({ center: [r.longitude, r.latitude], duration: compact ? 0 : 400 });
+    // Zoomed out far, its pin is hidden: zoom in to the city view so it shows.
+    const zoom = !compact && map.getZoom() < ONE_PIN_BELOW_ZOOM ? 13 : undefined;
+    if (r) map.easeTo({ center: [r.longitude, r.latitude], zoom, duration: compact ? 0 : 400 });
   }, [ready, selectedId, reports, compact]);
 
-  return <div ref={box} className={compact ? "map map-compact" : "map"} />;
+  // The one plain pin shown when zoomed out far. It sits at Batangas City (where its name is on the map)
+  // and takes the Admin back to the city view, where every pin shows again.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || compact) return;
+    const bounds = new maplibregl.LngLatBounds(DEFAULT_CENTER, DEFAULT_CENTER);
+    reports.filter((r) => showReport(r, layers)).forEach((r) => bounds.extend([r.longitude, r.latitude]));
+    if (layers.places) places.forEach((p) => bounds.extend([p.longitude, p.latitude]));
+    let marker = onePinRef.current;
+    if (!marker) {
+      const el = document.createElement("div");
+      el.className = "one-pin";
+      el.setAttribute("role", "button");
+      el.tabIndex = 0;
+      el.title = "Reports and facilities. Click to zoom in.";
+      el.setAttribute("aria-label", "Reports and facilities in Batangas City. Zoom in to see them.");
+      const dot = document.createElement("span");
+      dot.className = "pin pin-place pin-one";
+      el.appendChild(dot);
+      marker = new maplibregl.Marker({ element: el }).setLngLat(DEFAULT_CENTER).addTo(map); // at Batangas City, where its name is on the map
+      onePinRef.current = marker;
+    }
+    marker.setLngLat(DEFAULT_CENTER);
+    const el = marker.getElement();
+    const zoomIn = () => {
+      const camera = map.cameraForBounds(bounds, { padding: 70 });
+      map.easeTo({ center: camera?.center ?? bounds.getCenter(), zoom: Math.max(camera?.zoom ?? 13, ONE_PIN_BELOW_ZOOM + 1), duration: 600 });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        zoomIn();
+      }
+    };
+    el.addEventListener("click", zoomIn);
+    el.addEventListener("keydown", onKey);
+    return () => {
+      el.removeEventListener("click", zoomIn);
+      el.removeEventListener("keydown", onKey);
+    };
+  }, [ready, compact, reports, places, layers]);
+
+  return <div ref={box} className={compact ? "map map-compact" : "map"} data-far={far} />;
 }
