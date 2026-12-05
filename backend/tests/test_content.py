@@ -319,6 +319,25 @@ def test_only_listed_sources_are_official_and_the_list_is_editable():
     assert {x["id"]: x for x in client.get("/api/advisories").json()}[other]["is_official"] is False
 
 
+def test_warnings_and_updates_are_separate_lists_and_a_post_can_move():
+    w = new_advisory(title="Signal No. 2 for Batangas City")  # no kind sent: a warning, as before
+    assert w["kind"] == "warning"
+    u = new_advisory(title="Calicanto bridge closed", organization="Barangay Calicanto page", kind="update")
+    assert u["kind"] == "update" and u["is_official"] is False
+    warnings = [x["id"] for x in client.get("/api/advisories?kind=warning").json()]
+    updates = [x["id"] for x in client.get("/api/advisories?kind=update").json()]
+    assert w["id"] in warnings and w["id"] not in updates
+    assert u["id"] in updates and u["id"] not in warnings
+    assert {w["id"], u["id"]} <= {x["id"] for x in client.get("/api/advisories").json()}  # no kind: both
+    assert client.get("/api/advisories?kind=news").status_code == 422
+    assert client.post("/api/admin/advisories", json={**ADV, "kind": "news"}, headers=H_ADMIN).status_code == 422
+    # an Admin moves the post to the other tab
+    moved = client.patch(f"/api/admin/advisories/{u['id']}", json={"kind": "warning"}, headers=H_ADMIN)
+    assert moved.status_code == 200 and moved.json()["kind"] == "warning"
+    assert u["id"] in [x["id"] for x in client.get("/api/advisories?kind=warning").json()]
+    assert u["id"] not in [x["id"] for x in client.get("/api/advisories?kind=update").json()]
+
+
 def test_advisory_fields_are_checked_with_plain_messages():
     for bad, words in (
         ({"source_url": "javascript:alert(1)"}, "http"),
@@ -657,6 +676,35 @@ def test_an_older_database_still_starts_gets_the_new_tables_and_keeps_its_data()
     out2 = json.loads(_run(OLD_DB_START, old_db).strip().splitlines()[-1])
     assert out2["numbers"] == [] and out2["sources"] == ["Batangas City CDRRMO", "PAGASA"]
     assert out2["old_cache"] == 1 and out2["users"] == 1
+
+
+OLD_ADVISORIES_START = """
+import json
+from fastapi.testclient import TestClient
+from app.main import app
+c = TestClient(app)
+print(json.dumps({x["title"]: x["kind"] for x in c.get("/api/advisories").json()}))
+"""
+
+
+def test_an_advisories_table_without_kind_gets_it_and_old_posts_stay_in_their_tab():
+    old_db = Path(_tmp) / "old-advisories.db"
+    con = sqlite3.connect(old_db)
+    con.execute(
+        "CREATE TABLE advisories (id INTEGER PRIMARY KEY, title VARCHAR NOT NULL, details TEXT NOT NULL, "
+        "source VARCHAR NOT NULL, source_url VARCHAR NOT NULL, pinned BOOLEAN NOT NULL, created_at DATETIME NOT NULL, "
+        "updated_at DATETIME, created_by VARCHAR, updated_by VARCHAR)"
+    )
+    con.execute("INSERT INTO advisories (title, details, source, source_url, pinned, created_at) "
+                "VALUES ('Old official', 'x', 'pagasa', 'https://example.org/1', 0, datetime('now'))")
+    con.execute("INSERT INTO advisories (title, details, source, source_url, pinned, created_at) "
+                "VALUES ('Old local', 'y', 'Barangay page', 'https://example.org/2', 0, datetime('now'))")
+    con.commit()
+    con.close()
+    kinds = json.loads(_run(OLD_ADVISORIES_START, old_db).strip().splitlines()[-1])
+    assert kinds == {"Old official": "warning", "Old local": "update"}  # nothing lost, each in its old tab
+    kinds_again = json.loads(_run(OLD_ADVISORIES_START, old_db).strip().splitlines()[-1])
+    assert kinds_again == kinds  # a second start changes nothing
 
 
 def test_the_old_stub_files_and_routes_are_gone_and_existing_endpoints_work():

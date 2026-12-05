@@ -88,6 +88,7 @@ class AdvisoryIn(BaseModel):
     organization: str  # who issued it, e.g. "PAGASA"
     source_url: str  # link to the original
     pinned: bool = False
+    kind: Literal["warning", "update"] = "warning"  # Warnings tab (official sources) or Updates tab (any source)
 
     @field_validator("title")
     @classmethod
@@ -118,6 +119,7 @@ class AdvisoryUpdateIn(BaseModel):
     details: Optional[str] = None
     organization: Optional[str] = None
     source_url: Optional[str] = None
+    kind: Optional[Literal["warning", "update"]] = None  # move it to the other tab
 
     @field_validator("title")
     @classmethod
@@ -154,6 +156,7 @@ class AdvisoryOut(BaseModel):
     organization: str
     source_url: str  # "Read Original Source" (UpdatesTab) / "View Official Bulletin" (WarningsTab)
     is_official: bool  # the organization is on the official list
+    kind: str  # "warning" (Warnings tab, only when official) or "update" (Updates tab)
     pinned: bool
     published_at: datetime  # UTC
     updated_at: Optional[datetime] = None
@@ -162,7 +165,7 @@ class AdvisoryOut(BaseModel):
 def advisory_out(a: Advisory, official: bool) -> AdvisoryOut:
     return AdvisoryOut(
         id=a.id, title=a.title, details=a.details, summary=a.details, organization=a.source,
-        source_url=a.source_url, is_official=official, pinned=bool(a.pinned),
+        source_url=a.source_url, is_official=official, kind=a.kind or "warning", pinned=bool(a.pinned),
         published_at=_utc(a.created_at), updated_at=_utc(a.updated_at),
     )
 

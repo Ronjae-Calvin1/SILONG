@@ -172,6 +172,7 @@ export interface Advisory {
   organization: string; // who issued it, e.g. "PAGASA"
   source_url: string; // link to the original
   is_official: boolean; // the organization is on the Admin's official list
+  kind?: "warning" | "update"; // which tab: Warnings (shown only when official) or Updates; missing on an older server
   pinned: boolean;
   published_at: string; 
   updated_at: string | null;

@@ -177,9 +177,9 @@ export const api = {
   getContactSettings: () => request<ContactSettings>("/admin/contact-settings"),
   patchContactSettings: (changes: Partial<ContactSettings>) => request<ContactSettings>("/admin/contact-settings", { method: "PATCH", body: changes }),
 
-  getAdvisories: () => request<Advisory[]>("/advisories?limit=50", { auth: false }),
-  createAdvisory: (body: Pick<Advisory, "title" | "details" | "organization" | "source_url">) => request<Advisory>("/admin/advisories", { method: "POST", body }),
-  editAdvisory: (id: number, body: Partial<Pick<Advisory, "title" | "details" | "organization" | "source_url">>) => request<Advisory>(`/admin/advisories/${id}`, { method: "PATCH", body }),
+  getAdvisories: () => request<Advisory[]>("/advisories?limit=100", { auth: false }),
+  createAdvisory: (body: Pick<Advisory, "title" | "details" | "organization" | "source_url" | "kind">) => request<Advisory>("/admin/advisories", { method: "POST", body }),
+  editAdvisory: (id: number, body: Partial<Pick<Advisory, "title" | "details" | "organization" | "source_url" | "kind">>) => request<Advisory>(`/admin/advisories/${id}`, { method: "PATCH", body }),
   pinAdvisory: (id: number, pinned: boolean) => request<Advisory>(`/admin/advisories/${id}/${pinned ? "pin" : "unpin"}`, { method: "POST" }),
   deleteAdvisory: (id: number) => request<void>(`/admin/advisories/${id}`, { method: "DELETE" }),
   getAdvisorySources: () => request<AdvisorySource[]>("/admin/advisory-sources"),

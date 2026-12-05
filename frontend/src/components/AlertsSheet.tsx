@@ -37,12 +37,18 @@ function TabContent({
   onRefreshWeather,
   advisories,
   onRetryAdvisories,
+  onRefreshAdvisories,
+  refreshingAdvisories,
+  advisoriesRefreshError,
 }: {
   tab: Tab;
   weather: WeatherState;
   onRefreshWeather: () => void;
   advisories: AdvisoriesState;
   onRetryAdvisories: () => void;
+  onRefreshAdvisories: () => void;
+  refreshingAdvisories: boolean;
+  advisoriesRefreshError: string | null;
 }) {
   if (tab === "weather") {
     // The forecast itself, or null while loading or after an error.
@@ -61,30 +67,37 @@ function TabContent({
       </WeatherTab>
     );
   }
-  // Both tabs read the same list. Before it arrives (or after an error) both show that situation.
+  // Both tabs read the same list, split by `kind`. Before it arrives (or after an error) both show that situation.
   const all = advisories.kind === "ready" ? advisories.advisories : [];
   const errorMessage = advisories.kind === "error" ? advisories.message : null;
+  const lastChecked = advisories.kind === "ready" ? advisories.checkedAt : null;
+  const refresh = { onRefresh: onRefreshAdvisories, refreshing: refreshingAdvisories, refreshError: advisoriesRefreshError };
+  // An older server sends no `kind`: then official posts are warnings and the others are updates, as before.
+  const kindOf = (a: (typeof all)[number]) => a.kind ?? (a.is_official ? "warning" : "update");
 
   if (tab === "warnings") {
-    const warnings = all.filter((a) => a.is_official).map(toWarningItem);
+    const warnings = all.filter((a) => kindOf(a) === "warning" && a.is_official).map(toWarningItem);
     return (
       <WarningsTab
         status={advisories.kind === "ready" ? (warnings.length > 0 ? "ready" : "empty") : advisories.kind}
         errorMessage={errorMessage}
         warnings={warnings}
-        lastChecked={advisories.kind === "ready" ? advisories.checkedAt : null}
+        lastChecked={lastChecked}
         onRetry={onRetryAdvisories}
+        {...refresh}
       />
     );
   }
 
-  const updates = all.map(toUpdateItem);
+  const updates = all.filter((a) => kindOf(a) === "update").map(toUpdateItem);
   return (
     <UpdatesTab
       status={advisories.kind === "ready" ? (updates.length > 0 ? "ready" : "empty") : advisories.kind}
       errorMessage={errorMessage}
       updates={updates}
+      lastChecked={lastChecked}
       onRetry={onRetryAdvisories}
+      {...refresh}
     />
   );
 
@@ -93,7 +106,7 @@ function TabContent({
 export function AlertsSheet({ onHeightChange, openRequest, closeRequest, weather, onRefreshWeather }: Props) {
   const [tab, setTab] = useState<Tab>("weather");
   // Advisories for the Warnings and Updates tabs (asked once when the map opens, then every 5 minutes).
-  const { advisories, retryAdvisories } = useAdvisories();
+  const { advisories, retryAdvisories, refreshAdvisories, refreshing, refreshError } = useAdvisories();
   const [snap, setSnap] = useState<Snap>("collapsed");
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [viewportH, setViewportH] = useState(window.innerHeight);
@@ -255,6 +268,9 @@ export function AlertsSheet({ onHeightChange, openRequest, closeRequest, weather
           onRefreshWeather={onRefreshWeather}
           advisories={advisories}
           onRetryAdvisories={retryAdvisories}
+          onRefreshAdvisories={refreshAdvisories}
+          refreshingAdvisories={refreshing}
+          advisoriesRefreshError={refreshError}
         />
       </div>
     </section>

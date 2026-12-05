@@ -1,4 +1,5 @@
 import { Icon } from "./icons";
+import { AlertsRefreshBar } from "./AlertsRefreshBar";
 import "./AlertsTabs.css";
 
 // Where "View Official Bulletin" goes. Swap in PAGASA's exact bulletin page
@@ -22,6 +23,9 @@ type Props = {
   warnings?: WarningItem[];
   lastChecked: Date | null; // null = never checked
   onRetry: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  refreshError: string | null;
 };
 
 function formatDateTime(d: Date): string {
@@ -36,11 +40,15 @@ function BulletinLink({ url }: { url: string }) {
   );
 }
 
-export function WarningsTab({ status, errorMessage, warnings = [], lastChecked, onRetry }: Props) {
+export function WarningsTab({ status, errorMessage, warnings = [], lastChecked, onRetry, onRefresh, refreshing, refreshError }: Props) {
   const checkedText = lastChecked ? formatDateTime(lastChecked) : "not yet";
 
   return (
     <div className="warnings-tab">
+      {(status === "ready" || status === "empty") && (
+        <AlertsRefreshBar what="warnings" lastChecked={lastChecked} onRefresh={onRefresh} refreshing={refreshing} refreshError={refreshError} />
+      )}
+
       {status === "loading" && (
         <div className="state-box" role="status">
           <strong>Checking for warnings…</strong>

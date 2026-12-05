@@ -107,7 +107,9 @@ export interface ContactSettings {
 export interface Advisory {
   id: number; title: string; details: string; summary: string; organization: string; source_url: string;
   is_official: boolean; pinned: boolean; published_at: string; updated_at: string | null;
+  kind?: AdvisoryKind; // "warning" (public Warnings tab, only when official) or "update" (Updates tab); missing on an older server
 }
+export type AdvisoryKind = "warning" | "update";
 export interface AdvisorySource { id: number; name: string }
 export type EmergencyCategory = "medical" | "accident" | "flood" | "violence" | "missing_person";
 export interface EmergencyNumber { id: number; number: string; name: string; description: string | null; position: number; category: EmergencyCategory | null }
