@@ -1606,7 +1606,8 @@ Pinned first, then newest first. `is_official` is true when the organization is 
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `official` | boolean or null | optional | in query; true = only advisories from official sources (the Warnings tab) |
+| `official` | boolean or null | optional | in query; true = only advisories from official sources |
+| `kind` | one of `warning`, `update` or null | optional | in query; warning = the Warnings tab (shown when official), update = the Updates tab |
 | `limit` | integer | optional | in query |
 
 **Response** `200`
@@ -1622,6 +1623,7 @@ A list of `AdvisoryOut`.
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `is_official` | boolean | required |  |
+| `kind` | string | required |  |
 | `pinned` | boolean | required |  |
 | `published_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) or null | optional |  |
@@ -1641,6 +1643,7 @@ Create Advisory
 | `organization` | string | required | in body |
 | `source_url` | string | required | in body |
 | `pinned` | boolean | optional | in body; default `False` |
+| `kind` | one of `warning`, `update` | optional | in body; default `warning` |
 
 **Response** `201`
 
@@ -1653,6 +1656,7 @@ Create Advisory
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `is_official` | boolean | required |  |
+| `kind` | string | required |  |
 | `pinned` | boolean | required |  |
 | `published_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) or null | optional |  |
@@ -1672,6 +1676,7 @@ Update Advisory
 | `details` | string or null | optional | in body |
 | `organization` | string or null | optional | in body |
 | `source_url` | string or null | optional | in body |
+| `kind` | one of `warning`, `update` or null | optional | in body |
 
 **Response** `200`
 
@@ -1684,6 +1689,7 @@ Update Advisory
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `is_official` | boolean | required |  |
+| `kind` | string | required |  |
 | `pinned` | boolean | required |  |
 | `published_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) or null | optional |  |
@@ -1727,6 +1733,7 @@ Safe to call twice.
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `is_official` | boolean | required |  |
+| `kind` | string | required |  |
 | `pinned` | boolean | required |  |
 | `published_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) or null | optional |  |
@@ -1754,6 +1761,7 @@ Safe to call twice.
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `is_official` | boolean | required |  |
+| `kind` | string | required |  |
 | `pinned` | boolean | required |  |
 | `published_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) or null | optional |  |
@@ -2035,6 +2043,7 @@ No body.
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `pinned` | boolean | optional | default `False` |
+| `kind` | one of `warning`, `update` | optional | default `warning` |
 
 ### AdvisoryOut
 
@@ -2047,6 +2056,7 @@ No body.
 | `organization` | string | required |  |
 | `source_url` | string | required |  |
 | `is_official` | boolean | required |  |
+| `kind` | string | required |  |
 | `pinned` | boolean | required |  |
 | `published_at` | string (date and time, UTC) | required |  |
 | `updated_at` | string (date and time, UTC) or null | optional |  |
@@ -2072,6 +2082,7 @@ No body.
 | `details` | string or null | optional |  |
 | `organization` | string or null | optional |  |
 | `source_url` | string or null | optional |  |
+| `kind` | one of `warning`, `update` or null | optional |  |
 
 ### AuditEntryOut
 
