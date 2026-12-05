@@ -1,5 +1,5 @@
-/* Landing page. Phone layout first; wider screens just keep the content centered
-   for now (the tablet and desktop layouts come in their own task). */
+/* Landing page. Phone layout first; on wider screens the same column grows a little.
+   Spacing groups what belongs together: headline, then logo + tagline as one block, then the button + note. */
 
 .landing {
   position: relative;
@@ -38,8 +38,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-6);
   text-align: center;
+  /* A little above the middle reads as centered (the eye expects the weight slightly high). */
+  margin-bottom: 4vh;
 }
 
 .landing-headline {
@@ -56,10 +57,11 @@
   display: block;
   width: min(72vw, 340px);
   height: auto;
+  margin-top: var(--space-6); /* headline → logo */
 }
 
 .landing-tagline {
-  margin: 0;
+  margin: var(--space-4) 0 0; /* close to the logo: they read as one block */
   font-family: var(--font-heading);
   font-weight: 500;
   font-size: clamp(1.1rem, 4.5vw, 1.35rem);
@@ -72,8 +74,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  margin-top: var(--space-2);
+  gap: var(--space-3); /* button → note */
+  margin-top: var(--space-7); /* tagline → button: the widest gap, so the button stands on its own */
 }
 
 /* White pill with a darker lower edge, like the design. A link styled as a button:
@@ -116,8 +118,45 @@
 .landing-note {
   margin: 0;
   font-weight: 500;
-  font-size: 1rem;
+  font-size: 0.95rem;
+  opacity: 0.9; /* a side note under the button, not a second headline */
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+}
+
+/* Tablet and desktop: the same column, a bit larger, so it does not look small on a wide screen. */
+@media (min-width: 768px) {
+  .landing-inner {
+    max-width: 680px;
+  }
+  .landing-headline {
+    font-size: clamp(2.5rem, 3.4vw, 3rem);
+    line-height: 1.2;
+  }
+  .landing-logo {
+    width: min(40vw, 440px);
+    margin-top: var(--space-7);
+  }
+  .landing-tagline {
+    font-size: 1.45rem;
+    margin-top: var(--space-4);
+  }
+  .landing-cta {
+    margin-top: 56px;
+  }
+  .landing-start {
+    min-width: 260px;
+    min-height: 60px;
+  }
+}
+
+/* Short screens (small phones, landscape): tighter gaps so everything fits without scrolling. */
+@media (max-height: 640px) {
+  .landing-logo {
+    margin-top: var(--space-5);
+  }
+  .landing-cta {
+    margin-top: var(--space-6);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
