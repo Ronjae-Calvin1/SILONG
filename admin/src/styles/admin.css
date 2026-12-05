@@ -207,6 +207,13 @@ button, select, textarea, input { font-family: inherit; }
 .pin-place-hospital { background: #b0197d; }
 .pin-place-clinic { background: #00838f; }
 .pin-selected { outline: 3px solid #0f2f48; transform: scale(1.2); }
+/* Zoomed out far (LiveMap ONE_PIN_BELOW_ZOOM): every pin and box is hidden and one plain blue pin shows instead.
+   No letter, no number. Clicking it zooms back in. Your own blue dot stays. */
+.map .one-pin { display: none; cursor: pointer; }
+.map[data-far="true"] .one-pin { display: block; }
+.map[data-far="true"] .maplibregl-marker:not(.one-pin):not(.me-dot), .map[data-far="true"] .maplibregl-popup { display: none; }
+.pin-one { background: var(--color-primary); }
+.one-pin:focus-visible { outline: 3px solid #0f2f48; outline-offset: 2px; border-radius: 50%; }
 
 .pin-pulse-help { animation: pin-pulse-help 1.6s ease-out infinite; }
 @keyframes pin-pulse-help {
