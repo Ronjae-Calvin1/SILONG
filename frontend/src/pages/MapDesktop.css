@@ -2,6 +2,7 @@
    It points north until you move. */
 .user-arrow {
   position: relative;
+  z-index: 6; /* above every pin, even the selected one (5); clicks still go through to the pins */
   width: 30px;
   height: 30px;
   pointer-events: none;
