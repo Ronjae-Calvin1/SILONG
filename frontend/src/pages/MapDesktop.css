@@ -1,11 +1,22 @@
-/* Your location: a light blue arrow (like a map app's navigation arrow) that turns the way you are going.
+/* Your location: a blue arrow (the same blue as the old dot) that turns the way you are going.
    It points north until you move. */
 .user-arrow {
+  position: relative;
+  z-index: 6; /* above every pin, even the selected one (5); clicks still go through to the pins */
   width: 30px;
   height: 30px;
   pointer-events: none;
 }
+/* The soft blue ring around it, like the old dot */
+.user-arrow::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: rgb(37 99 235 / 0.2);
+}
 .user-arrow svg {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -13,7 +24,7 @@
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.45));
 }
 .user-arrow path {
-  fill: #38c2ff;
+  fill: #2563eb;
   stroke: #fff;
   stroke-width: 1.6;
   stroke-linejoin: round;
