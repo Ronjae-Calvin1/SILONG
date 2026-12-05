@@ -21,7 +21,7 @@ interface Props {
   onSelect: (id: number) => void;
   compact?: boolean; // the small map on the phone's report detail
   zoomButtons?: boolean; // + and - buttons (computer); a phone zooms with two fingers
-  me?: { latitude: number; longitude: number; heading?: number | null } | null; // the Admin's own position: a light blue arrow (phone)
+  me?: { latitude: number; longitude: number; heading?: number | null } | null; // the Admin's own position: a blue arrow (phone)
   locate?: number; // each new number moves the map to `me` (the phone's My location button)
   reportPopup?: boolean; // computer: a short box over the selected report's pin (the full details are in the list)
 }
