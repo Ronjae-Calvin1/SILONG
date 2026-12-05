@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "../auth";
 import { useSummary } from "../summary";
+import { useFacilityUpdates } from "../facilityUpdates";
 import logo from "../assets/silong-logo-white.png";
 import LiveMapPage from "./LiveMapPage";
 import PlacesPage from "./PlacesPage";
@@ -12,6 +13,7 @@ export default function DesktopConsole() {
   const { user, signOut } = useAuth();
   const { summary } = useSummary(); // polled for the whole console, so the badge shows on every tab
   const pending = summary?.pending_places ?? 0;
+  const { newCount } = useFacilityUpdates(); // facility statuses this Admin has not opened yet
   return (
     <div className="shell">
       <header className="topbar">
@@ -19,9 +21,17 @@ export default function DesktopConsole() {
         <span className="badge-admin">ADMIN</span>
         <nav className="tabs" aria-label="Admin sections">
           <NavLink to="/live-map">Live map</NavLink>
-          <NavLink to="/facilities" aria-label={pending > 0 ? `Facilities, ${pending} waiting for approval` : undefined}>
+          <NavLink
+            to="/facilities"
+            aria-label={
+              pending > 0 || newCount > 0
+                ? ["Facilities", pending > 0 ? `${pending} waiting for approval` : "", newCount > 0 ? `${newCount} new status updates` : ""].filter(Boolean).join(", ")
+                : undefined
+            }
+          >
             Facilities
-            {pending > 0 && <em className="tab-badge">{pending}</em>}
+            {pending > 0 && <em className="tab-badge" title="Waiting for approval">{pending}</em>}
+            {newCount > 0 && <em className="tab-badge tab-badge-new" title="New status updates">{newCount} new</em>}
           </NavLink>
           <NavLink to="/content">Content</NavLink>
           <NavLink to="/accounts">Accounts</NavLink>

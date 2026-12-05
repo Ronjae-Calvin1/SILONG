@@ -1,11 +1,13 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { Facility, PlaceAdmin, Removal } from "../api/types";
 import { CapacityDialog, DeleteDialog, EditDialog, OverrideDialog, RejectDialog, RemoveDialog, type EditValues } from "./PlaceDialogs";
 import { DuplicateBox, PlaceAdminDetails } from "./PlaceInfo";
 import PlaceMap, { type MapPoint } from "./PlaceMap";
-import StatusHistory from "./StatusHistory";
-import { centerTypeText, dateTime, distanceText, statusLabel, timeAgo, TYPE_LABEL } from "./format";
+import { FacilityList, FacilityStatusCard, type FacilityFilters } from "./FacilityStatus";
+import { centerTypeText, dateTime, distanceText, timeAgo } from "./format";
+import { useFacilityUpdates } from "../facilityUpdates";
+import { useSummary } from "../summary";
 import { duplicateOther, usePlaces } from "./usePlaces";
 
 type DialogState =
@@ -45,22 +47,31 @@ function daysLeftText(r: Removal): string {
   return `${r.days_left} day${r.days_left === 1 ? "" : "s"}`;
 }
 
-const TYPE_ORDER = ["evacuation_center", "hospital", "clinic"];
+type Tab = "map" | "pending" | "removed" | "rejected";
 
-// Desktop Facilities tab, called "Places" in handoff 2.3, laid out like the admin console mockup: three panels.
-// Left: Waiting for approval and Removed centers (tables, actions on every row), and Rejected (folded).
-// Right: Status history of one place on the map, with Override latest and Correct capacity.
-// Opening a row (its name, or Compare) shows the small map, the duplicate and every detail under it.
+// Desktop Facilities tab, called "Places" in handoff 2.3, in four tabs:
+// On the map: every facility (search, type chips, Needs attention, newest status first) and the status card of the
+//   one the Admin opens, with Override latest, Correct capacity, Edit details, Remove and the folded history.
+// Waiting for approval, Removed and Rejected: the tables as before. Opening a waiting or rejected row
+// (its name, or Compare) shows the small map, the duplicate and every detail under it.
 export default function PlacesPage() {
-  const { lists, error, refresh } = usePlaces();
+  const { lists, error, refresh: refreshLists } = usePlaces();
+  const { summary } = useSummary();
+  const { isNew, markSeen, newCount, refreshUpdates } = useFacilityUpdates();
+  const [tab, setTab] = useState<Tab>("map");
+  const [filters, setFilters] = useState<FacilityFilters>({ query: "", type: "all", attention: false });
   const [openId, setOpenId] = useState<number | null>(null); // the waiting or rejected row that is opened
-  const [showRejected, setShowRejected] = useState(false);
-  const [historyId, setHistoryId] = useState<number | null>(null);
+  const [historyId, setHistoryId] = useState<number | null>(null); // the facility on the map that is opened
   const [dialog, setDialog] = useState<DialogState>(null);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
+
+  const refresh = () => {
+    refreshLists();
+    refreshUpdates();
+  };
 
   function done(message: string) {
     setDialog(null);
@@ -89,17 +100,27 @@ export default function PlacesPage() {
   const toggle = (id: number) => setOpenId((cur) => (cur === id ? null : id));
   const approve = (p: PlaceAdmin) => direct(p.id, async () => (await api.approvePlace(p.id)).message ?? "Place approved.");
 
-  // Status history: any place on the map. Until the Admin picks one, the first one whose latest status
-  // was sent by a user (the ones most likely to need a fix), else the first one.
-  const onMap = [...(lists?.onMap ?? [])].sort(
-    (a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.name.localeCompare(b.name),
-  );
-  const chosen = onMap.find((f) => f.id === historyId) ?? onMap.find((f) => f.status?.source === "user") ?? onMap[0] ?? null;
+  // The facility the Admin opened. Its status counts as seen, also when a new one comes while it is open.
+  const chosen = lists?.onMap.find((f) => f.id === historyId) ?? null;
+  useEffect(() => {
+    if (!chosen?.status) return;
+    const timer = window.setTimeout(() => markSeen(chosen), 0); // nothing changes when it is already seen
+    return () => window.clearTimeout(timer);
+  }, [chosen, markSeen]);
 
   function showOther(view: "pending" | "map" | "removed", id: number) {
+    setTab(view);
     if (view === "pending") setOpenId(id);
     if (view === "map") setHistoryId(id);
   }
+
+  const pendingCount = summary?.pending_places ?? lists?.pending.length ?? null;
+  const tabs: { id: Tab; label: string; n: number | null; fresh?: boolean }[] = [
+    { id: "map", label: "On the map", n: newCount || null, fresh: true },
+    { id: "pending", label: "Waiting for approval", n: pendingCount || null },
+    { id: "removed", label: "Removed", n: lists?.removed.length || null },
+    { id: "rejected", label: "Rejected", n: lists?.rejected.length || null },
+  ];
 
   const common = { onDone: done, onStale: refresh, onClose: () => setDialog(null) };
 
@@ -161,9 +182,89 @@ export default function PlacesPage() {
         </div>
       )}
 
-      <div className="places-grid">
-        <div className="places-col">
-          {/* ---------------- Waiting for approval ---------------- */}
+      <div className="report-tabs places-page-tabs" role="tablist" aria-label="Which facilities">
+        {tabs.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={x.id === tab}
+            className={x.id === tab ? "report-tab is-active" : "report-tab"}
+            aria-label={x.n ? `${x.label}, ${x.n}${x.fresh ? " new" : ""}` : x.label}
+            onClick={() => (setTab(x.id), setNotice(""), setActionError(""))}
+          >
+            {x.label}
+            {x.n ? (
+              <span className={x.fresh ? "report-tab-count fac-new-n" : "report-tab-count"} aria-hidden="true">
+                {x.fresh ? `${x.n} new` : x.n}
+              </span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+
+      {/* ---------------- On the map ---------------- */}
+      {tab === "map" && (
+        <div className="fac-layout">
+          <section className="panel fac-list-panel" aria-labelledby="map-title">
+            <header className="panel-head">
+              <div>
+                <h2 id="map-title">Facilities on the map</h2>
+                <p>Newest status first. A blue dot is a status you have not opened yet.</p>
+              </div>
+              <button className="link-btn" onClick={refresh}>
+                Refresh
+              </button>
+            </header>
+            <FacilityList
+              facilities={lists?.onMap ?? null}
+              filters={filters}
+              onFilters={setFilters}
+              selectedId={chosen?.id ?? null}
+              onSelect={(f) => (setHistoryId(f.id), markSeen(f))}
+              isNew={isNew}
+            />
+          </section>
+          <aside className="panel fac-card-panel" aria-label="Status of the facility">
+            {chosen ? (
+              <FacilityStatusCard
+                facility={chosen}
+                historyVersion={historyVersion}
+                foot="An override is added to the history. Nothing is erased, and your name is recorded."
+                actions={
+                  <>
+                    <button className="btn btn-sm btn-outline" onClick={() => setDialog({ kind: "override", place: chosen })}>
+                      Override latest
+                    </button>
+                    {chosen.type === "evacuation_center" && (
+                      <button className="btn btn-sm btn-outline" onClick={() => setDialog({ kind: "capacity", place: chosen })}>
+                        Correct capacity
+                      </button>
+                    )}
+                    {/* Only centers added through the app can be edited; the server says so (409) for any other. */}
+                    {chosen.type === "evacuation_center" && chosen.source === "user" && (
+                      <button className="btn btn-sm btn-outline" onClick={() => setDialog(editFromFacility(chosen))}>
+                        Edit details
+                      </button>
+                    )}
+                    {chosen.type === "evacuation_center" && (
+                      <button className="btn btn-sm btn-danger" onClick={() => setDialog({ kind: "remove", id: chosen.id, name: chosen.name })}>
+                        Remove
+                      </button>
+                    )}
+                  </>
+                }
+              />
+            ) : (
+              <p className="fac-pick">{lists ? "Choose a facility from the list to see its status." : "Loading…"}</p>
+            )}
+          </aside>
+        </div>
+      )}
+
+      <div className="places-tab-body">
+        {/* ---------------- Waiting for approval ---------------- */}
+        {tab === "pending" && (
           <section className="panel" aria-labelledby="waiting-title">
             <header className="panel-head">
               <div>
@@ -262,8 +363,10 @@ export default function PlacesPage() {
               </tbody>
             </table>
           </section>
+        )}
 
-          {/* ---------------- Removed centers ---------------- */}
+        {/* ---------------- Removed centers ---------------- */}
+        {tab === "removed" && (
           <section className="panel" aria-labelledby="removed-title">
             <header className="panel-head">
               <div>
@@ -337,8 +440,10 @@ export default function PlacesPage() {
               </tbody>
             </table>
           </section>
+        )}
 
-          {/* ---------------- Rejected (folded) ---------------- */}
+        {/* ---------------- Rejected ---------------- */}
+        {tab === "rejected" && (
           <section className="panel" aria-labelledby="rejected-title">
             <header className="panel-head">
               <div>
@@ -347,147 +452,69 @@ export default function PlacesPage() {
                 </h2>
                 <p>Only Admins see these. Approve brings one back to the map.</p>
               </div>
-              <button className="btn btn-sm btn-outline" aria-expanded={showRejected} onClick={() => setShowRejected((s) => !s)}>
-                {showRejected ? "Hide" : "Show"}
-              </button>
             </header>
-            {showRejected && (
-              <table className="ptable">
-                <colgroup>
-                  <col />
-                  <col style={{ width: "24%" }} />
-                  <col style={{ width: "250px" }} />
-                </colgroup>
-                <thead>
+            <table className="ptable">
+              <colgroup>
+                <col />
+                <col style={{ width: "24%" }} />
+                <col style={{ width: "250px" }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Rejected</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lists && lists.rejected.length === 0 && (
                   <tr>
-                    <th>Name</th>
-                    <th>Rejected</th>
-                    <th>Action</th>
+                    <td colSpan={3} className="ptable-empty">
+                      No rejected facilities.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {lists && lists.rejected.length === 0 && (
-                    <tr>
-                      <td colSpan={3} className="ptable-empty">
-                        No rejected facilities.
-                      </td>
-                    </tr>
-                  )}
-                  {lists?.rejected.map((p) => {
-                    const open = openId === p.id;
-                    return (
-                      <Fragment key={p.id}>
-                        <tr className={open ? "ptable-row is-open" : "ptable-row"} onClick={(e) => !(e.target as HTMLElement).closest("button, a") && toggle(p.id)}>
-                          <td>
-                            <button className="name-btn" aria-expanded={open} onClick={() => toggle(p.id)}>
-                              <span className="name-chevron" aria-hidden="true">
-                                {open ? "▾" : "▸"}
-                              </span>
-                              {p.name}
+                )}
+                {lists?.rejected.map((p) => {
+                  const open = openId === p.id;
+                  return (
+                    <Fragment key={p.id}>
+                      <tr className={open ? "ptable-row is-open" : "ptable-row"} onClick={(e) => !(e.target as HTMLElement).closest("button, a") && toggle(p.id)}>
+                        <td>
+                          <button className="name-btn" aria-expanded={open} onClick={() => toggle(p.id)}>
+                            <span className="name-chevron" aria-hidden="true">
+                              {open ? "▾" : "▸"}
+                            </span>
+                            {p.name}
+                          </button>
+                          <span className="cell-sub">{p.reject_reason ? `Reason: ${p.reject_reason}` : "No reason given"}</span>
+                        </td>
+                        <td title={dateTime(p.reviewed_at)}>
+                          {p.reviewed_at ? timeAgo(p.reviewed_at) : "–"}
+                          {p.reviewed_by && <span className="cell-sub">by {p.reviewed_by}</span>}
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            <button className="btn btn-sm btn-green" disabled={busyId === p.id} onClick={() => approve(p)}>
+                              Approve
                             </button>
-                            <span className="cell-sub">{p.reject_reason ? `Reason: ${p.reject_reason}` : "No reason given"}</span>
-                          </td>
-                          <td title={dateTime(p.reviewed_at)}>
-                            {p.reviewed_at ? timeAgo(p.reviewed_at) : "–"}
-                            {p.reviewed_by && <span className="cell-sub">by {p.reviewed_by}</span>}
-                          </td>
-                          <td>
-                            <div className="row-actions">
-                              <button className="btn btn-sm btn-green" disabled={busyId === p.id} onClick={() => approve(p)}>
-                                Approve
-                              </button>
-                              <button className="btn btn-sm btn-danger" onClick={() => setDialog({ kind: "delete", id: p.id, name: p.name })}>
-                                Delete now
-                              </button>
-                            </div>
-                          </td>
+                            <button className="btn btn-sm btn-danger" onClick={() => setDialog({ kind: "delete", id: p.id, name: p.name })}>
+                              Delete now
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {open && (
+                        <tr className="ptable-open">
+                          <td colSpan={3}>{details(p)}</td>
                         </tr>
-                        {open && (
-                          <tr className="ptable-open">
-                            <td colSpan={3}>{details(p)}</td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </section>
-        </div>
-
-        {/* ---------------- Status history (right) ---------------- */}
-        <aside className="panel history-panel" aria-labelledby="history-title">
-          <header className="panel-head">
-            <div>
-              <h2 id="history-title">Status history</h2>
-              <p>{chosen ? `${chosen.name} · ${TYPE_LABEL[chosen.type] ?? chosen.type}` : "Facilities on the map"}</p>
-            </div>
-          </header>
-          <div className="history-body">
-            <label className="field-label" htmlFor="history-place">
-              Facility on the map
-            </label>
-            <select id="history-place" className="history-select" value={chosen?.id ?? ""} onChange={(e) => setHistoryId(Number(e.target.value))} disabled={!chosen}>
-              {!chosen && <option value="">{lists ? "No facilities on the map" : "Loading…"}</option>}
-              {TYPE_ORDER.map((t) => {
-                const group = onMap.filter((f) => f.type === t);
-                if (group.length === 0) return null;
-                return (
-                  <optgroup key={t} label={`${TYPE_LABEL[t]}s`}>
-                    {group.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                        {f.status ? ` · ${statusLabel(f.status.status)}` : ""}
-                        {f.status?.source === "user" ? " (user)" : ""}
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </select>
-
-            {chosen && (
-              <>
-                <p className="history-now">
-                  {chosen.status ? (
-                    <>
-                      Now: <strong>{statusLabel(chosen.status.status)}</strong>
-                      {chosen.status.people_inside != null && chosen.max_capacity != null ? ` · ${chosen.status.people_inside} / ${chosen.max_capacity} people` : ""}
-                      {chosen.status.is_outdated ? " · outdated" : ""}
-                    </>
-                  ) : (
-                    "No status yet"
-                  )}
-                  {chosen.type === "evacuation_center" && chosen.max_capacity != null && !chosen.status ? ` · capacity ${chosen.max_capacity}` : ""}
-                </p>
-                <StatusHistory facilityId={chosen.id} version={historyVersion} />
-                <div className="history-actions">
-                  <button className="btn btn-sm btn-outline" onClick={() => setDialog({ kind: "override", place: chosen })}>
-                    Override latest
-                  </button>
-                  {chosen.type === "evacuation_center" && (
-                    <button className="btn btn-sm btn-outline" onClick={() => setDialog({ kind: "capacity", place: chosen })}>
-                      Correct capacity
-                    </button>
-                  )}
-                  {/* Only centers added through the app can be edited; the server says so (409) for any other. */}
-                  {chosen.type === "evacuation_center" && chosen.source === "user" && (
-                    <button className="btn btn-sm btn-outline" onClick={() => setDialog(editFromFacility(chosen))}>
-                      Edit details
-                    </button>
-                  )}
-                  {chosen.type === "evacuation_center" && (
-                    <button className="btn btn-sm btn-danger" onClick={() => setDialog({ kind: "remove", id: chosen.id, name: chosen.name })}>
-                      Remove
-                    </button>
-                  )}
-                </div>
-                <p className="history-foot">An override is added to the history. Nothing is erased, and your name is recorded.</p>
-              </>
-            )}
-          </div>
-        </aside>
+        )}
       </div>
 
       {dialog?.kind === "reject" && <RejectDialog {...common} id={dialog.id} name={dialog.name} />}
