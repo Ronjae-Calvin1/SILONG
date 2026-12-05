@@ -98,6 +98,27 @@
   transform: translate(3px, -4px) scale(1.15);
 }
 
+/* Zoomed out far (MapPage ONE_PIN_BELOW_ZOOM): every pin is hidden and one plain brand-blue pin shows instead.
+   No icon, no letter, no number. Tapping it zooms back in to the city. */
+.pin.facility-pin.one-pin {
+  display: none;
+}
+.pin.facility-pin.one-pin .pin-body {
+  background: var(--color-primary);
+  border-color: #fff;
+}
+.map-screen[data-far="true"] .pin.facility-pin.one-pin {
+  display: block;
+}
+.map-screen[data-far="true"] .pin.facility-pin:not(.one-pin),
+.map-screen[data-far="true"] .my-report-pin,
+.map-screen[data-far="true"] .hazard-area {
+  display: none;
+}
+.map-screen[data-picking="true"] .pin.facility-pin.one-pin {
+  display: none;
+}
+
 /* Keyboard focus */
 .pin.facility-pin:focus-visible {
   outline: none;
