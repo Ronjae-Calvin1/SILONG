@@ -71,7 +71,7 @@ const MAX_ZOOM = 22;
 const DEFAULT_CENTER: [number, number] = [121.0583, 13.7565];
 // Zoomed out further than this (the whole province or Luzon in view), every pin on the map is replaced by
 // one plain pin, because they are too close together to tell apart. Tapping it zooms back in.
-const ONE_PIN_BELOW_ZOOM = 11.5;
+const ONE_PIN_BELOW_ZOOM = 11;
 
 // How often the page re-checks the server for new status updates (also keeps
 // "May be outdated" honest while the page stays open).
@@ -692,10 +692,10 @@ export function MapPage() {
       const body = document.createElement("div");
       body.className = "pin-body";
       el.appendChild(body);
-      marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(bounds.getCenter()).addTo(map); // same anchor as the facility pins
+      marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(DEFAULT_CENTER).addTo(map); 
       onePinRef.current = marker;
     }
-    const center = bounds.getCenter();
+    const center = new maplibregl.LngLat(...DEFAULT_CENTER); // the one pin always sits at Batangas City
     marker.setLngLat(center);
     const el = marker.getElement();
     const zoomIn = () => {
