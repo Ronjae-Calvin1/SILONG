@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { AdminReport, ContactSettings, Place } from "../api/types";
 import { useAuth } from "../auth";
+import { useFacilityUpdates } from "../facilityUpdates";
 import logo from "../assets/silong-logo-white.png";
 import Chips from "./Chips";
 import LiveMap, { type Layers } from "./LiveMap";
@@ -113,6 +114,7 @@ export default function PhoneConsole() {
   const listFilter: Filter = tab === "map" ? "all" : filter;
   const listKind: KindFilter = tab === "map" ? "all" : kind;
   const { items, loaded, summary, tabCounts, seenReportIds, markRead, newHelp, error, apply, refresh } = useReports(listFilter, position, listKind);
+  const { newCount: facilityNews } = useFacilityUpdates(); // a blue dot on Facilities: statuses not opened yet
 
   useEffect(() => {
     api.getPlaces().then(setPlaces).catch(() => undefined);
@@ -510,6 +512,7 @@ export default function PhoneConsole() {
           <PhoneNavIcon name="places" />
           <span>Facilities</span>
           {summary && summary.pending_places > 0 ? <em aria-label={`${summary.pending_places} facilities waiting for approval`}>{summary.pending_places}</em> : null}
+          {facilityNews > 0 ? <i className="nav-new-dot" aria-label={`${facilityNews} new facility status updates`} /> : null}
         </button>
         <button className={tab === "more" ? "on" : ""} aria-current={tab === "more" ? "page" : undefined} onClick={() => (setTab("more"), setMorePage(null))}>
           <PhoneNavIcon name="more" />

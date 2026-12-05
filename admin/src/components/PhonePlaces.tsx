@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { Facility, PlaceAdmin } from "../api/types";
 import { useSummary } from "../summary";
+import { useFacilityUpdates } from "../facilityUpdates";
 import { CapacityDialog, DeleteDialog, EditDialog, OverrideDialog, RejectDialog, RemoveDialog, type EditValues } from "./PlaceDialogs";
 import { DuplicateBox } from "./PlaceInfo";
-import StatusHistory from "./StatusHistory";
-import { centerTypeText, statusLabel, timeAgo, TYPE_LABEL } from "./format";
+import { FacilityList, FacilityStatusCard, type FacilityFilters } from "./FacilityStatus";
+import PhonePageBar from "./PhonePageBar";
+import { centerTypeText, timeAgo } from "./format";
 import { usePlaces } from "./usePlaces";
 
-// The same four parts as the computer Facilities tab, as tabs.
-type Tab = "waiting" | "removed" | "rejected" | "history";
+// The same four tabs as the computer Facilities tab.
+type Tab = "map" | "waiting" | "removed" | "rejected";
 
 type DialogState =
   | { kind: "reject"; id: number; name: string }
@@ -20,21 +22,28 @@ type DialogState =
   | { kind: "delete"; id: number; name: string }
   | null;
 
-const TYPE_ORDER = ["evacuation_center", "hospital", "clinic"];
 const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-// Phone Facilities (handoff 3.3): Waiting for approval, Removed, Rejected and the Status history, like the computer.
+// Phone Facilities (handoff 3.3): On the map, Waiting for approval, Removed and Rejected, like the computer.
+// On the map is the list first; a tapped facility opens its status card full screen, with a back button.
 // Editing the details of a facility already on the map stays on the computer.
 export default function PhonePlaces() {
-  const { lists, error, refresh } = usePlaces();
+  const { lists, error, refresh: refreshLists } = usePlaces();
   const { summary } = useSummary();
-  const [tab, setTab] = useState<Tab>("waiting");
+  const { isNew, markSeen, newCount, refreshUpdates } = useFacilityUpdates();
+  const [tab, setTab] = useState<Tab>("map");
+  const [filters, setFilters] = useState<FacilityFilters>({ query: "", type: "all", attention: false });
   const [dialog, setDialog] = useState<DialogState>(null);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [historyId, setHistoryId] = useState<number | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
+
+  const refresh = () => {
+    refreshLists();
+    refreshUpdates();
+  };
 
   function done(message: string) {
     setDialog(null);
@@ -69,16 +78,19 @@ export default function PhonePlaces() {
   });
   const approve = (p: PlaceAdmin) => direct(p.id, async () => (await api.approvePlace(p.id)).message ?? "Place approved.");
 
-  // History: any facility on the map. Until the Admin picks one, the first one whose latest status was sent by
-  // a user (the ones most likely to need a fix), else the first one. The same rule as the computer.
-  const onMap = [...(lists?.onMap ?? [])].sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.name.localeCompare(b.name));
-  const chosen = onMap.find((f) => f.id === historyId) ?? onMap.find((f) => f.status?.source === "user") ?? onMap[0] ?? null;
+  // The facility the Admin opened. Its status counts as seen, also when a new one comes while it is open.
+  const chosen = lists?.onMap.find((f) => f.id === historyId) ?? null;
+  useEffect(() => {
+    if (!chosen?.status) return;
+    const timer = window.setTimeout(() => markSeen(chosen), 0); // nothing changes when it is already seen
+    return () => window.clearTimeout(timer);
+  }, [chosen, markSeen]);
 
-  const tabs: { id: Tab; label: string; n: number | null }[] = [
+  const tabs: { id: Tab; label: string; n: number | null; fresh?: boolean }[] = [
+    { id: "map", label: "On the map", n: newCount || null, fresh: true },
     { id: "waiting", label: "Waiting", n: summary?.pending_places ?? lists?.pending.length ?? null },
     { id: "removed", label: "Removed", n: summary?.removed_centers ?? lists?.removed.length ?? null },
     { id: "rejected", label: "Rejected", n: lists?.rejected.length ?? null },
-    { id: "history", label: "History", n: null },
   ];
   const common = { onDone: done, onStale: refresh, onClose: () => setDialog(null) };
 
@@ -90,12 +102,12 @@ export default function PhonePlaces() {
             key={t.id}
             className={t.id === tab ? "report-tab is-active" : "report-tab"}
             aria-pressed={t.id === tab}
-            aria-label={t.n ? `${t.label}, ${t.n}` : t.label}
-            onClick={() => (setTab(t.id), setNotice(""), setActionError(""))}
+            aria-label={t.n ? `${t.label}, ${t.n}${t.fresh ? " new" : ""}` : t.label}
+            onClick={() => (setTab(t.id), setHistoryId(null), setNotice(""), setActionError(""))}
           >
             {t.label}
             {t.n ? (
-              <span className="report-tab-count" aria-hidden="true">
+              <span className={t.fresh ? "report-tab-count fac-new-n" : "report-tab-count"} aria-hidden="true">
                 {t.n}
               </span>
             ) : null}
@@ -106,7 +118,7 @@ export default function PhonePlaces() {
         {tab === "waiting" && "Waiting for approval · longest waiting first."}
         {tab === "removed" && "Removed centers, kept 30 days."}
         {tab === "rejected" && "Only Admins see these. Approve brings one back to the map."}
-        {tab === "history" && "Status history of a facility on the map."}{" "}
+        {tab === "map" && "Newest status first. A blue dot is a status you have not opened yet."}{" "}
         <button className="link-btn" onClick={refresh}>
           Refresh
         </button>
@@ -224,64 +236,38 @@ export default function PhonePlaces() {
             </article>
           ))}
 
-        {/* ---------- Status history ---------- */}
-        {lists && tab === "history" && (
-          <article className="pcard history-card">
-            <label className="field-label" htmlFor="phone-history-place">
-              Facility on the map
-            </label>
-            <select id="phone-history-place" className="history-select" value={chosen?.id ?? ""} onChange={(e) => setHistoryId(Number(e.target.value))} disabled={!chosen}>
-              {!chosen && <option value="">No facilities on the map</option>}
-              {TYPE_ORDER.map((t) => {
-                const group = onMap.filter((f) => f.type === t);
-                if (group.length === 0) return null;
-                return (
-                  <optgroup key={t} label={`${TYPE_LABEL[t]}s`}>
-                    {group.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                        {f.status ? ` · ${statusLabel(f.status.status)}` : ""}
-                        {f.status?.source === "user" ? " (user)" : ""}
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </select>
-            {chosen && (
-              <>
-                <p className="history-now">
-                  {chosen.status ? (
-                    <>
-                      Now: <strong>{statusLabel(chosen.status.status)}</strong>
-                      {chosen.status.people_inside != null && chosen.max_capacity != null ? ` · ${chosen.status.people_inside} / ${chosen.max_capacity} people` : ""}
-                      {chosen.status.is_outdated ? " · outdated" : ""}
-                      {` · ${chosen.status.source_label}`}
-                    </>
-                  ) : (
-                    "No status yet"
-                  )}
-                </p>
-                <div className="actions actions-grid">
-                  <button className="btn btn-primary" onClick={() => setDialog({ kind: "override", place: chosen })}>
-                    Fix the status
-                  </button>
-                  {chosen.type === "evacuation_center" && (
-                    <button className="btn btn-outline" onClick={() => setDialog({ kind: "capacity", place: chosen })}>
-                      Correct capacity
+        {/* ---------- On the map ---------- */}
+        {lists && tab === "map" && !chosen && (
+          <FacilityList facilities={lists?.onMap ?? null} filters={filters} onFilters={setFilters} selectedId={null} onSelect={(f) => (setHistoryId(f.id), markSeen(f))} isNew={isNew} />
+        )}
+        {lists && tab === "map" && chosen && (
+          <>
+            <PhonePageBar title="Facility status" backLabel="Back to the facilities" onBack={() => setHistoryId(null)} />
+            <article className="pcard history-card">
+              <FacilityStatusCard
+                facility={chosen}
+                historyVersion={historyVersion}
+                foot="A fix is added to the history. Nothing is erased, and your name is recorded. Editing the details is on the computer."
+                actions={
+                  <div className="actions actions-grid">
+                    <button className="btn btn-primary" onClick={() => setDialog({ kind: "override", place: chosen })}>
+                      Fix the status
                     </button>
-                  )}
-                  {chosen.type === "evacuation_center" && (
-                    <button className="btn btn-danger" onClick={() => setDialog({ kind: "remove", id: chosen.id, name: chosen.name })}>
-                      Remove
-                    </button>
-                  )}
-                </div>
-                <StatusHistory facilityId={chosen.id} version={historyVersion} />
-                <p className="history-foot">A fix is added to the history. Nothing is erased, and your name is recorded. Editing the details is on the computer.</p>
-              </>
-            )}
-          </article>
+                    {chosen.type === "evacuation_center" && (
+                      <button className="btn btn-outline" onClick={() => setDialog({ kind: "capacity", place: chosen })}>
+                        Correct capacity
+                      </button>
+                    )}
+                    {chosen.type === "evacuation_center" && (
+                      <button className="btn btn-danger" onClick={() => setDialog({ kind: "remove", id: chosen.id, name: chosen.name })}>
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                }
+              />
+            </article>
+          </>
         )}
       </div>
 

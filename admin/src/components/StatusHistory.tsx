@@ -12,8 +12,8 @@ function headline(r: StatusHistoryRow): string {
   return text;
 }
 
-// Every row of a place's status history, newest first (desktop only). `version` changes after an action, to read it again.
-export default function StatusHistory({ facilityId, version }: { facilityId: number; version: number }) {
+// Every row of a place's status history, newest first. `version` changes after an action or a new status, to read it again.
+export default function StatusHistory({ facilityId, version }: { facilityId: number; version: number | string }) {
   const [rows, setRows] = useState<{ id: number; list: StatusHistoryRow[] } | null>(null);
   const [error, setError] = useState<{ id: number; detail: string } | null>(null);
   const [retry, setRetry] = useState(0);
