@@ -276,7 +276,8 @@ export function FacilityStatusCard({ facility: f, historyVersion, actions, foot 
         </div>
       )}
 
-      {s && (
+      {/* What they have: evacuation centers only. A hospital or clinic shows its note alone. */}
+      {s && f.type === "evacuation_center" && (
         <div className="fac-resources">
           <span className="field-label">What they have</span>
           <div className="chips fac-resource-chips">
@@ -290,6 +291,7 @@ export function FacilityStatusCard({ facility: f, historyVersion, actions, foot 
           {s.note && <p className="fac-note">“{s.note}”</p>}
         </div>
       )}
+      {s?.note && f.type !== "evacuation_center" && <p className="fac-note">“{s.note}”</p>}
 
       <div className="history-actions">{actions}</div>
 
