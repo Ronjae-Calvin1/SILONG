@@ -21,7 +21,7 @@ interface Props {
   onSelect: (id: number) => void;
   compact?: boolean; // the small map on the phone's report detail
   zoomButtons?: boolean; // + and - buttons (computer); a phone zooms with two fingers
-  me?: { latitude: number; longitude: number } | null; // the Admin's own position: a blue dot (phone)
+  me?: { latitude: number; longitude: number; heading?: number | null } | null; // the Admin's own position: a light blue arrow (phone)
   locate?: number; // each new number moves the map to `me` (the phone's My location button)
   reportPopup?: boolean; // computer: a short box over the selected report's pin (the full details are in the list)
 }
@@ -248,15 +248,20 @@ export default function LiveMap({ reports, places, layers, seenReportIds = NO_SE
       meMarker.current = null;
       return;
     }
-    // A new map (or none yet): make the dot on it. Removing the map removes its markers.
+    // A new map (or none yet): make the arrow on it. Removing the map removes its markers.
     if (!meMarker.current || meMarker.current.map !== map) {
-      const dot = document.createElement("div");
-      dot.className = "me-dot";
-      dot.title = "You are here";
-      meMarker.current = { marker: new maplibregl.Marker({ element: dot }).setLngLat([me.longitude, me.latitude]).addTo(map), map };
+      const arrow = document.createElement("div");
+      arrow.className = "me-dot me-arrow";
+      arrow.title = "You are here";
+      arrow.setAttribute("role", "img");
+      arrow.setAttribute("aria-label", "Your location");
+      arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 19.5 20.5 12 15.6 4.5 20.5Z"/></svg>'; // a fixed icon
+      meMarker.current = { marker: new maplibregl.Marker({ element: arrow, rotationAlignment: "map" }).setLngLat([me.longitude, me.latitude]).addTo(map), map };
     } else {
       meMarker.current.marker.setLngLat([me.longitude, me.latitude]);
     }
+    // It turns the way the Admin is going; north until they move.
+    meMarker.current.marker.setRotation(me.heading ?? 0);
   }, [ready, me]);
 
   // My location button: move to the Admin's position (zoom in a little if the map is far out).

@@ -1,13 +1,22 @@
-/* Your location (blue dot) */
-.user-dot {
-  width: 20px;
-  height: 20px;
-  box-sizing: border-box;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: #2563eb;
-  box-shadow: 0 0 0 8px rgb(37 99 235 / 0.25), 0 2px 6px rgb(0 0 0 / 0.4);
+/* Your location: a light blue arrow (like a map app's navigation arrow) that turns the way you are going.
+   It points north until you move. */
+.user-arrow {
+  width: 30px;
+  height: 30px;
   pointer-events: none;
+}
+.user-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.45));
+}
+.user-arrow path {
+  fill: #38c2ff;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }
 
 /* Details panel animation: slides up on phones, fades in from the right on desktop */
