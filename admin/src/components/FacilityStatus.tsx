@@ -303,3 +303,22 @@ export function FacilityStatusCard({ facility: f, historyVersion, actions, foot 
     </div>
   );
 }
+
+// "Last checked" and one Refresh button for every Facilities tab. The lists also refresh by themselves every minute.
+export function PlacesRefresh({ checkedAt, refreshing, onRefresh }: { checkedAt: Date | null; refreshing: boolean; onRefresh: () => void }) {
+  const time = checkedAt ? checkedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : null;
+  return (
+    <div className="places-refresh">
+      <span className="places-checked" aria-live="polite">
+        {refreshing ? "Checking…" : time ? `Last checked ${time}` : "Not checked yet"}
+      </span>
+      <button type="button" className="btn btn-sm btn-outline places-refresh-btn" disabled={refreshing} onClick={onRefresh}>
+        <svg className={refreshing ? "is-spinning" : undefined} aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+          <path d="M20 4v5h-5" />
+        </svg>
+        {refreshing ? "Refreshing…" : "Refresh"}
+      </button>
+    </div>
+  );
+}

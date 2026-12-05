@@ -511,7 +511,16 @@ button, select, textarea, input { font-family: inherit; }
 /* ---------- 13b. Facilities: On the map (FacilityStatus.tsx), computer and phone ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .tab-badge-new { background: #1b6fd1; }
-.places-page-tabs { display: flex; flex-wrap: wrap; max-width: 1440px; margin: 0 auto var(--space-4); box-sizing: border-box; }
+.places-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 1440px; margin: 0 auto var(--space-4); }
+.places-page-tabs { display: flex; flex-wrap: wrap; margin: 0; box-sizing: border-box; }
+.places-refresh { display: flex; align-items: center; gap: var(--space-3); }
+.places-checked { color: #4a6479; font-size: 0.82rem; white-space: nowrap; }
+.places-refresh-btn { gap: 6px; }
+.places-refresh-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.places-refresh-btn svg.is-spinning { animation: places-spin 0.9s linear infinite; }
+@keyframes places-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .places-refresh-btn svg.is-spinning { animation: none; } }
+.phone-places .places-refresh { justify-content: space-between; margin: 0 var(--ui-gutter) var(--space-3); }
 .places-page-tabs .report-tab { flex: 0 1 auto; padding: 0 var(--space-4); }
 .report-tab-count.fac-new-n, .report-tab.is-active .report-tab-count.fac-new-n { background: #1b6fd1; color: #fff; }
 .places-tab-body { display: flex; flex-direction: column; gap: var(--space-5); max-width: 1440px; margin: 0 auto; }

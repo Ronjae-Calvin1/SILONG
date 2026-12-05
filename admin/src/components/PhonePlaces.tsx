@@ -5,7 +5,7 @@ import { useSummary } from "../summary";
 import { useFacilityUpdates } from "../facilityUpdates";
 import { CapacityDialog, DeleteDialog, EditDialog, OverrideDialog, RejectDialog, RemoveDialog, type EditValues } from "./PlaceDialogs";
 import { DuplicateBox } from "./PlaceInfo";
-import { FacilityList, FacilityStatusCard, type FacilityFilters } from "./FacilityStatus";
+import { FacilityList, FacilityStatusCard, PlacesRefresh, type FacilityFilters } from "./FacilityStatus";
 import PhonePageBar from "./PhonePageBar";
 import { centerTypeText, timeAgo } from "./format";
 import { usePlaces } from "./usePlaces";
@@ -28,7 +28,7 @@ const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/sear
 // On the map is the list first; a tapped facility opens its status card full screen, with a back button.
 // Editing the details of a facility already on the map stays on the computer.
 export default function PhonePlaces() {
-  const { lists, error, refresh: refreshLists } = usePlaces();
+  const { lists, error, refresh: refreshLists, checkedAt, refreshing } = usePlaces();
   const { summary } = useSummary();
   const { isNew, markSeen, newCount, refreshUpdates } = useFacilityUpdates();
   const [tab, setTab] = useState<Tab>("map");
@@ -118,11 +118,9 @@ export default function PhonePlaces() {
         {tab === "waiting" && "Waiting for approval · longest waiting first."}
         {tab === "removed" && "Removed centers, kept 30 days."}
         {tab === "rejected" && "Only Admins see these. Approve brings one back to the map."}
-        {tab === "map" && "Newest status first. A blue dot is a status you have not opened yet."}{" "}
-        <button className="link-btn" onClick={refresh}>
-          Refresh
-        </button>
+        {tab === "map" && "Newest status first. A blue dot is a status you have not opened yet."}
       </p>
+      <PlacesRefresh checkedAt={checkedAt} refreshing={refreshing} onRefresh={refresh} />
       {notice && (
         <p className="notice-ok" role="status">
           {notice}
