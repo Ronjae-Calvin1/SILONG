@@ -69,6 +69,9 @@ const MAX_ZOOM = 22;
 
 // Batangas City (longitude, latitude)
 const DEFAULT_CENTER: [number, number] = [121.0583, 13.7565];
+// Zoomed out further than this (the whole province or Luzon in view), every pin on the map is replaced by
+// one plain pin, because they are too close together to tell apart. Tapping it zooms back in.
+const ONE_PIN_BELOW_ZOOM = 11.5;
 
 // How often the page re-checks the server for new status updates (also keeps
 // "May be outdated" honest while the page stays open).
@@ -120,6 +123,8 @@ export function MapPage() {
   const [locating, setLocating] = useState(false);
   // True once the map has finished loading (NearbyHazards waits for it before drawing).
   const [mapReady, setMapReady] = useState(false);
+  const [far, setFar] = useState(false); // zoomed out below ONE_PIN_BELOW_ZOOM: one plain pin instead of all pins
+  const onePinRef = useRef<maplibregl.Marker | null>(null);
   const lastSaveAt = useRef(0);
 
   useEffect(() => () => {
@@ -296,6 +301,7 @@ export function MapPage() {
     });
     mapRef.current = map;
     map.on("load", () => setMapReady(true));
+    map.on("zoom", () => setFar(map.getZoom() < ONE_PIN_BELOW_ZOOM));
     return () => {
       map.remove();
       mapRef.current = null;
@@ -669,9 +675,59 @@ export function MapPage() {
     setAskOpen((open) => !open);
   }
 
+  // The one plain pin shown when zoomed out far (see ONE_PIN_BELOW_ZOOM). It sits in the middle of the
+  // facilities and takes the user back to the city view, where every pin shows again.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const bounds = new maplibregl.LngLatBounds(DEFAULT_CENTER, DEFAULT_CENTER);
+    facilities.forEach((f) => bounds.extend([f.longitude, f.latitude]));
+    let marker = onePinRef.current;
+    if (!marker) {
+      const el = document.createElement("div");
+      el.className = "pin facility-pin one-pin";
+      el.setAttribute("role", "button");
+      el.tabIndex = 0;
+      el.setAttribute("aria-label", "Facilities and reports in Batangas City. Zoom in to see them.");
+      const body = document.createElement("div");
+      body.className = "pin-body";
+      el.appendChild(body);
+      marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(bounds.getCenter()).addTo(map); // same anchor as the facility pins
+      onePinRef.current = marker;
+    }
+    const center = bounds.getCenter();
+    marker.setLngLat(center);
+    const el = marker.getElement();
+    const zoomIn = () => {
+      const camera = map.cameraForBounds(bounds, { padding: 80 });
+      map.easeTo({ center: camera?.center ?? center, zoom: Math.max(camera?.zoom ?? 13, ONE_PIN_BELOW_ZOOM + 1), duration: 700 });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        zoomIn();
+      }
+    };
+    el.addEventListener("click", zoomIn);
+    el.addEventListener("keydown", onKey);
+    return () => {
+      el.removeEventListener("click", zoomIn);
+      el.removeEventListener("keydown", onKey);
+    };
+  }, [facilities, mapReady]);
+
+  useEffect(
+    () => () => {
+      onePinRef.current?.remove();
+      onePinRef.current = null;
+    },
+    [],
+  );
+
   return (
     <div
       className="map-screen"
+      data-far={far}
       data-adding={busy}
       data-picking={reportPicking}
       data-card={card !== null}
