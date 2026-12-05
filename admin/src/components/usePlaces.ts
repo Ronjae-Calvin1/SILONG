@@ -19,6 +19,8 @@ export function usePlaces() {
   const [lists, setLists] = useState<PlaceLists | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [reload, setReload] = useState(0);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null); // when the lists last came in
+  const [refreshing, setRefreshing] = useState(false); // the Refresh button was pressed and the answer is not back yet
   const { refreshSummary } = useSummary();
 
   useEffect(() => {
@@ -35,10 +37,13 @@ export function usePlaces() {
         if (cancelled) return;
         setLists({ pending, rejected, onMap, removed });
         setError(null);
+        setCheckedAt(new Date());
+        setRefreshing(false);
       } catch (e) {
         if (cancelled) return;
         const err = e instanceof ApiError ? e : new ApiError(0, "Can't connect. Check your connection and try again.");
         setError(err); // the last lists stay on screen
+        setRefreshing(false);
         if (err.status === 401 || err.status === 403) return; // the console is replaced by "You were signed out"
       }
       timer = window.setTimeout(run, PLACES_REFRESH_MS);
@@ -52,11 +57,12 @@ export function usePlaces() {
 
   // After an action (or the Refresh button): read the lists and the badge counts again.
   const refresh = useCallback(() => {
+    setRefreshing(true);
     setReload((n) => n + 1);
     refreshSummary();
   }, [refreshSummary]);
 
-  return { lists, error, refresh };
+  return { lists, error, refresh, checkedAt, refreshing };
 }
 
 // Where the possible duplicate is, so the reviewer can see the other place. There is no "compare" endpoint:

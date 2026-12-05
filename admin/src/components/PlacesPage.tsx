@@ -4,7 +4,7 @@ import type { Facility, PlaceAdmin, Removal } from "../api/types";
 import { CapacityDialog, DeleteDialog, EditDialog, OverrideDialog, RejectDialog, RemoveDialog, type EditValues } from "./PlaceDialogs";
 import { DuplicateBox, PlaceAdminDetails } from "./PlaceInfo";
 import PlaceMap, { type MapPoint } from "./PlaceMap";
-import { FacilityList, FacilityStatusCard, type FacilityFilters } from "./FacilityStatus";
+import { FacilityList, FacilityStatusCard, PlacesRefresh, type FacilityFilters } from "./FacilityStatus";
 import { centerTypeText, dateTime, distanceText, timeAgo } from "./format";
 import { useFacilityUpdates } from "../facilityUpdates";
 import { useSummary } from "../summary";
@@ -55,7 +55,7 @@ type Tab = "map" | "pending" | "removed" | "rejected";
 // Waiting for approval, Removed and Rejected: the tables as before. Opening a waiting or rejected row
 // (its name, or Compare) shows the small map, the duplicate and every detail under it.
 export default function PlacesPage() {
-  const { lists, error, refresh: refreshLists } = usePlaces();
+  const { lists, error, refresh: refreshLists, checkedAt, refreshing } = usePlaces();
   const { summary } = useSummary();
   const { isNew, markSeen, newCount, refreshUpdates } = useFacilityUpdates();
   const [tab, setTab] = useState<Tab>("map");
@@ -182,25 +182,28 @@ export default function PlacesPage() {
         </div>
       )}
 
-      <div className="report-tabs places-page-tabs" role="tablist" aria-label="Which facilities">
-        {tabs.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            role="tab"
-            aria-selected={x.id === tab}
-            className={x.id === tab ? "report-tab is-active" : "report-tab"}
-            aria-label={x.n ? `${x.label}, ${x.n}${x.fresh ? " new" : ""}` : x.label}
-            onClick={() => (setTab(x.id), setNotice(""), setActionError(""))}
-          >
-            {x.label}
-            {x.n ? (
-              <span className={x.fresh ? "report-tab-count fac-new-n" : "report-tab-count"} aria-hidden="true">
-                {x.fresh ? `${x.n} new` : x.n}
-              </span>
-            ) : null}
-          </button>
-        ))}
+      <div className="places-toolbar">
+        <div className="report-tabs places-page-tabs" role="tablist" aria-label="Which facilities">
+          {tabs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={x.id === tab}
+              className={x.id === tab ? "report-tab is-active" : "report-tab"}
+              aria-label={x.n ? `${x.label}, ${x.n}${x.fresh ? " new" : ""}` : x.label}
+              onClick={() => (setTab(x.id), setNotice(""), setActionError(""))}
+            >
+              {x.label}
+              {x.n ? (
+                <span className={x.fresh ? "report-tab-count fac-new-n" : "report-tab-count"} aria-hidden="true">
+                  {x.fresh ? `${x.n} new` : x.n}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+        <PlacesRefresh checkedAt={checkedAt} refreshing={refreshing} onRefresh={refresh} />
       </div>
 
       {/* ---------------- On the map ---------------- */}
@@ -212,9 +215,6 @@ export default function PlacesPage() {
                 <h2 id="map-title">Facilities on the map</h2>
                 <p>Newest status first. A blue dot is a status you have not opened yet.</p>
               </div>
-              <button className="link-btn" onClick={refresh}>
-                Refresh
-              </button>
             </header>
             <FacilityList
               facilities={lists?.onMap ?? null}
@@ -271,9 +271,6 @@ export default function PlacesPage() {
                 <h2 id="waiting-title">Waiting for approval</h2>
                 <p>Added by users. Only the sender sees these until you approve.</p>
               </div>
-              <button className="link-btn" onClick={refresh}>
-                Refresh
-              </button>
             </header>
             <table className="ptable">
               <colgroup>
