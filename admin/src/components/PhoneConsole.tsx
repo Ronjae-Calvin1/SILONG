@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import type { AdminReport, ContactSettings, Place } from "../api/types";
 import { useAuth } from "../auth";
 import { useFacilityUpdates } from "../facilityUpdates";
+import { useLiveLocation } from "./useLiveLocation";
 import logo from "../assets/silong-logo-white.png";
 import Chips from "./Chips";
 import LiveMap, { type Layers } from "./LiveMap";
@@ -23,6 +24,9 @@ type Tab = "reports" | "map" | "places" | "more";
 // "Same area" on the map card: other open reports this close (worked out here from the reports on the map;
 // the server only groups hazards).
 const SAME_AREA_M = 200;
+// The distances on the reports follow the phone, but only after it moved this far (see `me` below).
+const DISTANCE_UPDATE_M = 200;
+
 function metresBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
   const rad = Math.PI / 180;
   const dLat = (b.latitude - a.latitude) * rad;
@@ -101,6 +105,9 @@ export default function PhoneConsole() {
   const [layers, setLayers] = useState<Layers>({ reports: true, hazards: true, places: true, resolved: false });
   const [places, setPlaces] = useState<Place[]>([]);
   const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
+  // The blue dot. It follows the phone every 25 m; `position` (sent for the distances) only every 200 m,
+  // so walking around does not restart the report list again and again.
+  const [me, setMe] = useState<{ latitude: number; longitude: number; heading?: number | null } | null>(null);
   const [shownAlertId, setShownAlertId] = useState<number | null>(null); // the alert already opened or closed
   const [contact, setContact] = useState<ContactSettings | null>(null);
   const [passwordDialog, setPasswordDialog] = useState(false);
@@ -124,7 +131,11 @@ export default function PhoneConsole() {
   useEffect(() => {
     if (!("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
-      (p) => setPosition({ latitude: Number(p.coords.latitude.toFixed(4)), longitude: Number(p.coords.longitude.toFixed(4)) }),
+      (p) => {
+        const here = { latitude: Number(p.coords.latitude.toFixed(4)), longitude: Number(p.coords.longitude.toFixed(4)) };
+        setPosition(here);
+        setMe((prev) => ({ ...here, heading: prev?.heading ?? null }));
+      },
       () => undefined,
       { maximumAge: 60_000, timeout: 10_000 },
     );
@@ -134,6 +145,11 @@ export default function PhoneConsole() {
     if (tab !== "more") return;
     api.getContactSettings().then(setContact).catch(() => setContact(null));
   }, [tab]);
+
+  useLiveLocation(me !== null, me, (p) => {
+    setMe((prev) => ({ ...p, heading: p.heading ?? prev?.heading ?? null }));
+    if (!position || metresBetween(position, p) >= DISTANCE_UPDATE_M) setPosition(p);
+  });
 
   const detail: AdminReport | undefined = items.find((r) => r.id === detailId);
   const mapReport = items.find((r) => r.id === mapSelected);
@@ -153,7 +169,9 @@ export default function PhoneConsole() {
     setLocMessage("");
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setPosition({ latitude: Number(p.coords.latitude.toFixed(4)), longitude: Number(p.coords.longitude.toFixed(4)) });
+        const here = { latitude: Number(p.coords.latitude.toFixed(4)), longitude: Number(p.coords.longitude.toFixed(4)) };
+        setPosition(here);
+        setMe((prev) => ({ ...here, heading: prev?.heading ?? null }));
         setLocate((n) => n + 1);
         setLocating(false);
       },
@@ -319,7 +337,7 @@ export default function PhoneConsole() {
                 </button>
               ))}
             </div>
-            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} zoomButtons={false} me={position} locate={locate} />
+            <LiveMap reports={items} places={places} layers={layers} seenReportIds={seenReportIds} selectedId={mapSelected} onSelect={selectMapReport} zoomButtons={false} me={me ?? position} locate={locate} />
             {!mapReport && (
               <button className="locate-btn" aria-label="Show my location" title="My location" disabled={locating} onClick={findMe}>
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">

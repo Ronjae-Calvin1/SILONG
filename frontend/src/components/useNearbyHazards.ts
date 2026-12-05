@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type maplibregl from "maplibre-gl";
 import { api } from "../api/client";
 import type { NearbyHazard } from "../types";
@@ -16,6 +16,12 @@ export function useNearbyHazards(mapRef: RefObject<maplibregl.Map | null>, mapRe
   const [state, setState] = useState<NearbyState>({ kind: "loading" });
   const [origin, setOrigin] = useState<Point | null>(null);
   const [retry, setRetry] = useState(0);
+  // The position is read when the list is asked for, so a moving blue dot does not ask the server again.
+  const userPosRef = useRef(userPos);
+  useEffect(() => {
+    userPosRef.current = userPos;
+  });
+  const hasPos = userPos !== null;
 
   useEffect(() => {
     const map = mapRef.current;
@@ -26,7 +32,7 @@ export function useNearbyHazards(mapRef: RefObject<maplibregl.Map | null>, mapRe
       if (!map) return;
       // The server needs no position now. `origin` is only used to show a distance on the hazard card.
       const middle = map.getCenter();
-      const at = userPos ?? { lat: middle.lat, lng: middle.lng };
+      const at = userPosRef.current ?? { lat: middle.lat, lng: middle.lng };
       api
         .getVerifiedHazards()
         .then((list) => {
@@ -47,7 +53,7 @@ export function useNearbyHazards(mapRef: RefObject<maplibregl.Map | null>, mapRe
       stillHere = false;
       window.clearInterval(timer);
     };
-  }, [mapRef, mapReady, userPos, retry]);
+  }, [mapRef, mapReady, hasPos, retry]);
 
   const tryAgain = useCallback(() => {
     setState({ kind: "loading" });

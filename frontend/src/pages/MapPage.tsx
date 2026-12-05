@@ -30,6 +30,7 @@ import { NearbyHazards } from "../components/NearbyHazards";
 import { useNearbyHazards, type Point } from "../components/useNearbyHazards";
 import { useMyMapReports } from "../components/useMyReports";
 import { MyReportPins } from "../components/MyReportPins";
+import { useLiveLocation } from "../components/useLiveLocation";
 import { NearMeCircle } from "../components/NearMeCircle";
 import { HazardsNearMe } from "../components/HazardsNearMe";
 import { HazardCard, MyReportCard } from "../components/MapCards";
@@ -276,19 +277,30 @@ export function MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Blue dot for the user's position.
+  // After the first position, the location arrow follows the phone by itself (see useLiveLocation)
+  // and turns the way the user is going. The map does not move.
+  const [heading, setHeading] = useState<number | null>(null);
+  useLiveLocation(userPos !== null, userPos, (p) => {
+    setUserPos({ lat: p.lat, lng: p.lng });
+    if (p.heading !== null) setHeading(p.heading);
+  });
+
+  // The location arrow for the user's position. It points north until the user moves.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !userPos) return;
     if (!userMarkerRef.current) {
       const el = document.createElement("div");
-      el.className = "user-dot";
+      el.className = "user-arrow";
+      el.setAttribute("role", "img");
       el.setAttribute("aria-label", "Your location");
-      userMarkerRef.current = new maplibregl.Marker({ element: el }).setLngLat([userPos.lng, userPos.lat]).addTo(map);
+      el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 19.5 20.5 12 15.6 4.5 20.5Z"/></svg>'; // a fixed icon, nothing from the user
+      userMarkerRef.current = new maplibregl.Marker({ element: el, rotationAlignment: "map" }).setLngLat([userPos.lng, userPos.lat]).addTo(map);
     } else {
       userMarkerRef.current.setLngLat([userPos.lng, userPos.lat]);
     }
-  }, [userPos]);
+    userMarkerRef.current.setRotation(heading ?? 0);
+  }, [userPos, heading]);
 
   useEffect(() => {
     if (!mapDiv.current) return;
