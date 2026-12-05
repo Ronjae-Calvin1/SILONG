@@ -2,6 +2,12 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 73: Warnings and Updates split, Refresh buttons (2026-12-05)
+- Backend: every advisory has a `kind`, `"warning"` or `"update"`. `GET /api/advisories?kind=` filters by it; the admin create and edit accept it. An older database gets the column at start: official posts stay warnings, the others become updates. New tests in `test_content.py`.
+- Admin console, Content: separate Warnings and Updates sections, "Add warning" and "Add update" (update form: Title, Summary, Source, Link to the original post; the link is still required), "Move to Updates" and "Move to Warnings".
+- User site: the Warnings tab shows official warnings only, the Updates tab shows updates only. Both tabs get "Last checked" and a Refresh button; the list stays on screen while it refreshes.
+- `docs/FRONTEND_TODO.md`: item U8.
+  
 ## Update 72 — Docs: README admin tabs and the frontend to-do brought up to date
 Docs only. README: the admin console list no longer mentions personal recent actions (removed in Update 53), the Audit log row says it is the history, and a new "The admin console tabs" paragraph describes the Live map (type tabs, status chips with Mine, the red new-help bar, unread dots), the "Map" box and pin box, the report actions (hazards are resolved with Resolve) and Facilities. `docs/FRONTEND_TODO.md`: boxes in sections 3 and 4 that the code already does are ticked, with what the code does (phone ID on every call that takes it, one advisories call split by `is_official`, chat answers from the guide, a report marked false shows as Resolved, only Verified hazards on the map); 4.12 is one line; Part 3 is split (admin console done, user site open); the "Later" list gains the seed test fix, the takeover improvements, the tablet layout and the route line. Rejected places, pending places in the list and the address lookup stay open.
 Backend owner: no code change; please review `README.md` and `docs/FRONTEND_TODO.md`.

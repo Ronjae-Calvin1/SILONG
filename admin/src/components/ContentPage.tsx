@@ -101,6 +101,8 @@ export default function ContentPage() {
   </div>;
 }
 
+// "https://www.facebook.com/brgy.malanday/posts/1" -> "facebook.com"; "" when the link is not a web address yet.
+function siteName(link: string) { try { return new URL(link.trim()).hostname.replace(/^www\./, ""); } catch { return ""; } }
 function CharCount({ value, max }: { value: string; max: number }) { return <span className={max - value.length < 0 ? "chars chars-over" : "chars"}>{max - value.length} characters left</span>; }
 function ContentDialog({ form, busy, error, close, submit, deleteIt }: { form: Exclude<FormState, null>; busy: boolean; error: string; close: () => void; submit: (action: () => Promise<unknown>, success: string) => Promise<void>; deleteIt: () => Promise<void> }) {
   const [title, setTitle] = useState(form.kind === "advisory" ? form.item?.title ?? "" : "");
@@ -115,7 +117,9 @@ function ContentDialog({ form, busy, error, close, submit, deleteIt }: { form: E
   const edit = Boolean(form.item);
   const save = () => {
     if (form.kind === "advisory") {
-      const all = { title: title.trim(), details: details.trim(), organization: organization.trim(), source_url: url.trim() };
+      // An update may leave Source empty: then the link's website stands in (e.g. "facebook.com"). A warning always needs it.
+      const source = organization.trim() || (form.postKind === "update" ? siteName(url) : "");
+      const all = { title: title.trim(), details: details.trim(), organization: source, source_url: url.trim() };
       if (edit) { const before = form.item!; const changes: Partial<typeof all> = {}; for (const key of Object.keys(all) as (keyof typeof all)[]) if (all[key] !== before[key]) changes[key] = all[key]; if (!Object.keys(changes).length) return; return void submit(() => api.editAdvisory(before.id, changes), "Saved."); }
       return void submit(() => api.createAdvisory({ ...all, kind: form.postKind }), form.postKind === "update" ? "Update added." : "Warning added.");
     }
@@ -126,7 +130,7 @@ function ContentDialog({ form, busy, error, close, submit, deleteIt }: { form: E
   };
   return <Dialog title={form.kind === "advisory" ? `${edit ? "Edit" : "Add"} ${form.postKind === "update" ? "update" : "warning"}` : form.kind === "source" ? `${edit ? "Rename" : "Add"} official source` : `${edit ? "Edit" : "Add"} emergency number`} onClose={close}>
     {form.kind === "advisory" && form.postKind === "warning" && <><Field label="Title" value={title} max={120} onChange={setTitle}/><Field label="Details" value={details} max={1000} onChange={setDetails} area/><Field label="Organization (must be on the Official sources list)" value={organization} max={80} onChange={setOrganization}/><Field label="Source URL (http or https)" value={url} max={500} onChange={setUrl} type="url"/></>}
-    {form.kind === "advisory" && form.postKind === "update" && <><Field label="Title" value={title} max={120} onChange={setTitle}/><Field label="Summary" value={details} max={1000} onChange={setDetails} area/><Field label="Source (page or group name)" value={organization} max={80} onChange={setOrganization}/><Field label="Link to the original post (http or https)" value={url} max={500} onChange={setUrl} type="url"/></>}
+    {form.kind === "advisory" && form.postKind === "update" && <><Field label="Title" value={title} max={120} onChange={setTitle}/><Field label="Summary" value={details} max={1000} onChange={setDetails} area/><Field label="Source (optional: page orgroup)" value={organization} max={80} onChange={setOrganization}/><Field label="Link to the original post (http or https)" value={url} max={500} onChange={setUrl} type="url"/></>}
     {form.kind === "source" && <Field label="Name" value={name} max={80} onChange={setName}/>}
     {form.kind === "number" && <><Field label="Number" value={number} max={30} onChange={setNumber}/><Field label="Name" value={name} max={80} onChange={setName}/><Field label="Description (optional)" value={description} max={140} onChange={setDescription}/><label className="field"><span className="field-label">Category (optional)</span><select value={category} onChange={(e) => setCategory(e.target.value as EmergencyCategory | "")}><option value="">General number</option>{CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label></>}
     {error && <p className="action-error" role="alert">{error}</p>}<div className="dialog-buttons"><button className="btn btn-outline" disabled={busy} onClick={close}>Cancel</button><button className="btn btn-primary" disabled={busy || !formChanged(form, { title, details, organization, url, name, number, description, category })} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
