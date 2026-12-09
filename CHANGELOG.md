@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 76 — Backend: the weather log names why a call failed
+Log text only; no change to what people see. When the weather call fails, the warning in the backend log now says what kind of failure it was, and for an HTTP error the status number and the Retry-After wait if Open-Meteo gave one (for example `HTTPError 429 Too Many Requests, Retry-After 60`), so a 429 (too many requests, common from shared hosting addresses) can be told apart from a 403 or a timeout. It still never logs the web address or any reply text. New test: `test_a_failed_weather_call_is_logged_with_its_kind_and_http_status_only`.
+Backend owner: please review `_why` in `backend/app/weather_service.py`.
+
 ## Update 75 — Deployment: Vercel config for the user site and the admin console
 Config only, no code change. `frontend/vercel.json` and `admin/vercel.json` send every address to `index.html`, so reloading `/map` or `/live-map` does not give a 404 (both sites use page addresses). The admin file also sends `X-Robots-Tag: noindex, nofollow` so search engines do not list the console. The files hold no keys or secrets: the Gemini key goes only in the backend host's environment settings, and `VITE_API_URL`, `VITE_MAPTILER_KEY` and `VITE_MAPTILER_STYLE` go in each Vercel project's environment settings. Meant for the `deploy/demo` branch.
 

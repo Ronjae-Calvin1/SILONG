@@ -217,6 +217,36 @@ def test_weather_gives_a_clear_error_when_there_has_never_been_a_forecast():
         assert client.get("/api/weather").status_code == 503
 
 
+def test_a_failed_weather_call_is_logged_with_its_kind_and_http_status_only():
+    records = []
+
+    class Catch(logging.Handler):
+        def emit(self, record):
+            records.append(record)
+
+    handler = Catch()
+    logging.getLogger("silong.weather").addHandler(handler)
+    try:
+        for error in (
+            urllib.error.HTTPError("https://api.open-meteo.com/secret-path", 429, "Too Many Requests", {"Retry-After": "60"}, None),
+            urllib.error.HTTPError("https://api.open-meteo.com/secret-path", 403, "Forbidden", {}, None),
+            urllib.error.URLError("no internet"),
+            TimeoutError("slow"),
+        ):
+            fresh_weather()
+            with weather_net(error):
+                assert client.get("/api/weather").status_code == 503
+    finally:
+        logging.getLogger("silong.weather").removeHandler(handler)
+    messages = [x.getMessage() for x in records if x.levelno == logging.WARNING]
+    assert len(messages) == 4, messages
+    assert "HTTPError 429 Too Many Requests, Retry-After 60" in messages[0]
+    assert "HTTPError 403 Forbidden" in messages[1] and "Retry-After" not in messages[1]
+    assert "(URLError)" in messages[2] and "(TimeoutError)" in messages[3]
+    for m in messages:  # no web address, no reply text, no wording from the error itself
+        assert "open-meteo.com" not in m and "secret-path" not in m and "no internet" not in m and "slow" not in m
+
+
 def test_the_last_good_forecast_survives_a_restart():
     fresh_weather()
     with weather_net(sample_reply(temp=26.0)):

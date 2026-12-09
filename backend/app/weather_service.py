@@ -18,6 +18,7 @@ import json
 import logging
 import math
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -74,6 +75,20 @@ def _http_get_json(url: str, timeout: float) -> Dict[str, Any]:
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "SILONG/1.0 (Batangas City emergency site)"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (https URL from config)
         return json.loads(resp.read().decode("utf-8"))
+
+
+def _why(error: Exception) -> str:
+    """Name a failed call for the log: its kind, and for an HTTP error the status (429 = Open-Meteo says "too many
+    requests") and the Retry-After wait if it gave one. Never the web address or the reply body."""
+    name = type(error).__name__
+    if isinstance(error, urllib.error.HTTPError):
+        text = f"{name} {error.code} {error.reason}"
+        headers = getattr(error, "headers", None)
+        retry_after = headers.get("Retry-After") if hasattr(headers, "get") else None
+        if retry_after:
+            text += f", Retry-After {str(retry_after)[:20]}"
+        return text
+    return name
 
 
 # ---------------------------------------------------------------- reading the reply
@@ -219,7 +234,7 @@ def get_weather(db: Session) -> WeatherOut:
                 return _render(_last_good, stale=False)
             except Exception as e:  # noqa: BLE001  (any failure means: use the last good forecast)
                 _last_failure_at = now
-                log.warning("Weather call failed (%s). Using the last good forecast if there is one.", type(e).__name__)
+                log.warning("Weather call failed (%s). Using the last good forecast if there is one.", _why(e))
 
         if entry is not None:
             return _render(entry, stale=True)
