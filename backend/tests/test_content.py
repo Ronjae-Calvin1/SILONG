@@ -764,9 +764,11 @@ def test_the_guide_loader_fails_clearly_when_the_file_is_missing_or_invalid():
 
 def test_the_guide_changes_nothing_about_the_placeholder_answers():
     assert chat_service.NOT_IN_GUIDE_TEXT == (
-        "I don't have that in my guide. If you are in danger, call 911. "
-        "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
+        "I don't have an answer for that. If you are in danger, call 911. "
+        "For now, follow advice from your local authorities."
     )
+    for text in (chat_service.PLACEHOLDER_TEXT, chat_service.NOT_IN_GUIDE_TEXT):
+        assert "guide" not in text.lower() and "PAGASA" not in text and "NDRRMC" not in text  # no sources named
     assert set(chat_service._PROVIDERS) == {"placeholder", "gemini"}  # gemini is built but OFF by default
     chat_limiter.reset()
     r = ask("What should I put in a go-bag?")

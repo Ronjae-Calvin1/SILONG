@@ -42,13 +42,13 @@ ENDING = "AI-generated. Follow official advisories first."
 
 PLACEHOLDER_TEXT = (
     "Silo is not available yet. If you are in danger, call 911. "
-    "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
+    "For now, follow advice from your local authorities."
 )
 
 # What the Gemini provider says when no guide entry clearly answers the question.
 NOT_IN_GUIDE_TEXT = (
-    "I don't have that in my guide. If you are in danger, call 911. "
-    "For now, follow the official advisories from PAGASA, NDRRMC and the Batangas City CDRRMO."
+    "I don't have an answer for that. If you are in danger, call 911. "
+    "For now, follow advice from your local authorities."
 )
 
 # What any built provider says when the AI is slow or cannot be reached for a moment (a timeout,

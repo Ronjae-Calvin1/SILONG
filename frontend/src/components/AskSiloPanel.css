@@ -278,28 +278,12 @@
   color: var(--silo-muted);
 }
 
-.silo-topic {
-  display: inline-block;
-  margin-bottom: var(--space-2);
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: #dbe8fa;
-  font-size: var(--ui-text-small);
-  font-weight: 700;
-}
-
 .silo-answer-text {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.45;
   white-space: pre-line;
-}
-
-.silo-source {
-  margin: var(--space-2) 0 0;
-  font-size: var(--ui-text-small);
-  color: var(--silo-muted);
 }
 
 .silo-retry {

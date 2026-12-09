@@ -743,7 +743,8 @@ is stored about who asked or what they asked: no database row, no phone ID, no l
 of the question. The only memory is a per-IP counter for the rate limit, kept in
 memory with the IP hashed. The answer ends with "AI-generated. Follow official
 advisories first." The default answer says Silo is not available yet, to call 911 in
-an emergency and to follow the official advisories. Settings (`config.py`, all with
+an emergency and to follow advice from the local authorities. The screen does not show which guide entry
+or source an answer came from (the `topic` field stays in the API answer). Settings (`config.py`, all with
 environment overrides): `CHAT_PROVIDER` (`placeholder`), `CHAT_MAX_QUESTION_LENGTH`
 (200, the same as the chat box), `CHAT_IP_MAX_QUESTIONS` / `CHAT_IP_WINDOW_SECONDS`
 (15 per 10 minutes per IP), `CHAT_TIMEOUT_SECONDS` (15, for the provider call),
@@ -757,7 +758,7 @@ entries with four fields each. `id` is a short unique name (lowercase letters, d
 hyphens), `title` is the topic, `text` is the full answer in plain English (under 450
 characters), and `source` names where the advice comes from (PAGASA, NDRRMC, DOH, DILG, DENR-MGB,
 Philippine Coast Guard, UNICEF Philippines or Philippine Red Cross). The `hello` entry (source
-SILONG) is the answer to a greeting or "what can you do?"; it lists a few topics and is not
+SILONG) is the answer to a greeting or "what can you do?"; it names no topics and is not
 safety advice. An owner must read and check every entry before an AI is connected: it is safety advice.
 `chat_service.load_guide()` reads the file once, and `NOT_IN_GUIDE_TEXT` is the answer for a
 question the guide does not cover. They are used only by the Gemini provider; with the default
