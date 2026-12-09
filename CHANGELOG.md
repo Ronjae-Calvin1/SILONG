@@ -2,6 +2,10 @@
 
 Short log of what changed in each update, newest first.
 
+## Update 74 — Silo no longer shows where its answers come from
+Text changes only. The answer card no longer shows the guide topic chip or the "From the SILONG guide" line (the `topic` field stays in the `POST /api/chat` answer; the screen just does not show it). The "How Silo answers" box says "Silo gives general typhoon safety tips. It can be wrong, so follow your local authorities first." The default and error texts say "follow advice from your local authorities" instead of naming PAGASA, NDRRMC and the CDRRMO, and "I don't have an answer for that" replaces "I don't have that in my guide" (`chat_service.py`, `AskSiloPanel.tsx`). The `hello` guide entry is now "Hi, I'm Silo. Ask me a question about staying safe in a typhoon." and lists no topics. The answers that name PAGASA, NDRRMC or the CDRRMO as where to get warnings (the wind signals and "Where to get official updates" entries) stay: they are advice, not a source note. The ending "AI-generated. Follow official advisories first." and the 911 line stay. The unused `.silo-topic` and `.silo-source` styles are removed. Test: the not-in-guide and placeholder texts name no source and do not say "guide".
+Backend owner: please review `backend/app/chat_service.py`, `backend/app/chat_guide.json` (the `hello` entry) and `backend/tests/test_content.py`; frontend: `AskSiloPanel.tsx` and its CSS.
+
 ## Update 73: Warnings and Updates split, Refresh buttons (2026-12-05)
 - Backend: every advisory has a `kind`, `"warning"` or `"update"`. `GET /api/advisories?kind=` filters by it; the admin create and edit accept it. An older database gets the column at start: official posts stay warnings, the others become updates. New tests in `test_content.py`.
 - Admin console, Content: separate Warnings and Updates sections, "Add warning" and "Add update" (update form: Title, Summary, Source, Link to the original post; the link is still required), "Move to Updates" and "Move to Warnings".

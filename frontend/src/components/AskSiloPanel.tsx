@@ -41,7 +41,7 @@ function describeProblem(err: unknown): { title: string; detail: string; canRetr
     if (NOT_AVAILABLE_STATUSES.includes(err.status)) {
       return {
         title: "Silo is not available yet.",
-        detail: "For now, follow the official advisories from PAGASA, NDRRMC and the city.",
+        detail: "For now, follow advice from your local authorities.",
         canRetry: false,
       };
     }
@@ -298,9 +298,7 @@ export function AskSiloPanel({ open, onClose }: Props) {
                 )}
                 {m.kind === "answer" && (
                   <div className="silo-card">
-                    {m.topic && <span className="silo-topic">{m.topic}</span>}
                     <p className="silo-answer-text">{m.text}</p>
-                    {m.topic && <p className="silo-source">From the SILONG guide · {m.topic}</p>}
                   </div>
                 )}
                 {m.kind === "problem" && (
@@ -368,8 +366,7 @@ export function AskSiloPanel({ open, onClose }: Props) {
 
             <h4 className="silo-howto-title">How Silo answers</h4>
             <p className="silo-howto-text">
-              Silo answers from a checked guide based on official advisories (PAGASA, NDRRMC and your city). It can be
-              wrong, so follow official advisories first.
+              Silo gives general typhoon safety tips. It can be wrong, so follow your local authorities first.
             </p>
 
             <ul className="silo-menu">
